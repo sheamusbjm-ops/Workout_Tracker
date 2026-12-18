@@ -37,6 +37,9 @@ export function Exercises() {
           </li>
         ))}
       </ul>
+      {results.length === 0 && (
+        <p className="py-6 text-center text-slate-400">No exercises match. <a className="text-green-400" href="#/exercises/new">Add a new one</a>.</p>
+      )}
     </Page>
   )
 }

@@ -6,6 +6,7 @@ import { nextSplitDay } from '../logic/nextSession'
 import { Page } from '../components/Page'
 import { Button } from '../components/ui'
 import { BackupPrompt } from '../components/DataSection'
+import { InstallHint } from '../components/InstallHint'
 import { fmtDuration } from '../format'
 
 export function Train() {
@@ -48,6 +49,7 @@ export function Train() {
 
   return (
     <Page title="Train">
+      <InstallHint />
       <BackupPrompt />
       {next ? (
         <button type="button" onClick={() => start(next.id)}
