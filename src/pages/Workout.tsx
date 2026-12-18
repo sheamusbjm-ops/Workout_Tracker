@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
 import {
-  addExerciseToWorkout, addSet, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
+  addExerciseToWorkout, addSet, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
   removeSet, removeWorkoutExercise, updateSet,
 } from '../db/session'
 import { useSettings } from '../db/settings'
@@ -10,13 +10,15 @@ import { ExercisePicker } from '../components/ExercisePicker'
 import { useRestTimer } from '../components/RestTimer'
 import { SetRow } from '../components/SetRow'
 import { Button } from '../components/ui'
-import { fmtDuration } from '../format'
+import { fmtDate, fmtDuration, plural } from '../format'
 
 function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(id) }, [ms])
   return now
 }
+
+const BACKFILL_AGE_MS = 12 * 3600_000
 
 export function Workout({ id }: { id: number }) {
   const settings = useSettings()
@@ -45,12 +47,14 @@ export function Workout({ id }: { id: number }) {
   const { workout, items } = data
   if (!workout) return <main className="p-6">Workout not found. <a className="text-green-400" href="#/">Back</a></main>
   const live = workout.ended_at === null
+  /** a past workout being logged after the fact */
+  const backfill = live && workout.started_at < now - BACKFILL_AGE_MS
   const doneSets = items.reduce((n, it) => n + it.sets.filter((s) => s.completed).length, 0)
 
   async function finish() {
     const open = await incompleteSetCount(id)
     if (open > 0 && !confirm(`${open} unticked set${open === 1 ? '' : 's'} will be discarded. Finish workout?`)) return
-    await finishWorkout(id, workout!.started_at > Date.now() - 12 * 3600_000 ? Date.now() : workout!.started_at + 3600_000)
+    await finishWorkout(id, backfill ? workout!.started_at + 3600_000 : Date.now())
     rest.stop()
     window.location.hash = `#/history/${id}`
   }
@@ -67,11 +71,20 @@ export function Workout({ id }: { id: number }) {
         <div className="flex-1">
           <h1 className="text-xl font-bold">{workout.title}</h1>
           <p className="text-sm text-slate-400">
-            {live ? fmtDuration(now - workout.started_at) : 'Editing'} · {doneSets} set{doneSets === 1 ? '' : 's'} done
+            {backfill ? `Logging ${fmtDate(workout.started_at)}` : live ? fmtDuration(now - workout.started_at) : `Editing ${fmtDate(workout.started_at)}`}
+            {' · '}{plural(doneSets, 'set')} done
           </p>
         </div>
-        {live && <Button variant="primary" onClick={finish}>Finish</Button>}
+        {live
+          ? <Button variant="primary" onClick={finish}>{backfill ? 'Save' : 'Finish'}</Button>
+          : <a href={`#/history/${id}`} className="flex min-h-12 items-center rounded-xl bg-green-500 px-4 font-semibold text-slate-950">Done</a>}
       </header>
+      {backfill && (
+        <div className="mb-3 rounded-xl bg-slate-800 p-3 text-sm text-slate-300">
+          Pre-filled from the session before this date. Adjust anything that was different, then tick the sets you did.
+          <Button className="mt-2 w-full" onClick={() => completeAllSets(id)}>Tick all filled-in sets</Button>
+        </div>
+      )}
 
       <ul className="space-y-4">
         {items.map(({ we, exercise, sets, prev, target }) => {
@@ -110,11 +123,11 @@ export function Workout({ id }: { id: number }) {
                     onToggleComplete={() => {
                       const completed = !s.completed
                       void updateSet(s.id, { completed })
-                      if (completed && live) rest.start(exercise?.rest_seconds ?? settings.defaultRest)
+                      if (completed && live && !backfill) rest.start(exercise?.rest_seconds ?? settings.defaultRest)
                     }} />
                 ))}
               </ul>
-              <Button className="mt-1 w-full" onClick={() => addSet(we.id, unit)}>+ Add set</Button>
+              <Button className="mt-1 w-full" onClick={() => addSet(we.id, unit, !live)}>+ Add set</Button>
             </li>
           )
         })}

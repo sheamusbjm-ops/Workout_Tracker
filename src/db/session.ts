@@ -80,11 +80,26 @@ export async function updateSet(id: number, changes: Partial<Omit<WorkoutSet, 'i
   await db.sets.update(id, changes)
 }
 
-export async function addSet(workoutExerciseId: number, unit: Unit, db: WorkoutDB = defaultDb) {
+/** Add a set copying the previous one. `completed` is true when editing a finished workout. */
+export async function addSet(workoutExerciseId: number, unit: Unit, completed = false, db: WorkoutDB = defaultDb) {
   return db.transaction('rw', db.sets, async () => {
     const sets = await db.sets.where('workout_exercise_id').equals(workoutExerciseId).sortBy('set_index')
     const prev = sets.at(-1)
-    return db.sets.add(blankSet(workoutExerciseId, sets.length, newSetFrom(prev, unit)))
+    return db.sets.add({ ...blankSet(workoutExerciseId, sets.length, newSetFrom(prev, unit)), completed })
+  })
+}
+
+/** Tick every set that has reps filled in (for backfilling). Blank sets stay unticked and are dropped on save. */
+export async function completeAllSets(workoutId: number, db: WorkoutDB = defaultDb) {
+  const weIds = await db.workout_exercises.where('workout_id').equals(workoutId).primaryKeys()
+  await db.sets.where('workout_exercise_id').anyOf(weIds).filter((s) => s.reps !== null).modify({ completed: true })
+}
+
+/** Change when a workout happened, keeping its duration. */
+export async function setWorkoutTimes(workoutId: number, startedAt: number, durationMs: number | null, db: WorkoutDB = defaultDb) {
+  await db.workouts.update(workoutId, {
+    started_at: startedAt,
+    ended_at: durationMs === null ? null : startedAt + Math.max(0, durationMs),
   })
 }
 
@@ -110,7 +125,9 @@ export async function addExerciseToWorkout(workoutId: number, exerciseId: number
     const weId = await db.workout_exercises.add({
       workout_id: workoutId, exercise_id: exerciseId, position, notes: '', variant: ex.variant, superset_id: null,
     })
-    await db.sets.bulkAdd(ex.sets.map((s, i) => blankSet(weId, i, s)))
+    // Sets added while editing a finished workout are ticked so they count.
+    const done = workout.ended_at !== null
+    await db.sets.bulkAdd(ex.sets.map((s, i) => ({ ...blankSet(weId, i, s), completed: done })))
   })
 }
 

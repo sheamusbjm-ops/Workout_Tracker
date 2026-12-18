@@ -62,11 +62,25 @@ describe('session', () => {
     const id = await s.startWorkout(profileId, pushId, {}, db)
     const [bench] = await setsOf(id)
     await s.updateSet(bench.sets[2].id, { weight: 100, reps: 5 }, db)
-    await s.addSet(bench.we.id, 'lb', db)
+    await s.addSet(bench.we.id, 'lb', false, db)
     await s.removeSet(bench.sets[0].id, db)
     const [after] = await setsOf(id)
     expect(after.sets.map((x) => x.set_index)).toEqual([0, 1, 2])
     expect(after.sets.at(-1)).toMatchObject({ weight: 100, reps: 5 })
+  })
+
+  it('backfills a past workout: tick all, finish, edit times', async () => {
+    const id = await s.startWorkout(profileId, pushId, { startedAt: 1_000_000 }, db)
+    for (const { sets } of await setsOf(id)) await s.updateSet(sets[0].id, { weight: 50, reps: 10 }, db)
+    await s.completeAllSets(id, db)
+    expect(await s.incompleteSetCount(id, db)).toBeGreaterThan(0) // blank sets stay unticked
+    await s.finishWorkout(id, 1_000_000 + 3600_000, db)
+    expect((await setsOf(id)).map((x) => x.sets.length)).toEqual([1, 1, 1, 1, 1, 1])
+    await s.setWorkoutTimes(id, 5_000_000, 45 * 60_000, db)
+    expect(await db.workouts.get(id)).toMatchObject({ started_at: 5_000_000, ended_at: 5_000_000 + 45 * 60_000 })
+    const [bench] = await setsOf(id)
+    await s.addSet(bench.we.id, 'lb', true, db)
+    expect((await setsOf(id))[0].sets.at(-1)?.completed).toBe(true)
   })
 
   it('adds an ad-hoc exercise and deletes whole workouts', async () => {
