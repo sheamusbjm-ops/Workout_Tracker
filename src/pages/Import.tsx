@@ -4,6 +4,8 @@ import { db } from '../db/db'
 import { getActiveProfile } from '../db/profile'
 import { commitImport, planImport, type ImportPlan, type ImportResult } from '../db/hevyImport'
 import { parseHevyCsv, type HevyFlag } from '../logic/import/hevy'
+import { isHevyMeasurementCsv, parseHevyMeasurements } from '../logic/import/measurements'
+import { importMeasurements } from '../db/bodyweight'
 import { Page } from '../components/Page'
 import { BackLink, Button } from '../components/ui'
 import { fmtDate, plural } from '../format'
@@ -13,6 +15,7 @@ export function Import() {
   const [flags, setFlags] = useState<HevyFlag[]>([])
   const [days, setDays] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [onlyGuessed, setOnlyGuessed] = useState(true)
@@ -23,9 +26,16 @@ export function Import() {
   }, [])
 
   async function onFile(file: File) {
-    setError(''); setResult(null)
+    setError(''); setResult(null); setNote('')
     try {
-      const parsed = parseHevyCsv(await file.text())
+      const text = await file.text()
+      if (isHevyMeasurementCsv(text)) {
+        if (!split?.profile) return
+        const r = await importMeasurements(split.profile.id, parseHevyMeasurements(text))
+        setNote(`Bodyweight: added ${r.added} ${r.added === 1 ? 'entry' : 'entries'}, skipped ${r.skipped} already logged.`)
+        return
+      }
+      const parsed = parseHevyCsv(text)
       const p = await planImport(parsed)
       setPlan(p); setFlags(parsed.flags)
       setDays(Object.fromEntries(p.workouts.map((w) => [w.workout.key, w.classification.guess])))
@@ -50,7 +60,7 @@ export function Import() {
       {!plan && !result && (
         <>
           <p className="mb-4 text-slate-300">
-            In Hevy: Profile → Settings → Export &amp; Import Data → Export workouts. Then pick the <code>workout_data.csv</code> file here.
+            In Hevy: Profile → Settings → Export &amp; Import Data → Export workouts. Then pick the <code>workout_data.csv</code> file here (or <code>measurement_data.csv</code> for bodyweight).
             Importing again later only adds workouts that aren’t here yet.
           </p>
           <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-green-500 font-semibold text-slate-950">
@@ -61,6 +71,7 @@ export function Import() {
         </>
       )}
       {error && <p className="mt-3 text-red-400">{error}</p>}
+      {note && <p role="status" className="mt-3 text-green-300">{note} <a className="underline" href="#/progress/body">View</a></p>}
 
       {plan && (
         <div className="space-y-4">

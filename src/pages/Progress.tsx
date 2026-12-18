@@ -9,19 +9,20 @@ import { weekStart, weeklyVolume } from '../logic/volume'
 import { Empty, Page } from '../components/Page'
 import { fmtDate, plural } from '../format'
 import { CHART } from '../components/chartTheme'
+import { Body } from './Body'
 
-export function Progress({ tab }: { tab: 'lifts' | 'volume' }) {
+export function Progress({ tab }: { tab: 'lifts' | 'volume' | 'body' }) {
   return (
     <Page title="Progress">
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1" role="tablist">
-        {(['lifts', 'volume'] as const).map((t) => (
-          <a key={t} role="tab" aria-selected={tab === t} href={t === 'lifts' ? '#/progress' : '#/progress/volume'}
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-800 p-1" role="tablist">
+        {(['lifts', 'volume', 'body'] as const).map((t) => (
+          <a key={t} role="tab" aria-selected={tab === t} href={t === 'lifts' ? '#/progress' : `#/progress/${t}`}
             className={`flex min-h-11 items-center justify-center rounded-lg ${tab === t ? 'bg-slate-600 font-semibold' : 'text-slate-400'}`}>
-            {t === 'lifts' ? 'Lifts' : 'Weekly volume'}
+            {t === 'lifts' ? 'Lifts' : t === 'volume' ? 'Volume' : 'Bodyweight'}
           </a>
         ))}
       </div>
-      {tab === 'lifts' ? <Lifts /> : <Volume />}
+      {tab === 'lifts' ? <Lifts /> : tab === 'volume' ? <Volume /> : <Body />}
     </Page>
   )
 }

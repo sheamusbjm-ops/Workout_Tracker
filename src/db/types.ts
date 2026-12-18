@@ -98,3 +98,13 @@ export interface Setting {
   key: string
   value: unknown
 }
+
+export interface BodyWeight {
+  id: number
+  profile_id: number
+  /** local midnight of the day, epoch ms (one entry per day) */
+  date: number
+  weight: number
+  unit: Unit
+  fat_percent: number | null
+}

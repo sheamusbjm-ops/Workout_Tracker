@@ -30,7 +30,7 @@ function Screen({ route }: { route: string }) {
   switch (section) {
     case 'history': return num ? <HistoryDetail id={num} /> : <History />
     case 'log-past': return <LogPast />
-    case 'progress': return <Progress tab={param === 'volume' ? 'volume' : 'lifts'} />
+    case 'progress': return <Progress tab={param === 'volume' || param === 'body' ? param : 'lifts'} />
     case 'lift': return num ? <LiftProgress id={num} /> : <Progress tab="lifts" />
     case 'exercises':
       if (param === 'new') return <ExerciseEdit id={null} />
