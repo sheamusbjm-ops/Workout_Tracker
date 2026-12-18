@@ -1,37 +1,77 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { db } from '../db/db'
+import { activeWorkout, startWorkout } from '../db/session'
 import { nextSplitDay } from '../logic/nextSession'
 import { Page } from '../components/Page'
+import { Button } from '../components/ui'
+import { fmtDuration } from '../format'
 
 export function Train() {
-  const next = useLiveQuery(async () => {
+  const [showAll, setShowAll] = useState(false)
+  const data = useLiveQuery(async () => {
     const profile = await db.profiles.toCollection().first()
-    if (!profile?.split_id) return null
-    const days = await db.split_days.where('split_id').equals(profile.split_id).toArray()
+    if (!profile) return null
+    const active = await activeWorkout(profile.id)
+    const days = profile.split_id
+      ? await db.split_days.where('split_id').equals(profile.split_id).sortBy('position') : []
+    const dayIds = new Set(days.map((d) => d.id))
     const last = await db.workouts
-      .where('[profile_id+started_at]')
-      .between([profile.id, -Infinity], [profile.id, Infinity])
+      .where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity])
       .reverse()
-      .filter((w) => w.ended_at !== null && w.split_day_id !== null)
+      .filter((w) => w.ended_at !== null && w.split_day_id !== null && dayIds.has(w.split_day_id))
       .first()
-    return nextSplitDay(
-      days,
-      last?.split_day_id,
+    const counts = await Promise.all(days.map((d) => db.split_day_exercises.where('split_day_id').equals(d.id).count()))
+    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now: Date.now() }
+  }, [])
+
+  if (!data) return <Page title="Train"><p className="text-slate-400">Loading…</p></Page>
+  const { profile, active, days, counts, next, now } = data
+
+  async function start(dayId: number | null) {
+    const id = await startWorkout(profile.id, dayId)
+    window.location.hash = `#/workout/${id}`
+  }
+
+  if (active) {
+    return (
+      <Page title="Train">
+        <a href={`#/workout/${active.id}`} className="block rounded-2xl bg-green-500 px-6 py-6 text-slate-950">
+          <span className="block text-sm font-medium uppercase tracking-wide">Workout in progress</span>
+          <span className="block text-3xl font-bold">Resume {active.title}</span>
+          <span className="block text-sm">Started {fmtDuration(now - active.started_at)} ago</span>
+        </a>
+      </Page>
     )
-  })
+  }
 
   return (
     <Page title="Train">
-      <button
-        type="button"
-        disabled
-        className="w-full rounded-2xl bg-green-500 px-6 py-6 text-left text-slate-950 disabled:opacity-80"
-      >
-        <span className="block text-sm font-medium uppercase tracking-wide">Next session</span>
-        <span className="block text-3xl font-bold">{next ? `Next: ${next.label}` : '…'}</span>
-        <span className="block text-sm">Session logging arrives in milestone 3</span>
-      </button>
-      <a href="#/splits" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-slate-800 text-slate-200">
+      {next ? (
+        <button type="button" onClick={() => start(next.id)}
+          className="w-full rounded-2xl bg-green-500 px-6 py-6 text-left text-slate-950 active:bg-green-600">
+          <span className="block text-sm font-medium uppercase tracking-wide">Tap to start</span>
+          <span className="block text-3xl font-bold">Next: {next.label}</span>
+          <span className="block text-sm">{counts[days.indexOf(next)]} exercises, pre-filled from last time</span>
+        </button>
+      ) : (
+        <p className="rounded-xl bg-slate-800 p-4">Your split has no days yet. <a className="text-green-400" href="#/splits">Set one up</a>.</p>
+      )}
+
+      <Button className="mt-4 w-full" onClick={() => setShowAll(!showAll)}>
+        {showAll ? 'Hide other days' : 'Do a different day'}
+      </Button>
+      {showAll && (
+        <ul className="mt-2 space-y-2">
+          {days.map((d, i) => (
+            <li key={d.id}>
+              <Button className="w-full text-left" onClick={() => start(d.id)}>{d.label} · {counts[i]} exercises</Button>
+            </li>
+          ))}
+          <li><Button className="w-full text-left" onClick={() => start(null)}>Empty workout</Button></li>
+        </ul>
+      )}
+      <a href="#/splits" className="mt-3 flex min-h-12 items-center justify-center rounded-xl text-slate-300">
         Edit split and days
       </a>
     </Page>

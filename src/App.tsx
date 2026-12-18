@@ -7,6 +7,9 @@ import { Settings } from './pages/Settings'
 import { SplitEdit } from './pages/SplitEdit'
 import { Splits } from './pages/Splits'
 import { Train } from './pages/Train'
+import { Workout } from './pages/Workout'
+import { RestBar, RestTimerProvider } from './components/RestTimer'
+import { useSettings } from './db/settings'
 import { useHashRoute } from './useHashRoute'
 
 function Screen({ route }: { route: string }) {
@@ -21,6 +24,7 @@ function Screen({ route }: { route: string }) {
       return <Exercises />
     case 'splits': return num ? <SplitEdit id={num} /> : <Splits />
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
+    case 'workout': return num ? <Workout id={num} /> : <Train />
     case 'settings': return <Settings />
     default: return <Train />
   }
@@ -28,10 +32,14 @@ function Screen({ route }: { route: string }) {
 
 export default function App() {
   const route = useHashRoute()
+  const settings = useSettings()
   return (
-    <div className="min-h-full bg-slate-900 text-slate-100">
-      <Screen key={route} route={route} />
-      <BottomNav route={route} />
-    </div>
+    <RestTimerProvider sound={settings.restSound}>
+      <div className="min-h-full bg-slate-900 text-slate-100">
+        <Screen key={route} route={route} />
+        <RestBar />
+        <BottomNav route={route} />
+      </div>
+    </RestTimerProvider>
   )
 }
