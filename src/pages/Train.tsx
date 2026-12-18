@@ -31,6 +31,9 @@ export function Train() {
         <span className="block text-3xl font-bold">{next ? `Next: ${next.label}` : '…'}</span>
         <span className="block text-sm">Session logging arrives in milestone 3</span>
       </button>
+      <a href="#/splits" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-slate-800 text-slate-200">
+        Edit split and days
+      </a>
     </Page>
   )
 }

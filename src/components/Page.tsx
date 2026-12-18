@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, back, action, children }: {
+  title: string; back?: ReactNode; action?: ReactNode; children: ReactNode
+}) {
   return (
-    <main className="mx-auto max-w-xl px-4 pt-safe pb-24">
-      <h1 className="pt-6 pb-4 text-2xl font-bold">{title}</h1>
+    <main className="mx-auto max-w-xl px-4 pt-safe pb-28">
+      {back && <div className="pt-3">{back}</div>}
+      <div className={`flex items-center justify-between gap-3 pb-4 ${back ? 'pt-1' : 'pt-6'}`}>
+        <h1 className="text-2xl font-bold">{title}</h1>
+        {action}
+      </div>
       {children}
     </main>
   )

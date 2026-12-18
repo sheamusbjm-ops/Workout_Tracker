@@ -1,0 +1,42 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo, useState } from 'react'
+import { db } from '../db/db'
+import { MUSCLE_LABELS, MUSCLES, type Muscle } from '../db/muscles'
+import { filterExercises } from '../logic/exerciseSearch'
+import { Page } from '../components/Page'
+import { TextInput } from '../components/ui'
+
+export function Exercises() {
+  const exercises = useLiveQuery(() => db.exercises.orderBy('name_key').toArray(), [])
+  const [q, setQ] = useState('')
+  const [muscle, setMuscle] = useState<Muscle | null>(null)
+  const results = useMemo(() => filterExercises(exercises ?? [], q, muscle), [exercises, q, muscle])
+
+  return (
+    <Page title="Exercises" action={<a href="#/exercises/new" className="rounded-xl bg-green-500 px-4 py-3 font-semibold text-slate-950">+ New</a>}>
+      <TextInput type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="-mx-4 my-3 flex gap-2 overflow-x-auto px-4 pb-1">
+        {MUSCLES.map((m) => (
+          <button key={m} type="button" onClick={() => setMuscle(muscle === m ? null : m)}
+            className={`shrink-0 rounded-full px-3 py-2 text-sm ${muscle === m ? 'bg-green-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
+            {MUSCLE_LABELS[m]}
+          </button>
+        ))}
+      </div>
+      <p className="mb-1 text-sm text-slate-500">{results.length} exercises</p>
+      <ul>
+        {results.map((e) => (
+          <li key={e.id}>
+            <a href={`#/exercises/${e.id}`} className="flex min-h-14 flex-col justify-center border-b border-slate-800">
+              <span>{e.name}{e.is_custom && <span className="ml-2 text-xs text-green-400">custom</span>}</span>
+              <span className="text-sm text-slate-400">
+                {MUSCLE_LABELS[e.primary_muscle as Muscle] ?? e.primary_muscle}
+                {e.secondary_muscles.length > 0 && ` · ${e.secondary_muscles.map((m) => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')}`}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Page>
+  )
+}
