@@ -1,0 +1,38 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type {
+  Exercise, Profile, Setting, Split, SplitDay, SplitDayExercise,
+  Workout, WorkoutExercise, WorkoutSet,
+} from './types'
+
+export class WorkoutDB extends Dexie {
+  profiles!: EntityTable<Profile, 'id'>
+  exercises!: EntityTable<Exercise, 'id'>
+  splits!: EntityTable<Split, 'id'>
+  split_days!: EntityTable<SplitDay, 'id'>
+  split_day_exercises!: EntityTable<SplitDayExercise, 'id'>
+  workouts!: EntityTable<Workout, 'id'>
+  workout_exercises!: EntityTable<WorkoutExercise, 'id'>
+  sets!: EntityTable<WorkoutSet, 'id'>
+  settings!: EntityTable<Setting, 'key'>
+
+  constructor(name = 'workout-tracker') {
+    super(name)
+    this.version(1).stores({
+      profiles: '++id, name',
+      exercises: '++id, &name_key, primary_muscle, is_custom',
+      splits: '++id, name',
+      split_days: '++id, split_id, [split_id+position]',
+      split_day_exercises: '++id, split_day_id, exercise_id, [split_day_id+position]',
+      workouts: '++id, profile_id, split_day_id, started_at, ended_at, &source_key, [profile_id+started_at]',
+      workout_exercises: '++id, workout_id, exercise_id, [workout_id+position]',
+      sets: '++id, workout_exercise_id, [workout_exercise_id+set_index]',
+      settings: '&key',
+    })
+  }
+}
+
+export const db = new WorkoutDB()
+
+export function nameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase()
+}
