@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
 import {
-  addExerciseToWorkout, addSet, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
+  addExerciseToWorkout, addSet, applyToWorkingSets, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
   removeSet, removeWorkoutExercise, updateSet,
 } from '../db/session'
 import { useSettings } from '../db/settings'
@@ -10,7 +10,8 @@ import { ExercisePicker } from '../components/ExercisePicker'
 import { useRestTimer } from '../components/RestTimer'
 import { SetRow } from '../components/SetRow'
 import { Button } from '../components/ui'
-import { fmtDate, fmtDuration, plural } from '../format'
+import { fmtDate, fmtDuration, fmtWeight, plural } from '../format'
+import { progressionHint, type ProgressionHint } from '../logic/progression'
 
 function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now())
@@ -90,6 +91,13 @@ export function Workout({ id }: { id: number }) {
         {items.map(({ we, exercise, sets, prev, target }) => {
           const unit = sets[0]?.unit ?? 'lb'
           const step = unit === 'kg' ? settings.stepKg : settings.stepLb
+          const hint: ProgressionHint = target && prev && exercise
+            ? progressionHint({
+              lastSets: prev.sets, repMin: target.rep_min, repMax: target.rep_max, isLower: exercise.is_lower,
+              isAssisted: exercise.is_assisted,
+              increments: { upperLb: settings.incUpperLb, lowerLb: settings.incLowerLb, upperKg: settings.incUpperKg, lowerKg: settings.incLowerKg },
+            })
+            : { kind: 'none' }
           const increment = unit === 'kg'
             ? (exercise?.is_lower ? settings.incLowerKg : settings.incUpperKg)
             : (exercise?.is_lower ? settings.incLowerLb : settings.incUpperLb)
@@ -113,6 +121,19 @@ export function Workout({ id }: { id: number }) {
                 <button type="button" className="h-10 px-2 text-sm text-slate-400" aria-label={`Remove ${exercise?.name}`}
                   onClick={() => confirm(`Remove ${exercise?.name} from this workout?`) && removeWorkoutExercise(we.id)}>✕</button>
               </div>
+              {hint.kind !== 'none' && (
+                <div className={`mx-1 mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${hint.kind === 'repeat' ? 'bg-slate-700/60 text-slate-300' : 'bg-green-500/15 text-green-300'}`}>
+                  <span className="flex-1">
+                    {hint.kind === 'increase' && <>⬆ Last time you hit {target!.rep_max}+ on every set. {exercise!.is_assisted ? 'Drop assistance' : 'Go up'} to <strong>{fmtWeight(hint.to)} {hint.unit}</strong> for {target!.rep_min}+ reps.</>}
+                    {hint.kind === 'reps' && <>⬆ Top of the range on every set last time. Add a rep or add load.</>}
+                    {hint.kind === 'repeat' && <>↻ Repeat {hint.weight !== null ? `${fmtWeight(hint.weight)} ${hint.unit}` : 'it'} and aim for {hint.repTarget} reps on every set.</>}
+                  </span>
+                  {hint.kind === 'increase' && live && sets.some((x) => !x.completed && x.type !== 'warmup' && x.weight !== hint.to) && (
+                    <button type="button" className="h-10 rounded-lg bg-green-500 px-3 font-semibold text-slate-950"
+                      onClick={() => applyToWorkingSets(we.id, { weight: hint.to, reps: hint.repTarget })}>Apply</button>
+                  )}
+                </div>
+              )}
               <ul className="space-y-1">
                 {sets.map((s) => (
                   <SetRow key={s.id} set={s} prev={prev?.sets[s.set_index]} weightStep={step}

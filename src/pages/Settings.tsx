@@ -1,8 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Page } from '../components/Page'
 import { requestPersistentStorage } from '../db/storage'
-import { setSetting, useSettings } from '../db/settings'
+import { setSetting, useSettings, type AppSettings } from '../db/settings'
 import { MiniStepper } from '../components/ui'
+
+function Chips({ label, k, options }: { label: string; k: keyof AppSettings; options: number[] }) {
+  const settings = useSettings()
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-sm">{label}</span>
+      <div className="flex gap-1">
+        {options.map((v) => (
+          <button key={v} type="button" aria-pressed={settings[k] === v}
+            className={`h-10 min-w-11 rounded-lg px-2 text-sm ${settings[k] === v ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}
+            onClick={() => setSetting(k, v as never)}>{v}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function Settings() {
   const settings = useSettings()
@@ -36,6 +52,19 @@ export function Settings() {
             ))}
           </div>
           <p className="mt-1 text-xs text-slate-400">of a set in weekly volume.</p>
+        </div>
+        <div className="space-y-2">
+          <span className="block">Progression increase</span>
+          <Chips label="Upper body, lb" k="incUpperLb" options={[2.5, 5, 10]} />
+          <Chips label="Lower body, lb" k="incLowerLb" options={[5, 10, 20]} />
+          <Chips label="Upper body, kg" k="incUpperKg" options={[1, 2.5, 5]} />
+          <Chips label="Lower body, kg" k="incLowerKg" options={[2.5, 5, 10]} />
+          <p className="text-xs text-slate-400">Suggested when every working set last time hit the top of the rep range.</p>
+        </div>
+        <div className="space-y-2">
+          <span className="block">Weight stepper (− / +)</span>
+          <Chips label="lb" k="stepLb" options={[1, 2.5, 5]} />
+          <Chips label="kg" k="stepKg" options={[0.5, 1, 1.25, 2.5]} />
         </div>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" className="h-6 w-6 accent-green-500" checked={settings.restSound}

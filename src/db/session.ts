@@ -173,3 +173,11 @@ export async function deleteWorkout(workoutId: number, db: WorkoutDB = defaultDb
     await db.workouts.delete(workoutId)
   })
 }
+
+/** Apply a progression hint: set weight (and optionally reps) on every unticked, non-warm-up set of an exercise. */
+export async function applyToWorkingSets(
+  workoutExerciseId: number, changes: { weight?: number | null; reps?: number }, db: WorkoutDB = defaultDb,
+) {
+  await db.sets.where('workout_exercise_id').equals(workoutExerciseId)
+    .filter((s) => !s.completed && s.type !== 'warmup').modify(changes)
+}

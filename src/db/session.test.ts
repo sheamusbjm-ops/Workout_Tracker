@@ -83,6 +83,16 @@ describe('session', () => {
     expect((await setsOf(id))[0].sets.at(-1)?.completed).toBe(true)
   })
 
+  it('applies a hint to unticked working sets only', async () => {
+    const id = await s.startWorkout(profileId, pushId, {}, db)
+    const [bench] = await setsOf(id)
+    await s.updateSet(bench.sets[0].id, { type: 'warmup', weight: 45 }, db)
+    await s.updateSet(bench.sets[1].id, { completed: true, weight: 100 }, db)
+    await s.applyToWorkingSets(bench.we.id, { weight: 140, reps: 8 }, db)
+    const [after] = await setsOf(id)
+    expect(after.sets.map((x) => x.weight)).toEqual([45, 100, 140])
+  })
+
   it('adds an ad-hoc exercise and deletes whole workouts', async () => {
     const id = await s.startWorkout(profileId, null, {}, db)
     const curl = (await db.exercises.where('name_key').equals('hammer curl (cable)').first())!
