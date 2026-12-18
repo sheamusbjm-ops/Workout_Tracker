@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { activeWorkout, startWorkout } from '../db/session'
 import { nextSplitDay } from '../logic/nextSession'
 import { Page } from '../components/Page'
@@ -12,7 +13,7 @@ import { fmtDuration } from '../format'
 export function Train() {
   const [showAll, setShowAll] = useState(false)
   const data = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     if (!profile) return null
     const active = await activeWorkout(profile.id)
     const days = profile.split_id
@@ -24,20 +25,25 @@ export function Train() {
       .filter((w) => w.ended_at !== null && w.split_day_id !== null && dayIds.has(w.split_day_id))
       .first()
     const counts = await Promise.all(days.map((d) => db.split_day_exercises.where('split_day_id').equals(d.id).count()))
-    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now: Date.now() }
+    const lifters = await db.profiles.count()
+    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now: Date.now(), lifters }
   }, [])
 
   if (!data) return <Page title="Train"><p className="text-slate-400">Loading…</p></Page>
-  const { profile, active, days, counts, next, now } = data
+  const { profile, active, days, counts, next, now, lifters } = data
 
   async function start(dayId: number | null) {
     const id = await startWorkout(profile.id, dayId)
     window.location.hash = `#/workout/${id}`
   }
 
+  const who = (
+    <a href="#/profiles" className="rounded-xl bg-slate-800 px-3 py-2 text-sm">{profile.name} ▾</a>
+  )
+
   if (active) {
     return (
-      <Page title="Train">
+      <Page title="Train" action={who}>
         <a href={`#/workout/${active.id}`} className="block rounded-2xl bg-green-500 px-6 py-6 text-slate-950">
           <span className="block text-sm font-medium uppercase tracking-wide">Workout in progress</span>
           <span className="block text-3xl font-bold">Resume {active.title}</span>
@@ -48,7 +54,7 @@ export function Train() {
   }
 
   return (
-    <Page title="Train">
+    <Page title="Train" action={who}>
       <InstallHint />
       <BackupPrompt />
       {next ? (
@@ -74,6 +80,11 @@ export function Train() {
           ))}
           <li><Button className="w-full text-left" onClick={() => start(null)}>Empty workout</Button></li>
         </ul>
+      )}
+      {lifters > 1 && (
+        <a href="#/together" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-slate-800 text-slate-200">
+          Train together: compare last numbers
+        </a>
       )}
       <a href="#/splits" className="mt-3 flex min-h-12 items-center justify-center rounded-xl text-slate-300">
         Edit split and days

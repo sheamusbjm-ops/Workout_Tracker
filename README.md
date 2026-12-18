@@ -2,6 +2,17 @@
 
 A free, phone-first, offline workout logger (PPL/UL by default). All data lives on your device in IndexedDB. No accounts, no server, no analytics.
 
+## Features
+
+- One tap to start the next day of your rotation (PPL/UL by default, fully editable), pre-filled from last time
+- Steppers for weight and reps, warm-up / drop / failure sets, RPE, rest timer with vibration and beep
+- Warning when a working set goes above 12 reps, and progression hints with one-tap Apply
+- History, editing, deleting and logging past workouts
+- e1RM (Epley) and top-set charts, PRs, weekly hard sets per muscle
+- Hevy CSV import (idempotent, with day review, unmapped-exercise and merge screens)
+- JSON backup/restore, CSV export, backup reminders, calendar (.ics) gym reminder
+- Multiple lifters on one phone, side-by-side "train together" view, beginner A/B program with form tips
+
 ## Develop
 
 ```sh

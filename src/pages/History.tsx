@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { summarize } from '../logic/stats'
 import { Empty, Page } from '../components/Page'
 import { fmtDate, fmtDuration, plural } from '../format'
@@ -8,7 +9,7 @@ const PAGE = 50
 
 export function History() {
   const items = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     if (!profile) return []
     const workouts = await db.workouts
       .where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity])

@@ -9,16 +9,18 @@ export async function activeWorkout(profileId: number, db: WorkoutDB = defaultDb
 }
 
 /**
- * The most recent finished occurrence of an exercise before `before`, preferring the given split day.
+ * A profile's most recent finished occurrence of an exercise before `before`, preferring the given split day.
  * Returns its sets in order.
  */
 export async function lastPerformance(
-  exerciseId: number, before: number, preferDayId: number | null, db: WorkoutDB = defaultDb,
+  profileId: number, exerciseId: number, before: number, preferDayId: number | null, db: WorkoutDB = defaultDb,
 ): Promise<PastExercise | null> {
   const wes = await db.workout_exercises.where('exercise_id').equals(exerciseId).toArray()
   if (wes.length === 0) return null
   const workouts = await db.workouts.bulkGet([...new Set(wes.map((w) => w.workout_id))])
-  const byId = new Map(workouts.filter((w) => w && w.ended_at !== null && w.started_at < before).map((w) => [w!.id, w!]))
+  const byId = new Map(workouts
+    .filter((w) => w && w.profile_id === profileId && w.ended_at !== null && w.started_at < before)
+    .map((w) => [w!.id, w!]))
   const candidates = wes
     .filter((we) => byId.has(we.workout_id))
     .sort((a, b) => {
@@ -49,7 +51,7 @@ export async function startWorkout(
     : []
   const last = new Map<number, PastExercise>()
   for (const row of planRows) {
-    const p = await lastPerformance(row.exercise_id, startedAt, splitDayId, db)
+    const p = await lastPerformance(profileId, row.exercise_id, startedAt, splitDayId, db)
     if (p) last.set(row.exercise_id, p)
   }
   const plan = buildSessionPlan(planRows, last, unit)
@@ -118,7 +120,7 @@ export async function addExerciseToWorkout(workoutId: number, exerciseId: number
   const workout = await db.workouts.get(workoutId)
   if (!workout) return
   const profile = await db.profiles.get(workout.profile_id)
-  const last = await lastPerformance(exerciseId, workout.started_at, workout.split_day_id, db)
+  const last = await lastPerformance(workout.profile_id, exerciseId, workout.started_at, workout.split_day_id, db)
   const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: 3 }], new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
   await db.transaction('rw', db.workout_exercises, db.sets, async () => {
     const position = await db.workout_exercises.where('workout_id').equals(workoutId).count()

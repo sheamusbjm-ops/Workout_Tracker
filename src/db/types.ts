@@ -29,6 +29,8 @@ export interface Exercise {
   is_lower: boolean
   /** seconds; null = use the app default */
   rest_seconds: number | null
+  /** coaching cues shown during a session (beginner program) */
+  form_notes?: string
 }
 
 export interface Split {

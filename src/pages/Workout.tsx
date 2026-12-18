@@ -38,7 +38,7 @@ export function Workout({ id }: { id: number }) {
       we,
       exercise: exercises[i],
       sets: await db.sets.where('workout_exercise_id').equals(we.id).sortBy('set_index'),
-      prev: await lastPerformance(we.exercise_id, workout.started_at, workout.split_day_id),
+      prev: await lastPerformance(workout.profile_id, we.exercise_id, workout.started_at, workout.split_day_id),
       target: plan.find((p) => p.exercise_id === we.exercise_id),
     })))
     return { workout, items }
@@ -107,7 +107,7 @@ export function Workout({ id }: { id: number }) {
                 <div className="flex-1">
                   <h2 className="font-semibold">{exercise?.name ?? 'Unknown exercise'}</h2>
                   <p className="text-xs text-slate-400">
-                    {target && `Target ${target.rep_min}–${target.rep_max} reps · `}
+                    {target && `Target ${target.rep_min === target.rep_max ? target.rep_max : `${target.rep_min}–${target.rep_max}`} reps · `}
                     {exercise?.is_assisted && 'Weight = assistance · '}
                     <button type="button" className="underline decoration-dotted"
                       onClick={() => {
@@ -117,6 +117,12 @@ export function Workout({ id }: { id: number }) {
                       {we.variant ? `Machine: ${we.variant}` : 'Tag machine'}
                     </button>
                   </p>
+                  {exercise?.form_notes && (
+                    <details className="mt-1 text-sm text-slate-300">
+                      <summary className="cursor-pointer text-green-400">Form tips</summary>
+                      <p className="mt-1">{exercise.form_notes}</p>
+                    </details>
+                  )}
                 </div>
                 <button type="button" className="h-10 px-2 text-sm text-slate-400" aria-label={`Remove ${exercise?.name}`}
                   onClick={() => confirm(`Remove ${exercise?.name} from this workout?`) && removeWorkoutExercise(we.id)}>✕</button>

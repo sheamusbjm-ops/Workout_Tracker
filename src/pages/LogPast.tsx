@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { startWorkout } from '../db/session'
 import { Page } from '../components/Page'
 import { BackLink, Button, Label, TextInput } from '../components/ui'
@@ -14,7 +15,7 @@ export function LogPast() {
     return toLocalInput(d.getTime())
   })
   const data = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     const days = profile?.split_id ? await db.split_days.where('split_id').equals(profile.split_id).sortBy('position') : []
     return { profile, days }
   }, [])

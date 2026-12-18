@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { loggedExercises, volumeSets } from '../db/queries'
 import { useSettings } from '../db/settings'
@@ -28,7 +28,7 @@ export function Progress({ tab }: { tab: 'lifts' | 'volume' }) {
 
 function Lifts() {
   const items = useLiveQuery(async () => {
-    const p = await db.profiles.toCollection().first()
+    const p = await getActiveProfile()
     return p ? loggedExercises(p.id) : []
   }, [])
   if (!items) return null
@@ -52,7 +52,7 @@ function Volume() {
   const [offset, setOffset] = useState(0)
   const [thisWeek] = useState(() => weekStart(Date.now()))
   const sets = useLiveQuery(async () => {
-    const p = await db.profiles.toCollection().first()
+    const p = await getActiveProfile()
     return p ? volumeSets(p.id, thisWeek - 12 * 7 * 86400_000) : []
   }, [thisWeek])
   const weeks = useMemo(() => weeklyVolume(sets ?? [], settings.secondaryWeight), [sets, settings.secondaryWeight])

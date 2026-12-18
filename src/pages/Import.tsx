@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { commitImport, planImport, type ImportPlan, type ImportResult } from '../db/hevyImport'
 import { parseHevyCsv, type HevyFlag } from '../logic/import/hevy'
 import { Page } from '../components/Page'
@@ -16,7 +17,7 @@ export function Import() {
   const [result, setResult] = useState<ImportResult | null>(null)
   const [onlyGuessed, setOnlyGuessed] = useState(true)
   const split = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     const labels = profile?.split_id ? (await db.split_days.where('split_id').equals(profile.split_id).sortBy('position')).map((d) => d.label) : []
     return { profile, labels }
   }, [])

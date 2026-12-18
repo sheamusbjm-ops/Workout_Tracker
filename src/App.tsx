@@ -4,6 +4,8 @@ import { History } from './pages/History'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
 import { Import } from './pages/Import'
+import { Profiles } from './pages/Profiles'
+import { Together } from './pages/Together'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { lazy, Suspense } from 'react'
@@ -40,6 +42,8 @@ function Screen({ route }: { route: string }) {
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
     case 'workout': return num ? <Workout id={num} /> : <Train />
     case 'import': return <Import />
+    case 'profiles': return <Profiles />
+    case 'together': return <Together />
     case 'settings': return <Settings />
     default: return <Train />
   }

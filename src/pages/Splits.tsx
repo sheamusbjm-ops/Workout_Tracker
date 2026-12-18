@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { createSplit, deleteSplit, setActiveSplit, SPLIT_TEMPLATES } from '../db/repo'
 import { Page } from '../components/Page'
 import { BackLink, Button } from '../components/ui'
 
 export function Splits() {
   const data = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     const splits = await db.splits.toArray()
     const counts = await Promise.all(splits.map((s) => db.split_days.where('split_id').equals(s.id).count()))
     return { profile, splits: splits.map((s, i) => ({ ...s, days: counts[i] })) }

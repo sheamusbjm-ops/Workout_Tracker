@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { db } from '../db/db'
+import { getActiveProfile } from '../db/profile'
 import { exerciseSessions } from '../db/queries'
 import { bestReps, prHistory, sessionPoints } from '../logic/progress'
 import { Empty, Page } from '../components/Page'
@@ -14,7 +15,7 @@ const shortDate = (t: number) => new Date(t).toLocaleDateString(undefined, { mon
 export function LiftProgress({ id }: { id: number }) {
   const [variant, setVariant] = useState<string | null | 'all'>('all')
   const data = useLiveQuery(async () => {
-    const profile = await db.profiles.toCollection().first()
+    const profile = await getActiveProfile()
     const exercise = await db.exercises.get(id)
     if (!profile || !exercise) return null
     return { profile, exercise, sessions: await exerciseSessions(id, profile.id) }

@@ -1,7 +1,7 @@
 // Database operations used by the UI. Each multi-table change runs in one transaction.
 import { db as defaultDb, nameKey, type WorkoutDB } from './db'
 import { LOWER_BODY } from './muscles'
-import type { Exercise, SplitDayExercise } from './types'
+import type { Exercise, Profile, SplitDayExercise, Unit } from './types'
 import { renumber } from '../logic/order'
 
 export type ExerciseInput = Pick<
@@ -152,3 +152,27 @@ export const SPLIT_TEMPLATES: { name: string; days: string[] }[] = [
   { name: 'Push / Pull / Legs', days: ['Push', 'Pull', 'Legs'] },
   { name: 'Blank', days: ['Day 1'] },
 ]
+
+// ---- Profiles ----
+
+export async function createProfile(name: string, unit: Unit, splitId: number | null, db: WorkoutDB = defaultDb) {
+  return db.profiles.add({ name: name.trim() || 'Lifter', unit, split_id: splitId })
+}
+
+export async function updateProfile(id: number, changes: Partial<Omit<Profile, 'id'>>, db: WorkoutDB = defaultDb) {
+  await db.profiles.update(id, changes)
+}
+
+/** Delete a profile and all of its workouts. The last remaining profile can't be deleted. */
+export async function deleteProfile(id: number, db: WorkoutDB = defaultDb): Promise<boolean> {
+  return db.transaction('rw', [db.profiles, db.workouts, db.workout_exercises, db.sets], async () => {
+    if ((await db.profiles.count()) <= 1) return false
+    const wIds = await db.workouts.where('profile_id').equals(id).primaryKeys()
+    const weIds = await db.workout_exercises.where('workout_id').anyOf(wIds).primaryKeys()
+    await db.sets.where('workout_exercise_id').anyOf(weIds).delete()
+    await db.workout_exercises.bulkDelete(weIds)
+    await db.workouts.bulkDelete(wIds)
+    await db.profiles.delete(id)
+    return true
+  })
+}
