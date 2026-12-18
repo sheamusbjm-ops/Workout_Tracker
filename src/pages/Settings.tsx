@@ -3,6 +3,7 @@ import { Page } from '../components/Page'
 import { requestPersistentStorage } from '../db/storage'
 import { setSetting, useSettings, type AppSettings } from '../db/settings'
 import { MiniStepper } from '../components/ui'
+import { DataSection } from '../components/DataSection'
 
 function Chips({ label, k, options }: { label: string; k: keyof AppSettings; options: number[] }) {
   const settings = useSettings()
@@ -72,6 +73,7 @@ export function Settings() {
           Beep when rest ends
         </label>
       </section>
+      <DataSection />
       <section className="space-y-3 rounded-xl bg-slate-800 p-4">
         <h2 className="text-lg font-semibold">Your data</h2>
         <p className="text-slate-300">

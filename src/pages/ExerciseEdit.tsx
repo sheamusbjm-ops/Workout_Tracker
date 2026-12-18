@@ -30,6 +30,7 @@ function ExerciseForm({ id, initial }: { id: number | null; initial: ExerciseInp
       ? form.secondary_muscles.filter((x) => x !== m) : [...form.secondary_muscles, m])
 
   async function save() {
+    if (!form.primary_muscle) { setError('Pick a primary muscle.'); return }
     try {
       if (id) await updateExercise(id, form)
       else await createExercise(form)

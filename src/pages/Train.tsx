@@ -5,6 +5,7 @@ import { activeWorkout, startWorkout } from '../db/session'
 import { nextSplitDay } from '../logic/nextSession'
 import { Page } from '../components/Page'
 import { Button } from '../components/ui'
+import { BackupPrompt } from '../components/DataSection'
 import { fmtDuration } from '../format'
 
 export function Train() {
@@ -47,6 +48,7 @@ export function Train() {
 
   return (
     <Page title="Train">
+      <BackupPrompt />
       {next ? (
         <button type="button" onClick={() => start(next.id)}
           className="w-full rounded-2xl bg-green-500 px-6 py-6 text-left text-slate-950 active:bg-green-600">

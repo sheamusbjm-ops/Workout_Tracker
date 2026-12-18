@@ -17,6 +17,10 @@ export interface AppSettings {
   restSound: boolean
   /** warn when a working set goes above this many reps */
   highRepLimit: number
+  /** epoch ms of the last JSON backup */
+  lastBackupAt: number | null
+  /** prompt to back up after this many workouts */
+  backupEvery: number
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -30,6 +34,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   secondaryWeight: 0.5,
   restSound: true,
   highRepLimit: 12,
+  lastBackupAt: null,
+  backupEvery: 10,
 }
 
 export async function getSettings(db: WorkoutDB = defaultDb): Promise<AppSettings> {

@@ -30,7 +30,7 @@ export function Exercises() {
             <a href={`#/exercises/${e.id}`} className="flex min-h-14 flex-col justify-center border-b border-slate-800">
               <span>{e.name}{e.is_custom && <span className="ml-2 text-xs text-green-400">custom</span>}</span>
               <span className="text-sm text-slate-400">
-                {MUSCLE_LABELS[e.primary_muscle as Muscle] ?? e.primary_muscle}
+                {e.primary_muscle ? MUSCLE_LABELS[e.primary_muscle as Muscle] ?? e.primary_muscle : <span className="text-amber-400">Unmapped</span>}
                 {e.secondary_muscles.length > 0 && ` · ${e.secondary_muscles.map((m) => MUSCLE_LABELS[m as Muscle] ?? m).join(', ')}`}
               </span>
             </a>

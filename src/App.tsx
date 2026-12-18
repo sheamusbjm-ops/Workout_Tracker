@@ -3,6 +3,9 @@ import { DayEdit } from './pages/DayEdit'
 import { History } from './pages/History'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
+import { Import } from './pages/Import'
+import { Merge } from './pages/Merge'
+import { Unmapped } from './pages/Unmapped'
 import { lazy, Suspense } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
@@ -29,11 +32,14 @@ function Screen({ route }: { route: string }) {
     case 'lift': return num ? <LiftProgress id={num} /> : <Progress tab="lifts" />
     case 'exercises':
       if (param === 'new') return <ExerciseEdit id={null} />
+      if (param === 'unmapped') return <Unmapped />
+      if (param === 'merge') return <Merge />
       if (num) return <ExerciseEdit id={num} />
       return <Exercises />
     case 'splits': return num ? <SplitEdit id={num} /> : <Splits />
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
     case 'workout': return num ? <Workout id={num} /> : <Train />
+    case 'import': return <Import />
     case 'settings': return <Settings />
     default: return <Train />
   }
