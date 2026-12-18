@@ -28,13 +28,13 @@ describe('seed', () => {
 
 describe('exercises', () => {
   const input: repo.ExerciseInput = {
-    name: 'Kelso Shrug (Machine)', primary_muscle: 'upper_back', secondary_muscles: ['traps'],
+    name: 'Kelso Shrug (Cable)', primary_muscle: 'upper_back', secondary_muscles: ['traps'],
     equipment: 'machine', is_assisted: false, rest_seconds: 90,
   }
   it('creates custom exercises and rejects case-insensitive duplicates', async () => {
     const id = await repo.createExercise(input, db)
     expect((await db.exercises.get(id))?.is_custom).toBe(true)
-    await expect(repo.createExercise({ ...input, name: ' kelso shrug (machine) ' }, db))
+    await expect(repo.createExercise({ ...input, name: ' kelso shrug (cable) ' }, db))
       .rejects.toBeInstanceOf(repo.DuplicateNameError)
   })
   it('refuses to delete exercises with history', async () => {

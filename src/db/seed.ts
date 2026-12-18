@@ -24,9 +24,10 @@ export async function ensureSeeded(db: WorkoutDB): Promise<void> {
     'rw',
     [db.profiles, db.exercises, db.splits, db.split_days, db.split_day_exercises],
     async () => {
-      if ((await db.exercises.count()) === 0) {
-        await db.exercises.bulkAdd(libraryToExercises())
-      }
+      // Add any library exercises this device doesn't have yet (new installs and library updates).
+      const have = new Set(await db.exercises.orderBy('name_key').keys())
+      const missing = libraryToExercises().filter((e) => !have.has(e.name_key))
+      if (missing.length > 0) await db.exercises.bulkAdd(missing)
       let splitId = (await db.splits.toCollection().first())?.id
       if (splitId === undefined) {
         splitId = await db.splits.add({ name: 'PPL / UL' })

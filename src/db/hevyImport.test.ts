@@ -59,3 +59,25 @@ describe('hevy import', () => {
     expect(await db.workout_exercises.where('exercise_id').equals(a.id).count()).toBeGreaterThan(0)
   })
 })
+
+import trimmed from '../logic/import/fixtures/hevy_trimmed.csv?raw'
+
+describe('hevy import (real trimmed export)', () => {
+  it('maps every exercise, guesses days, and re-imports idempotently', async () => {
+    const plan = await planImport(parseHevyCsv(trimmed), db)
+    expect(plan.unmatched).toEqual([])
+    const guesses = Object.fromEntries(plan.workouts.map((w) => [`${w.workout.title} ${new Date(w.workout.start).getMonth() + 1}/${new Date(w.workout.start).getDate()}`, w.classification.guess]))
+    expect(guesses).toEqual({
+      'Morning workout ☀️ 6/17': 'Push',
+      'Chest/Back 7/2': 'Upper',
+      'Leg Day (No Squats) 9/11': 'Legs',
+      'Pull Day 9/15': 'Pull',
+      'Push 10/12': 'Push',
+      'Late night workout 🌙 10/26': 'Upper',
+    })
+    const first = await commitImport(plan, profileId, (k) => plan.workouts.find((w) => w.workout.key === k)!.classification.guess, db)
+    expect(first).toMatchObject({ added: 6, skipped: 0, sets: 73, newExercises: 0 })
+    const again = await commitImport(await planImport(parseHevyCsv(trimmed), db), profileId, () => null, db)
+    expect(again).toMatchObject({ added: 0, skipped: 6, sets: 0 })
+  })
+})
