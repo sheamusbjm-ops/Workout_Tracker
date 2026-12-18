@@ -26,6 +26,17 @@ export function Settings() {
           <MiniStepper label="rep warning limit" min={1} max={50} value={settings.highRepLimit}
             onChange={(v) => setSetting('highRepLimit', v)} />
         </div>
+        <div>
+          <span className="block">Secondary muscles count as</span>
+          <div className="mt-1 grid grid-cols-5 gap-1">
+            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+              <button key={v} type="button" aria-pressed={settings.secondaryWeight === v}
+                className={`h-11 rounded-lg ${settings.secondaryWeight === v ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}
+                onClick={() => setSetting('secondaryWeight', v)}>{v}</button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-slate-400">of a set in weekly volume.</p>
+        </div>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" className="h-6 w-6 accent-green-500" checked={settings.restSound}
             onChange={(e) => setSetting('restSound', e.target.checked)} />

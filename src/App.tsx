@@ -1,9 +1,13 @@
 import { BottomNav } from './components/BottomNav'
-import { Empty, Page } from './components/Page'
 import { DayEdit } from './pages/DayEdit'
 import { History } from './pages/History'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
+import { lazy, Suspense } from 'react'
+
+// Charts (Recharts) load on demand so the logging screens start fast.
+const Progress = lazy(() => import('./pages/Progress').then((m) => ({ default: m.Progress })))
+const LiftProgress = lazy(() => import('./pages/LiftProgress').then((m) => ({ default: m.LiftProgress })))
 import { ExerciseEdit } from './pages/ExerciseEdit'
 import { Exercises } from './pages/Exercises'
 import { Settings } from './pages/Settings'
@@ -21,7 +25,8 @@ function Screen({ route }: { route: string }) {
   switch (section) {
     case 'history': return num ? <HistoryDetail id={num} /> : <History />
     case 'log-past': return <LogPast />
-    case 'progress': return <Page title="Progress"><Empty>Charts appear once you have logged a few workouts.</Empty></Page>
+    case 'progress': return <Progress tab={param === 'volume' ? 'volume' : 'lifts'} />
+    case 'lift': return num ? <LiftProgress id={num} /> : <Progress tab="lifts" />
     case 'exercises':
       if (param === 'new') return <ExerciseEdit id={null} />
       if (num) return <ExerciseEdit id={num} />
@@ -40,7 +45,7 @@ export default function App() {
   return (
     <RestTimerProvider sound={settings.restSound}>
       <div className="min-h-full bg-slate-900 text-slate-100">
-        <Screen key={route} route={route} />
+        <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
         <RestBar />
         <BottomNav route={route} />
       </div>
