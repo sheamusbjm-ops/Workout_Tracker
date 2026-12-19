@@ -14,7 +14,7 @@ function Chips({ label, k, options }: { label: string; k: keyof AppSettings; opt
       <div className="flex gap-1">
         {options.map((v) => (
           <button key={v} type="button" aria-pressed={settings[k] === v}
-            className={`h-10 min-w-11 rounded-lg px-2 text-sm ${settings[k] === v ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}
+            className={`h-10 min-w-11 rounded-lg px-2 text-sm ${settings[k] === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}
             onClick={() => setSetting(k, v as never)}>{v}</button>
         ))}
       </div>
@@ -31,16 +31,16 @@ export function Settings() {
 
   return (
     <Page title="Settings">
-      <section className="mb-4 space-y-3 rounded-xl bg-slate-800 p-4">
+      <section className="mb-4 space-y-3 rounded-xl bg-zinc-900 p-4">
         <h2 className="text-lg font-semibold">Training</h2>
         <div className="flex items-center justify-between gap-2">
-          <span>Default rest <span className="text-sm text-slate-400">(seconds)</span></span>
+          <span>Default rest <span className="text-sm text-zinc-400">(seconds)</span></span>
           <MiniStepper label="default rest" min={15} max={600} value={settings.defaultRest}
             onChange={(v) => setSetting('defaultRest', v)} />
         </div>
-        <p className="-mt-2 text-xs text-slate-400">Tap ± to change by 1; type a custom rest per exercise in the Exercises tab.</p>
+        <p className="-mt-2 text-xs text-zinc-400">Tap ± to change by 1; type a custom rest per exercise in the Exercises tab.</p>
         <div className="flex items-center justify-between gap-2">
-          <span>Warn above <span className="text-sm text-slate-400">(reps)</span></span>
+          <span>Warn above <span className="text-sm text-zinc-400">(reps)</span></span>
           <MiniStepper label="rep warning limit" min={1} max={50} value={settings.highRepLimit}
             onChange={(v) => setSetting('highRepLimit', v)} />
         </div>
@@ -49,11 +49,11 @@ export function Settings() {
           <div className="mt-1 grid grid-cols-5 gap-1">
             {[0, 0.25, 0.5, 0.75, 1].map((v) => (
               <button key={v} type="button" aria-pressed={settings.secondaryWeight === v}
-                className={`h-11 rounded-lg ${settings.secondaryWeight === v ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}
+                className={`h-11 rounded-lg ${settings.secondaryWeight === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}
                 onClick={() => setSetting('secondaryWeight', v)}>{v}</button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-slate-400">of a set in weekly volume.</p>
+          <p className="mt-1 text-xs text-zinc-400">of a set in weekly volume.</p>
         </div>
         <div className="space-y-2">
           <span className="block">Progression increase</span>
@@ -61,7 +61,7 @@ export function Settings() {
           <Chips label="Lower body, lb" k="incLowerLb" options={[5, 10, 20]} />
           <Chips label="Upper body, kg" k="incUpperKg" options={[1, 2.5, 5]} />
           <Chips label="Lower body, kg" k="incLowerKg" options={[2.5, 5, 10]} />
-          <p className="text-xs text-slate-400">Suggested when every working set last time hit the top of the rep range.</p>
+          <p className="text-xs text-zinc-400">Suggested when every working set last time hit the top of the rep range.</p>
         </div>
         <div className="space-y-2">
           <span className="block">Weight stepper (− / +)</span>
@@ -69,33 +69,38 @@ export function Settings() {
           <Chips label="kg" k="stepKg" options={[0.5, 1, 1.25, 2.5]} />
         </div>
         <label className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="h-6 w-6 accent-green-500" checked={settings.restSound}
+          <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={settings.restSound}
             onChange={(e) => setSetting('restSound', e.target.checked)} />
           Beep when rest ends
+        </label>
+        <label className="flex min-h-12 items-center gap-3">
+          <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={settings.setSound}
+            onChange={(e) => setSetting('setSound', e.target.checked)} />
+          Ding when you tick off a set
         </label>
       </section>
       <DataSection />
       <ReminderSection />
-      <section className="space-y-3 rounded-xl bg-slate-800 p-4">
+      <section className="space-y-3 rounded-xl bg-zinc-900 p-4">
         <h2 className="text-lg font-semibold">Your data</h2>
-        <p className="text-slate-300">
+        <p className="text-zinc-300">
           Everything is stored only on this device. It does not sync between phones, so export a
           backup regularly.
         </p>
-        <p className="text-slate-300">
+        <p className="text-zinc-300">
           Storage protection:{' '}
           <strong>{persisted === null ? 'checking…' : persisted ? 'on' : 'off'}</strong>
         </p>
         {persisted === false && (
           <button
             type="button"
-            className="min-h-12 rounded-lg bg-slate-700 px-4"
+            className="min-h-12 rounded-lg bg-zinc-800 px-4"
             onClick={async () => setPersisted(await requestPersistentStorage())}
           >
             Protect my data
           </button>
         )}
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-zinc-400">
           On iPhone, add the app to your Home Screen (Share → Add to Home Screen) so Safari keeps
           your data.
         </p>

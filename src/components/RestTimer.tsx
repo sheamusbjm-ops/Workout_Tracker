@@ -1,19 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { getAudio, unlockAudio } from './sound'
 import { adjustRest, formatClock, remainingSeconds, startRest, type RestTimerState } from '../logic/restTimer'
 
 const KEY = 'rest-timer'
-let audio: AudioContext | null = null
-
-/** Must be called from a tap so iOS lets us play the end-of-rest beep later. */
-function unlockAudio() {
-  try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') void audio.resume()
-  } catch { /* no audio available */ }
-}
-
 function alertRestOver(sound: boolean) {
   navigator.vibrate?.([250, 120, 250])
+  const audio = getAudio()
   if (!sound || !audio) return
   const t = audio.currentTime
   for (const offset of [0, 0.25, 0.5]) {
@@ -88,14 +80,14 @@ export function RestBar() {
   const pct = Math.min(100, (left / state.total) * 100)
   return (
     <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2">
-      <div className="mx-auto max-w-xl overflow-hidden rounded-2xl bg-slate-700 shadow-lg">
-        <div className="h-1 bg-green-500 transition-[width]" style={{ width: `${pct}%` }} />
+      <div className="mx-auto max-w-xl overflow-hidden rounded-2xl bg-zinc-800 shadow-lg">
+        <div className="h-1 bg-zinc-100 transition-[width]" style={{ width: `${pct}%` }} />
         <div className="flex items-center gap-2 p-2">
-          <span className="text-sm text-slate-300">Rest</span>
+          <span className="text-sm text-zinc-300">Rest</span>
           <span className="flex-1 text-2xl font-bold tabular-nums" role="timer">{formatClock(left)}</span>
-          <button type="button" className="h-11 rounded-lg bg-slate-600 px-3" onClick={() => adjust(-15)}>−15</button>
-          <button type="button" className="h-11 rounded-lg bg-slate-600 px-3" onClick={() => adjust(15)}>+15</button>
-          <button type="button" className="h-11 rounded-lg bg-slate-900 px-3" onClick={stop}>Skip</button>
+          <button type="button" className="h-11 rounded-lg bg-zinc-700 px-3" onClick={() => adjust(-15)}>−15</button>
+          <button type="button" className="h-11 rounded-lg bg-zinc-700 px-3" onClick={() => adjust(15)}>+15</button>
+          <button type="button" className="h-11 rounded-lg bg-zinc-950 px-3" onClick={stop}>Skip</button>
         </div>
       </div>
     </div>

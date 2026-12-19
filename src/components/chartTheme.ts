@@ -1,8 +1,8 @@
-/** Dark-mode chart tokens. Series colours validated (dataviz validator) against #1e293b / #0f172a. */
+/** Dark-mode chart tokens. Series colours validated (dataviz validator) against #18181b. */
 export const CHART = {
-  series: ['#16a34a', '#0284c7'],
-  grid: '#334155',
-  axis: '#475569',
-  text: '#cbd5e1',
-  tooltip: { background: '#1e293b', border: '1px solid #475569', borderRadius: 8, color: '#f1f5f9' },
+  series: ['#d97706', '#0284c7'],
+  grid: '#3f3f46',
+  axis: '#52525b',
+  text: '#d4d4d8',
+  tooltip: { background: '#27272a', border: '1px solid #52525b', borderRadius: 8, color: '#f4f4f5' },
 } as const

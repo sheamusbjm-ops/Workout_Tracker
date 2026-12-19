@@ -9,6 +9,8 @@ import { useSettings } from '../db/settings'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { useRestTimer } from '../components/RestTimer'
 import { SetRow } from '../components/SetRow'
+import { playDing } from '../components/sound'
+import { ExerciseIcon } from '../components/ExerciseIcon'
 import { Button } from '../components/ui'
 import { fmtDate, fmtDuration, fmtWeight, plural } from '../format'
 import { progressionHint, type ProgressionHint } from '../logic/progression'
@@ -46,7 +48,7 @@ export function Workout({ id }: { id: number }) {
 
   if (!data) return null
   const { workout, items } = data
-  if (!workout) return <main className="p-6">Workout not found. <a className="text-green-400" href="#/">Back</a></main>
+  if (!workout) return <main className="p-6">Workout not found. <a className="text-amber-200" href="#/">Back</a></main>
   const live = workout.ended_at === null
   /** a past workout being logged after the fact */
   const backfill = live && workout.started_at < now - BACKFILL_AGE_MS
@@ -68,20 +70,20 @@ export function Workout({ id }: { id: number }) {
 
   return (
     <main className="mx-auto max-w-xl px-3 pt-safe pb-44">
-      <header className="sticky top-0 z-10 -mx-3 flex items-center gap-2 bg-slate-900/95 px-3 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 -mx-3 flex items-center gap-2 bg-zinc-950/95 px-3 py-3 backdrop-blur">
         <div className="flex-1">
           <h1 className="text-xl font-bold">{workout.title}</h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-zinc-400">
             {backfill ? `Logging ${fmtDate(workout.started_at)}` : live ? fmtDuration(now - workout.started_at) : `Editing ${fmtDate(workout.started_at)}`}
             {' · '}{plural(doneSets, 'set')} done
           </p>
         </div>
         {live
           ? <Button variant="primary" onClick={finish}>{backfill ? 'Save' : 'Finish'}</Button>
-          : <a href={`#/history/${id}`} className="flex min-h-12 items-center rounded-xl bg-green-500 px-4 font-semibold text-slate-950">Done</a>}
+          : <a href={`#/history/${id}`} className="flex min-h-12 items-center rounded-xl bg-zinc-100 px-4 font-semibold text-zinc-950">Done</a>}
       </header>
       {backfill && (
-        <div className="mb-3 rounded-xl bg-slate-800 p-3 text-sm text-slate-300">
+        <div className="mb-3 rounded-xl bg-zinc-900 p-3 text-sm text-zinc-300">
           Pre-filled from the session before this date. Adjust anything that was different, then tick the sets you did.
           <Button className="mt-2 w-full" onClick={() => completeAllSets(id)}>Tick all filled-in sets</Button>
         </div>
@@ -102,11 +104,12 @@ export function Workout({ id }: { id: number }) {
             ? (exercise?.is_lower ? settings.incLowerKg : settings.incUpperKg)
             : (exercise?.is_lower ? settings.incLowerLb : settings.incUpperLb)
           return (
-            <li key={we.id} className="rounded-2xl bg-slate-800/60 p-2">
+            <li key={we.id} className="rounded-2xl bg-zinc-900/60 p-2">
               <div className="flex items-start gap-2 px-1 pb-1">
+                {exercise && <ExerciseIcon name={exercise.name} className="mt-0.5 h-8 w-8" />}
                 <div className="flex-1">
                   <h2 className="font-semibold">{exercise?.name ?? 'Unknown exercise'}</h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-zinc-400">
                     {target && `Target ${target.rep_min === target.rep_max ? target.rep_max : `${target.rep_min}–${target.rep_max}`} reps · `}
                     {exercise?.is_assisted && 'Weight = assistance · '}
                     <button type="button" className="underline decoration-dotted"
@@ -118,24 +121,24 @@ export function Workout({ id }: { id: number }) {
                     </button>
                   </p>
                   {exercise?.form_notes && (
-                    <details className="mt-1 text-sm text-slate-300">
-                      <summary className="cursor-pointer text-green-400">Form tips</summary>
+                    <details className="mt-1 text-sm text-zinc-300">
+                      <summary className="cursor-pointer text-amber-200">Form tips</summary>
                       <p className="mt-1">{exercise.form_notes}</p>
                     </details>
                   )}
                 </div>
-                <button type="button" className="h-10 px-2 text-sm text-slate-400" aria-label={`Remove ${exercise?.name}`}
+                <button type="button" className="h-10 px-2 text-sm text-zinc-400" aria-label={`Remove ${exercise?.name}`}
                   onClick={() => confirm(`Remove ${exercise?.name} from this workout?`) && removeWorkoutExercise(we.id)}>✕</button>
               </div>
               {hint.kind !== 'none' && (
-                <div className={`mx-1 mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${hint.kind === 'repeat' ? 'bg-slate-700/60 text-slate-300' : 'bg-green-500/15 text-green-300'}`}>
+                <div className={`mx-1 mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${hint.kind === 'repeat' ? 'bg-zinc-800/60 text-zinc-300' : 'bg-amber-200/10 text-amber-100'}`}>
                   <span className="flex-1">
                     {hint.kind === 'increase' && <>⬆ Last time you hit {target!.rep_max}+ on every set. {exercise!.is_assisted ? 'Drop assistance' : 'Go up'} to <strong>{fmtWeight(hint.to)} {hint.unit}</strong> for {target!.rep_min}+ reps.</>}
                     {hint.kind === 'reps' && <>⬆ Top of the range on every set last time. Add a rep or add load.</>}
                     {hint.kind === 'repeat' && <>↻ Repeat {hint.weight !== null ? `${fmtWeight(hint.weight)} ${hint.unit}` : 'it'} and aim for {hint.repTarget} reps on every set.</>}
                   </span>
                   {hint.kind === 'increase' && live && sets.some((x) => !x.completed && x.type !== 'warmup' && x.weight !== hint.to) && (
-                    <button type="button" className="h-10 rounded-lg bg-green-500 px-3 font-semibold text-slate-950"
+                    <button type="button" className="h-10 rounded-lg bg-zinc-100 px-3 font-semibold text-zinc-950"
                       onClick={() => applyToWorkingSets(we.id, { weight: hint.to, reps: hint.repTarget })}>Apply</button>
                   )}
                 </div>
@@ -150,6 +153,7 @@ export function Workout({ id }: { id: number }) {
                     onToggleComplete={() => {
                       const completed = !s.completed
                       void updateSet(s.id, { completed })
+                      if (completed && live && !backfill && settings.setSound) playDing()
                       if (completed && live && !backfill) rest.start(exercise?.rest_seconds ?? settings.defaultRest)
                     }} />
                 ))}
@@ -162,9 +166,9 @@ export function Workout({ id }: { id: number }) {
 
       <Button className="mt-4 w-full" variant="secondary" onClick={() => setPicking(true)}>+ Add exercise</Button>
       <label className="mt-4 block">
-        <span className="mb-1 block text-sm text-slate-400">Notes</span>
+        <span className="mb-1 block text-sm text-zinc-400">Notes</span>
         <textarea defaultValue={workout.notes} rows={2} key={workout.id}
-          className="w-full rounded-xl bg-slate-800 p-3 outline-none focus:ring-2 focus:ring-green-500"
+          className="w-full rounded-xl bg-zinc-900 p-3 outline-none focus:ring-2 focus:ring-zinc-400"
           onBlur={(e) => db.workouts.update(id, { notes: e.target.value })} />
       </label>
       {live && <Button variant="ghost" className="mt-4 w-full text-red-400" onClick={discard}>Discard workout</Button>}

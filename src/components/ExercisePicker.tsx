@@ -11,7 +11,7 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: number) => vo
   const [q, setQ] = useState('')
   const results = useMemo(() => filterExercises(exercises ?? [], q, null), [exercises, q])
   return (
-    <div className="fixed inset-0 z-20 flex flex-col bg-slate-900 pt-safe">
+    <div className="fixed inset-0 z-20 flex flex-col bg-zinc-950 pt-safe">
       <div className="flex gap-2 p-4">
         <TextInput autoFocus placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -19,14 +19,14 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: number) => vo
       <ul className="flex-1 overflow-y-auto px-4 pb-safe">
         {results.map((e) => (
           <li key={e.id}>
-            <button type="button" className="flex min-h-14 w-full flex-col justify-center border-b border-slate-800 text-left"
+            <button type="button" className="flex min-h-14 w-full flex-col justify-center border-b border-zinc-900 text-left"
               onClick={() => onPick(e.id)}>
               <span>{e.name}</span>
-              <span className="text-sm text-slate-400">{MUSCLE_LABELS[e.primary_muscle as Muscle] ?? e.primary_muscle}</span>
+              <span className="text-sm text-zinc-400">{MUSCLE_LABELS[e.primary_muscle as Muscle] ?? e.primary_muscle}</span>
             </button>
           </li>
         ))}
-        {results.length === 0 && <li className="py-6 text-slate-400">No matches. Add it from the Exercises tab.</li>}
+        {results.length === 0 && <li className="py-6 text-zinc-400">No matches. Add it from the Exercises tab.</li>}
       </ul>
     </div>
   )

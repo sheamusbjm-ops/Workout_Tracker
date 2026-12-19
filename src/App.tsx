@@ -54,7 +54,7 @@ export default function App() {
   const settings = useSettings()
   return (
     <RestTimerProvider sound={settings.restSound}>
-      <div className="min-h-full bg-slate-900 text-slate-100">
+      <div className="min-h-full bg-zinc-950 text-zinc-100">
         <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
         <RestBar />
         <BottomNav route={route} />

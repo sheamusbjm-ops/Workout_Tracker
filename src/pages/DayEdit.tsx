@@ -22,17 +22,17 @@ export function DayEdit({ id }: { id: number }) {
     <Page title={day.label} back={<BackLink href={`#/splits/${day.split_id}`}>Split</BackLink>}>
       <ul className="space-y-3">
         {rows.map((r, i) => (
-          <li key={r.id} className="rounded-xl bg-slate-800 p-3">
+          <li key={r.id} className="rounded-xl bg-zinc-900 p-3">
             <div className="flex items-center gap-2">
               <span className="flex-1 font-medium">{r.name}</span>
               <button type="button" aria-label="Move up" disabled={i === 0} className="h-10 w-10 disabled:opacity-20"
                 onClick={() => saveDayExerciseOrder(move(rows, i, -1).map((x) => x.id))}>▲</button>
               <button type="button" aria-label="Move down" disabled={i === rows.length - 1} className="h-10 w-10 disabled:opacity-20"
                 onClick={() => saveDayExerciseOrder(move(rows, i, 1).map((x) => x.id))}>▼</button>
-              <button type="button" aria-label={`Remove ${r.name}`} className="h-10 w-10 text-slate-400"
+              <button type="button" aria-label={`Remove ${r.name}`} className="h-10 w-10 text-zinc-400"
                 onClick={() => removeDayExercise(r.id)}>✕</button>
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-sm text-slate-400">
+            <div className="mt-2 grid grid-cols-3 gap-2 text-sm text-zinc-400">
               <div>Sets<MiniStepper label="sets" min={1} max={20} value={r.target_sets}
                 onChange={(v) => updateDayExercise(r.id, { target_sets: v })} /></div>
               <div>Min reps<MiniStepper label="min reps" min={1} max={r.rep_max} value={r.rep_min}

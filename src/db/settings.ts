@@ -15,6 +15,8 @@ export interface AppSettings {
   /** how much a secondary muscle counts toward weekly volume */
   secondaryWeight: number
   restSound: boolean
+  /** ding when a set is ticked off */
+  setSound: boolean
   /** warn when a working set goes above this many reps */
   highRepLimit: number
   /** epoch ms of the last JSON backup */
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   incLowerKg: 5,
   secondaryWeight: 0.5,
   restSound: true,
+  setSound: true,
   highRepLimit: 12,
   lastBackupAt: null,
   backupEvery: 10,

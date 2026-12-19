@@ -10,6 +10,8 @@ import { BackupPrompt } from '../components/DataSection'
 import { InstallHint } from '../components/InstallHint'
 import { fmtDuration } from '../format'
 
+const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
+
 export function Train() {
   const [showAll, setShowAll] = useState(false)
   const data = useLiveQuery(async () => {
@@ -29,7 +31,7 @@ export function Train() {
     return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now: Date.now(), lifters }
   }, [])
 
-  if (!data) return <Page title="Train"><p className="text-slate-400">Loading…</p></Page>
+  if (!data) return <Page title={TITLE}><p className="text-zinc-400">Loading…</p></Page>
   const { profile, active, days, counts, next, now, lifters } = data
 
   async function start(dayId: number | null) {
@@ -38,13 +40,13 @@ export function Train() {
   }
 
   const who = (
-    <a href="#/profiles" className="rounded-xl bg-slate-800 px-3 py-2 text-sm">{profile.name} ▾</a>
+    <a href="#/profiles" className="rounded-xl bg-zinc-900 px-3 py-2 text-sm">{profile.name} ▾</a>
   )
 
   if (active) {
     return (
-      <Page title="Train" action={who}>
-        <a href={`#/workout/${active.id}`} className="block rounded-2xl bg-green-500 px-6 py-6 text-slate-950">
+      <Page title={TITLE} action={who}>
+        <a href={`#/workout/${active.id}`} className="block rounded-2xl bg-zinc-100 px-6 py-6 text-zinc-950">
           <span className="block text-sm font-medium uppercase tracking-wide">Workout in progress</span>
           <span className="block text-3xl font-bold">Resume {active.title}</span>
           <span className="block text-sm">Started {fmtDuration(now - active.started_at)} ago</span>
@@ -54,18 +56,18 @@ export function Train() {
   }
 
   return (
-    <Page title="Train" action={who}>
+    <Page title={TITLE} action={who}>
       <InstallHint />
       <BackupPrompt />
       {next ? (
         <button type="button" onClick={() => start(next.id)}
-          className="w-full rounded-2xl bg-green-500 px-6 py-6 text-left text-slate-950 active:bg-green-600">
+          className="w-full rounded-2xl bg-zinc-100 px-6 py-6 text-left text-zinc-950 active:bg-zinc-300">
           <span className="block text-sm font-medium uppercase tracking-wide">Tap to start</span>
           <span className="block text-3xl font-bold">Next: {next.label}</span>
           <span className="block text-sm">{counts[days.indexOf(next)]} exercises, pre-filled from last time</span>
         </button>
       ) : (
-        <p className="rounded-xl bg-slate-800 p-4">Your split has no days yet. <a className="text-green-400" href="#/splits">Set one up</a>.</p>
+        <p className="rounded-xl bg-zinc-900 p-4">Your split has no days yet. <a className="text-amber-200" href="#/splits">Set one up</a>.</p>
       )}
 
       <Button className="mt-4 w-full" onClick={() => setShowAll(!showAll)}>
@@ -82,13 +84,14 @@ export function Train() {
         </ul>
       )}
       {lifters > 1 && (
-        <a href="#/together" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-slate-800 text-slate-200">
+        <a href="#/together" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-zinc-900 text-zinc-200">
           Train together: compare last numbers
         </a>
       )}
-      <a href="#/splits" className="mt-3 flex min-h-12 items-center justify-center rounded-xl text-slate-300">
+      <a href="#/splits" className="mt-3 flex min-h-12 items-center justify-center rounded-xl text-zinc-300">
         Edit split and days
       </a>
     </Page>
   )
 }
+

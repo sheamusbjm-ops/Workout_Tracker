@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 export function Page({ title, back, action, children }: {
-  title: string; back?: ReactNode; action?: ReactNode; children: ReactNode
+  title: ReactNode; back?: ReactNode; action?: ReactNode; children: ReactNode
 }) {
   return (
     <main className="mx-auto max-w-xl px-4 pt-safe pb-28">
@@ -16,5 +16,5 @@ export function Page({ title, back, action, children }: {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl bg-slate-800 p-4 text-slate-300">{children}</p>
+  return <p className="rounded-xl bg-zinc-900 p-4 text-zinc-300">{children}</p>
 }

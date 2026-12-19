@@ -59,19 +59,19 @@ export function Together() {
   return (
     <Page title="Train together" back={<BackLink href="#/">Train</BackLink>}>
       {others.length === 0 ? (
-        <Empty>Add a second lifter first. <a className="text-green-400" href="#/profiles">Add lifter</a></Empty>
+        <Empty>Add a second lifter first. <a className="text-amber-200" href="#/profiles">Add lifter</a></Empty>
       ) : (
         <>
           {others.length > 1 && (
             <select aria-label="Training partner" value={other?.id} onChange={(e) => setOtherId(Number(e.target.value))}
-              className="mb-3 min-h-11 w-full rounded-lg bg-slate-800 px-3">
+              className="mb-3 min-h-11 w-full rounded-lg bg-zinc-900 px-3">
               {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           )}
-          <p className="mb-2 text-sm text-slate-400">{title ? `${title}: best set from each lifter’s last session` : 'No exercises planned.'}</p>
+          <p className="mb-2 text-sm text-zinc-400">{title ? `${title}: best set from each lifter’s last session` : 'No exercises planned.'}</p>
           <table className="w-full text-sm tabular-nums">
             <thead>
-              <tr className="text-left text-slate-400">
+              <tr className="text-left text-zinc-400">
                 <th className="py-2 font-normal">Exercise</th>
                 <th className="py-2 text-right font-normal">{me.name}</th>
                 <th className="py-2 text-right font-normal">{other?.name}</th>
@@ -79,7 +79,7 @@ export function Together() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-slate-800">
+                <tr key={r.id} className="border-t border-zinc-900">
                   <td className="py-2 pr-2">{r.name}</td>
                   <td className="py-2 text-right">{r.mine}</td>
                   <td className="py-2 text-right">{r.theirs}</td>
@@ -87,7 +87,7 @@ export function Together() {
               ))}
             </tbody>
           </table>
-          <p className="mt-4 text-xs text-slate-400">Both lifters log on this phone: switch lifter on the Train screen between sets.</p>
+          <p className="mt-4 text-xs text-zinc-400">Both lifters log on this phone: switch lifter on the Train screen between sets.</p>
         </>
       )}
     </Page>

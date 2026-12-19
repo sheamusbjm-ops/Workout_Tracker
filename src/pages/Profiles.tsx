@@ -34,29 +34,29 @@ export function Profiles() {
 
   return (
     <Page title="Lifters" back={<BackLink href="#/">Train</BackLink>}>
-      <p className="mb-3 text-sm text-slate-400">Each lifter has their own history, split and units on this phone.</p>
+      <p className="mb-3 text-sm text-zinc-400">Each lifter has their own history, split and units on this phone.</p>
       <ul className="space-y-3">
         {profiles.map((p) => (
-          <li key={p.id} className={`rounded-xl p-4 ${p.id === active?.id ? 'bg-green-900/40 ring-1 ring-green-500' : 'bg-slate-800'}`}>
+          <li key={p.id} className={`rounded-xl p-4 ${p.id === active?.id ? 'bg-white/5 ring-1 ring-zinc-300' : 'bg-zinc-900'}`}>
             <div className="flex items-center gap-2">
               <TextInput defaultValue={p.name} aria-label="Name" key={`${p.id}-${p.name}`} className="flex-1"
                 onBlur={(e) => e.target.value.trim() && e.target.value !== p.name && updateProfile(p.id, { name: e.target.value.trim() })} />
               {p.id === active?.id
-                ? <span className="px-2 text-sm text-green-400">Active</span>
+                ? <span className="px-2 text-sm text-amber-200">Active</span>
                 : <Button variant="primary" onClick={async () => { await setActiveProfile(p.id); window.location.hash = '#/' }}>Switch</Button>}
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <select aria-label="Units" value={p.unit} onChange={(e) => updateProfile(p.id, { unit: e.target.value as Unit })}
-                className="min-h-11 rounded-lg bg-slate-700 px-2">
+                className="min-h-11 rounded-lg bg-zinc-800 px-2">
                 <option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option>
               </select>
-              <select aria-label="Split" value={p.split_id ?? ''} className="min-h-11 rounded-lg bg-slate-700 px-2"
+              <select aria-label="Split" value={p.split_id ?? ''} className="min-h-11 rounded-lg bg-zinc-800 px-2"
                 onChange={(e) => updateProfile(p.id, { split_id: e.target.value ? Number(e.target.value) : null })}>
                 {splits.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 <option value="">No split</option>
               </select>
             </div>
-            <div className="mt-2 flex items-center justify-between text-sm text-slate-400">
+            <div className="mt-2 flex items-center justify-between text-sm text-zinc-400">
               <span>{plural(p.workouts, 'workout')}</span>
               {profiles.length > 1 && (
                 <button type="button" className="text-red-400"
@@ -71,13 +71,13 @@ export function Profiles() {
         ))}
       </ul>
 
-      <section className="mt-6 space-y-3 rounded-xl bg-slate-800 p-4">
+      <section className="mt-6 space-y-3 rounded-xl bg-zinc-900 p-4">
         <h2 className="text-lg font-semibold">Add a lifter</h2>
         <label className="block"><Label>Name</Label><TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ryan" /></label>
         <div className="grid grid-cols-2 gap-2">
           {(['lb', 'kg'] as const).map((u) => (
             <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)}
-              className={`h-11 rounded-lg ${unit === u ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}>{u}</button>
+              className={`h-11 rounded-lg ${unit === u ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}>{u}</button>
           ))}
         </div>
         <div className="space-y-2">
@@ -87,8 +87,8 @@ export function Profiles() {
             ['none', 'Set it up later', 'Pick or build a split afterwards'],
           ] as const).map(([v, title, sub]) => (
             <button key={v} type="button" aria-pressed={program === v} onClick={() => setProgram(v)}
-              className={`block w-full rounded-lg p-3 text-left ${program === v ? 'bg-green-500/20 ring-1 ring-green-500' : 'bg-slate-700'}`}>
-              <span className="block">{title}</span><span className="text-sm text-slate-400">{sub}</span>
+              className={`block w-full rounded-lg p-3 text-left ${program === v ? 'bg-white/10 ring-1 ring-zinc-300' : 'bg-zinc-800'}`}>
+              <span className="block">{title}</span><span className="text-sm text-zinc-400">{sub}</span>
             </button>
           ))}
         </div>

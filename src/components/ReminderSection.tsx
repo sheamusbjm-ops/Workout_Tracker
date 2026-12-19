@@ -24,20 +24,20 @@ export function ReminderSection() {
   }
 
   return (
-    <section className="mb-4 space-y-3 rounded-xl bg-slate-800 p-4">
+    <section className="mb-4 space-y-3 rounded-xl bg-zinc-900 p-4">
       <h2 className="text-lg font-semibold">Gym reminder</h2>
-      <p className="text-sm text-slate-400">Adds a repeating event to your phone’s calendar. (Web push isn’t reliable on iPhone.)</p>
+      <p className="text-sm text-zinc-400">Adds a repeating event to your phone’s calendar. (Web push isn’t reliable on iPhone.)</p>
       <div className="grid grid-cols-7 gap-1">
         {WEEKDAYS.map((d) => (
           <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggle(d)}
-            className={`h-11 rounded-lg text-sm ${days.includes(d) ? 'bg-green-500 text-slate-950' : 'bg-slate-700'}`}>{LABELS[d]}</button>
+            className={`h-11 rounded-lg text-sm ${days.includes(d) ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}>{LABELS[d]}</button>
         ))}
       </div>
       <label className="flex items-center gap-3"><span className="text-sm">Time</span>
         <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="flex-1" />
       </label>
       <Button className="w-full" disabled={days.length === 0} onClick={create}>Add to calendar (.ics)</Button>
-      {msg && <p role="status" className="text-sm text-green-300">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-amber-100">{msg}</p>}
     </section>
   )
 }

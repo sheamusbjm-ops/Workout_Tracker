@@ -14,10 +14,10 @@ import { Body } from './Body'
 export function Progress({ tab }: { tab: 'lifts' | 'volume' | 'body' }) {
   return (
     <Page title="Progress">
-      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-800 p-1" role="tablist">
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-zinc-900 p-1" role="tablist">
         {(['lifts', 'volume', 'body'] as const).map((t) => (
           <a key={t} role="tab" aria-selected={tab === t} href={t === 'lifts' ? '#/progress' : `#/progress/${t}`}
-            className={`flex min-h-11 items-center justify-center rounded-lg ${tab === t ? 'bg-slate-600 font-semibold' : 'text-slate-400'}`}>
+            className={`flex min-h-11 items-center justify-center rounded-lg ${tab === t ? 'bg-zinc-700 font-semibold' : 'text-zinc-400'}`}>
             {t === 'lifts' ? 'Lifts' : t === 'volume' ? 'Volume' : 'Bodyweight'}
           </a>
         ))}
@@ -38,9 +38,9 @@ function Lifts() {
     <ul>
       {items.map(({ exercise, date, count }) => (
         <li key={exercise.id}>
-          <a href={`#/lift/${exercise.id}`} className="flex min-h-14 items-center justify-between border-b border-slate-800">
+          <a href={`#/lift/${exercise.id}`} className="flex min-h-14 items-center justify-between border-b border-zinc-900">
             <span>{exercise.name}</span>
-            <span className="text-sm text-slate-400">{plural(count, 'session')} · {fmtDate(date)}</span>
+            <span className="text-sm text-zinc-400">{plural(count, 'session')} · {fmtDate(date)}</span>
           </a>
         </li>
       ))}
@@ -66,10 +66,10 @@ function Volume() {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" className="h-11 w-11 rounded-lg bg-slate-800" aria-label="Previous week"
+        <button type="button" className="h-11 w-11 rounded-lg bg-zinc-900" aria-label="Previous week"
           disabled={offset >= 12} onClick={() => setOffset(offset + 1)}>‹</button>
         <span className="font-medium">{offset === 0 ? 'This week' : `Week of ${fmtDate(selected)}`}</span>
-        <button type="button" className="h-11 w-11 rounded-lg bg-slate-800 disabled:opacity-30" aria-label="Next week"
+        <button type="button" className="h-11 w-11 rounded-lg bg-zinc-900 disabled:opacity-30" aria-label="Next week"
           disabled={offset === 0} onClick={() => setOffset(offset - 1)}>›</button>
       </div>
       {rows.length === 0 ? <Empty>No working sets logged this week.</Empty> : (
@@ -87,16 +87,16 @@ function Volume() {
             </ResponsiveContainer>
           </div>
           <table className="mt-3 w-full text-sm">
-            <thead><tr className="text-left text-slate-400"><th className="py-1 font-normal">Muscle</th><th className="py-1 text-right font-normal">Hard sets</th></tr></thead>
+            <thead><tr className="text-left text-zinc-400"><th className="py-1 font-normal">Muscle</th><th className="py-1 text-right font-normal">Hard sets</th></tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.muscle} className="border-t border-slate-800"><td className="py-1.5">{r.muscle}</td><td className="py-1.5 text-right tabular-nums">{r.sets}</td></tr>
+                <tr key={r.muscle} className="border-t border-zinc-900"><td className="py-1.5">{r.muscle}</td><td className="py-1.5 text-right tabular-nums">{r.sets}</td></tr>
               ))}
             </tbody>
           </table>
         </>
       )}
-      <p className="mt-3 text-xs text-slate-400">
+      <p className="mt-3 text-xs text-zinc-400">
         Working sets only (no warm-ups). Primary muscle counts 1 set, each secondary muscle {settings.secondaryWeight}. Change this in Settings.
       </p>
     </div>
