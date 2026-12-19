@@ -153,7 +153,10 @@ export function Workout({ id }: { id: number }) {
                     onToggleComplete={() => {
                       const completed = !s.completed
                       void updateSet(s.id, { completed })
-                      if (completed && live && !backfill && settings.setSound) playDing()
+                      if (completed && live && !backfill) {
+                        navigator.vibrate?.(30)
+                        if (settings.setSound) playDing()
+                      }
                       if (completed && live && !backfill) rest.start(exercise?.rest_seconds ?? settings.defaultRest)
                     }} />
                 ))}

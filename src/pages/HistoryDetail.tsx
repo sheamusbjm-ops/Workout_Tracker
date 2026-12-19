@@ -51,7 +51,7 @@ export function HistoryDetail({ id }: { id: number }) {
                 <li key={s.id} className="flex gap-3">
                   <span className="w-5 text-zinc-500">{TYPE_TAG[s.type] || s.set_index + 1}</span>
                   <span>{fmtWeight(s.weight)}{s.weight !== null && ` ${s.unit}`}{exercise?.is_assisted && s.weight !== null && ' assist'} × {s.reps ?? '–'}</span>
-                  {s.rpe !== null && <span className="text-sky-400">RPE {s.rpe}</span>}
+                  {s.rpe !== null && <span className="text-zinc-400">RPE {s.rpe}</span>}
                 </li>
               ))}
             </ol>

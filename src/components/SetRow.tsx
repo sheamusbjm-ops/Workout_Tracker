@@ -6,9 +6,9 @@ import { highRepWarning, rpeMeaning, RPE_VALUES } from '../logic/rpe'
 
 const TYPE_BADGE: Record<SetType, { label: (i: number) => string; cls: string }> = {
   normal: { label: (i) => String(i + 1), cls: 'bg-zinc-800 text-zinc-100' },
-  warmup: { label: () => 'W', cls: 'bg-amber-500 text-zinc-950' },
-  drop: { label: () => 'D', cls: 'bg-purple-500 text-white' },
-  failure: { label: () => 'F', cls: 'bg-red-500 text-white' },
+  warmup: { label: () => 'W', cls: 'bg-amber-200/15 text-amber-200' },
+  drop: { label: () => 'D', cls: 'bg-violet-300/15 text-violet-200' },
+  failure: { label: () => 'F', cls: 'bg-red-300/15 text-red-300' },
 }
 
 function NumberCell({ value, onCommit, step, decimal, label, placeholder }: {
@@ -77,13 +77,15 @@ export function SetRow({ set, prev, weightStep, repLimit, increment, assisted = 
             Last: {fmtWeight(prev.weight)}{prev.weight !== null ? ` ${prev.unit}` : ''} × {prev.reps ?? '–'}
             {differsFromPrev && <span className="ml-1 text-amber-200">↺ same as last</span>}
           </button>
-        ) : <span>New</span>}
+        ) : <span />}
         <span className="flex items-center">
           <button type="button" aria-expanded={rpeOpen} onClick={() => setRpeOpen(!rpeOpen)}
-            className={`rounded-md px-2 py-1 ${set.rpe !== null ? 'bg-sky-600 text-white' : ''}`}>
+            className={`rounded-md px-2 py-1 ${set.rpe !== null ? 'bg-zinc-100 font-semibold text-zinc-950' : ''}`}>
             RPE {set.rpe ?? '–'}
           </button>
-          <button type="button" className="px-2 py-1" onClick={onRemove} aria-label="Remove set">Remove</button>
+          <button type="button" className="ml-1 flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 active:bg-zinc-800" onClick={onRemove} aria-label="Remove set">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </span>
       </div>
       {rpeOpen && (
@@ -91,7 +93,7 @@ export function SetRow({ set, prev, weightStep, repLimit, increment, assisted = 
           <div className="flex flex-wrap gap-1" role="group" aria-label="RPE">
             {RPE_VALUES.map((v) => (
               <button key={v} type="button" aria-pressed={set.rpe === v}
-                className={`h-10 min-w-10 rounded-lg px-2 text-sm tabular-nums ${set.rpe === v ? 'bg-sky-500 text-zinc-950' : 'bg-zinc-800'}`}
+                className={`h-10 min-w-10 rounded-lg px-2 text-sm tabular-nums ${set.rpe === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}
                 onClick={() => { onChange({ rpe: v }); setRpeOpen(false) }}>{v}</button>
             ))}
             <button type="button" className="h-10 rounded-lg bg-zinc-900 px-3 text-sm"
@@ -103,8 +105,8 @@ export function SetRow({ set, prev, weightStep, repLimit, increment, assisted = 
         </div>
       )}
       {warning && (
-        <p role="alert" className="mx-1 mb-1 rounded-lg bg-amber-500/15 px-2 py-1.5 text-sm text-amber-300">
-          ⚠️ {warning.reps} reps is above {warning.limit}. {assisted ? 'Use less assistance' : 'Increase the weight'}
+        <p role="alert" className="mx-1 mb-1 rounded-lg bg-amber-200/10 px-2 py-1.5 text-sm text-amber-100">
+          {warning.reps} reps is above {warning.limit}. {assisted ? 'Use less assistance' : 'Increase the weight'}
           {warning.suggestedWeight !== null && <> ({assisted ? 'about' : 'try'} <strong>{fmtWeight(warning.suggestedWeight)} {set.unit}</strong>)</>} and
           aim for fewer reps.
         </p>

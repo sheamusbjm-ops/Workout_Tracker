@@ -9,6 +9,7 @@ import { Button } from '../components/ui'
 import { BackupPrompt } from '../components/DataSection'
 import { InstallHint } from '../components/InstallHint'
 import { fmtDuration } from '../format'
+import { daysAgoLabel, startOfWeek, todayIndex, trainedDays } from '../logic/week'
 
 const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
 
@@ -28,11 +29,19 @@ export function Train() {
       .first()
     const counts = await Promise.all(days.map((d) => db.split_day_exercises.where('split_day_id').equals(d.id).count()))
     const lifters = await db.profiles.count()
-    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now: Date.now(), lifters }
+    const now = Date.now()
+    const recent = await db.workouts
+      .where('[profile_id+started_at]').between([profile.id, startOfWeek(now)], [profile.id, Infinity])
+      .filter((w) => w.ended_at !== null).toArray()
+    const lastAny = await db.workouts
+      .where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity])
+      .reverse().filter((w) => w.ended_at !== null).first()
+    const week = trainedDays(recent.map((w) => w.started_at), now)
+    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now, lifters, week, lastAny }
   }, [])
 
   if (!data) return <Page title={TITLE}><p className="text-zinc-400">Loading…</p></Page>
-  const { profile, active, days, counts, next, now, lifters } = data
+  const { profile, active, days, counts, next, now, lifters, week, lastAny } = data
 
   async function start(dayId: number | null) {
     const id = await startWorkout(profile.id, dayId)
@@ -70,6 +79,8 @@ export function Train() {
         <p className="rounded-xl bg-zinc-900 p-4">Your split has no days yet. <a className="text-amber-200" href="#/splits">Set one up</a>.</p>
       )}
 
+      <WeekStrip week={week} today={todayIndex(now)} last={lastAny ? `${lastAny.title} · ${daysAgoLabel(lastAny.started_at, now)}` : null} />
+
       <Button className="mt-4 w-full" onClick={() => setShowAll(!showAll)}>
         {showAll ? 'Hide other days' : 'Do a different day'}
       </Button>
@@ -95,3 +106,27 @@ export function Train() {
   )
 }
 
+
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+function WeekStrip({ week, today, last }: { week: boolean[]; today: number; last: string | null }) {
+  const count = week.filter(Boolean).length
+  return (
+    <section aria-label="This week" className="mt-4 rounded-2xl bg-zinc-900 px-4 py-3">
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="font-medium">This week</span>
+        <span className="text-zinc-400">{count === 1 ? '1 workout' : `${count} workouts`}</span>
+      </div>
+      <ol className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-zinc-500">
+        {week.map((done, i) => (
+          <li key={i} className="flex flex-col items-center gap-1.5">
+            <span aria-label={done ? 'trained' : 'rest'}
+              className={`h-2.5 w-2.5 rounded-full ${done ? 'bg-zinc-100' : i === today ? 'ring-1 ring-zinc-400' : 'bg-zinc-800'}`} />
+            <span className={i === today ? 'text-zinc-200' : ''}>{DAY_LETTERS[i]}</span>
+          </li>
+        ))}
+      </ol>
+      {last && <p className="mt-3 border-t border-zinc-800 pt-2 text-xs text-zinc-400">Last: {last}</p>}
+    </section>
+  )
+}
