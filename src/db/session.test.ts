@@ -97,7 +97,14 @@ describe('session', () => {
     const id = await s.startWorkout(profileId, null, {}, db)
     const curl = (await db.exercises.where('name_key').equals('hammer curl (cable)').first())!
     await s.addExerciseToWorkout(id, curl.id, db)
-    expect((await setsOf(id))[0].sets).toHaveLength(3)
+    expect((await setsOf(id))[0].sets).toHaveLength(2)
+    const other = (await db.exercises.where('name_key').equals('lat pulldown (cable)').first())!
+    const [before] = await setsOf(id)
+    await s.swapWorkoutExercise(before.we.id, other.id, db)
+    const [after] = await setsOf(id)
+    expect(after.we.id).toBe(before.we.id)
+    expect(after.we.exercise_id).toBe(other.id)
+    expect(after.sets).toHaveLength(2)
     await s.deleteWorkout(id, db)
     expect(await db.workouts.count()).toBe(0)
     expect(await db.sets.count()).toBe(0)

@@ -124,7 +124,7 @@ export async function addDayExercise(
     const count = await db.split_day_exercises.where('split_day_id').equals(dayId).count()
     return db.split_day_exercises.add({
       split_day_id: dayId, exercise_id: exerciseId, position: count,
-      target_sets: 3, rep_min: 8, rep_max: 12,
+      target_sets: 2, rep_min: 8, rep_max: 12,
     })
   })
 }

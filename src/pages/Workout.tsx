@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
 import {
-  addExerciseToWorkout, addSet, applyToWorkingSets, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
+  addExerciseToWorkout, swapWorkoutExercise, addSet, applyToWorkingSets, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
   removeSet, removeWorkoutExercise, updateSet,
 } from '../db/session'
 import { useSettings } from '../db/settings'
@@ -27,7 +27,8 @@ export function Workout({ id }: { id: number }) {
   const settings = useSettings()
   const rest = useRestTimer()
   const now = useNow(15000)
-  const [picking, setPicking] = useState(false)
+  /** null = closed, 'add' = add an exercise, number = swap that workout exercise */
+  const [picking, setPicking] = useState<null | 'add' | number>(null)
 
   const data = useLiveQuery(async () => {
     const workout = await db.workouts.get(id)
@@ -127,6 +128,12 @@ export function Workout({ id }: { id: number }) {
                     </details>
                   )}
                 </div>
+                <button type="button" className="flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-zinc-300 active:bg-zinc-800"
+                  aria-label={`Swap ${exercise?.name} for another exercise`} onClick={() => setPicking(we.id)}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" /></svg>
+                  Swap
+                </button>
                 <button type="button" className="h-10 px-2 text-sm text-zinc-400" aria-label={`Remove ${exercise?.name}`}
                   onClick={() => confirm(`Remove ${exercise?.name} from this workout?`) && removeWorkoutExercise(we.id)}>✕</button>
               </div>
@@ -167,7 +174,7 @@ export function Workout({ id }: { id: number }) {
         })}
       </ul>
 
-      <Button className="mt-4 w-full" variant="secondary" onClick={() => setPicking(true)}>+ Add exercise</Button>
+      <Button className="mt-4 w-full" variant="secondary" onClick={() => setPicking('add')}>+ Add exercise</Button>
       <label className="mt-4 block">
         <span className="mb-1 block text-sm text-zinc-400">Notes</span>
         <textarea defaultValue={workout.notes} rows={2} key={workout.id}
@@ -176,9 +183,13 @@ export function Workout({ id }: { id: number }) {
       </label>
       {live && <Button variant="ghost" className="mt-4 w-full text-red-400" onClick={discard}>Discard workout</Button>}
 
-      {picking && (
-        <ExercisePicker onClose={() => setPicking(false)}
-          onPick={async (exerciseId) => { await addExerciseToWorkout(id, exerciseId); setPicking(false) }} />
+      {picking !== null && (
+        <ExercisePicker onClose={() => setPicking(null)}
+          onPick={async (exerciseId) => {
+            if (picking === 'add') await addExerciseToWorkout(id, exerciseId)
+            else await swapWorkoutExercise(picking, exerciseId)
+            setPicking(null)
+          }} />
       )}
     </main>
   )

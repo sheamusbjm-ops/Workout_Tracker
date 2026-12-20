@@ -115,19 +115,44 @@ export async function removeSet(id: number, db: WorkoutDB = defaultDb) {
   })
 }
 
+/** New exercises start with this many sets. */
+export const DEFAULT_NEW_SETS = 2
+
 /** Add an exercise to a workout, pre-filled from its last performance. */
 export async function addExerciseToWorkout(workoutId: number, exerciseId: number, db: WorkoutDB = defaultDb) {
   const workout = await db.workouts.get(workoutId)
   if (!workout) return
   const profile = await db.profiles.get(workout.profile_id)
   const last = await lastPerformance(workout.profile_id, exerciseId, workout.started_at, workout.split_day_id, db)
-  const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: 3 }], new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
+  const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: DEFAULT_NEW_SETS }], new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
   await db.transaction('rw', db.workout_exercises, db.sets, async () => {
     const position = await db.workout_exercises.where('workout_id').equals(workoutId).count()
     const weId = await db.workout_exercises.add({
       workout_id: workoutId, exercise_id: exerciseId, position, notes: '', variant: ex.variant, superset_id: null,
     })
     // Sets added while editing a finished workout are ticked so they count.
+    const done = workout.ended_at !== null
+    await db.sets.bulkAdd(ex.sets.map((s, i) => ({ ...blankSet(weId, i, s), completed: done })))
+  })
+}
+
+/**
+ * Swap one exercise in a workout for another, in the same spot. Ticked sets of the old exercise are
+ * dropped; the new one is pre-filled from its last performance with as many sets as the old one had.
+ */
+export async function swapWorkoutExercise(weId: number, exerciseId: number, db: WorkoutDB = defaultDb) {
+  const we = await db.workout_exercises.get(weId)
+  if (!we) return
+  const workout = await db.workouts.get(we.workout_id)
+  if (!workout) return
+  const profile = await db.profiles.get(workout.profile_id)
+  const oldCount = await db.sets.where('workout_exercise_id').equals(weId).count()
+  const last = await lastPerformance(workout.profile_id, exerciseId, workout.started_at, workout.split_day_id, db)
+  const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: Math.max(1, oldCount || DEFAULT_NEW_SETS) }],
+    new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
+  await db.transaction('rw', db.workout_exercises, db.sets, async () => {
+    await db.sets.where('workout_exercise_id').equals(weId).delete()
+    await db.workout_exercises.update(weId, { exercise_id: exerciseId, variant: ex.variant })
     const done = workout.ended_at !== null
     await db.sets.bulkAdd(ex.sets.map((s, i) => ({ ...blankSet(weId, i, s), completed: done })))
   })
