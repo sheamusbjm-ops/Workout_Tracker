@@ -9,7 +9,13 @@ import { Button } from '../components/ui'
 import { BackupPrompt } from '../components/DataSection'
 import { InstallHint } from '../components/InstallHint'
 import { fmtDuration } from '../format'
-import { daysAgoLabel, startOfWeek, todayIndex, trainedDays } from '../logic/week'
+import { daysAgoLabel, startOfWeek, todayIndex, trainedDays, weekStreak } from '../logic/week'
+import { ExerciseIcon } from '../components/ExerciseIcon'
+import { exerciseIcon as exerciseHasIcon } from '../logic/exerciseIcon'
+import { BodyFigure } from '../components/BodyMap'
+import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
+import { fatigueStep, useMuscleStats } from './Muscles'
+import type { Exercise } from '../db/types'
 
 const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
 
@@ -37,11 +43,18 @@ export function Train() {
       .where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity])
       .reverse().filter((w) => w.ended_at !== null).first()
     const week = trainedDays(recent.map((w) => w.started_at), now)
-    return { profile, active, days, counts, next: nextSplitDay(days, last?.split_day_id), now, lifters, week, lastAny }
+    const next = nextSplitDay(days, last?.split_day_id)
+    const nextRows = next ? await db.split_day_exercises.where('split_day_id').equals(next.id).sortBy('position') : []
+    const nextExercises = (await db.exercises.bulkGet(nextRows.map((r) => r.exercise_id))).filter((e) => e !== undefined)
+    const nextSets = nextRows.reduce((a, r) => a + r.target_sets, 0)
+    const yearAgo = now - 400 * 86400_000
+    const starts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, yearAgo], [profile.id, Infinity])
+      .filter((w) => w.ended_at !== null).toArray()).map((w) => w.started_at)
+    return { profile, active, days, counts, next, now, lifters, week, lastAny, nextExercises, nextSets, streak: weekStreak(starts, now) }
   }, [])
 
   if (!data) return <Page title={TITLE}><p className="text-zinc-400">Loading…</p></Page>
-  const { profile, active, days, counts, next, now, lifters, week, lastAny } = data
+  const { profile, active, days, counts, next, now, lifters, week, lastAny, nextExercises, nextSets, streak } = data
 
   async function start(dayId: number | null) {
     const id = await startWorkout(profile.id, dayId)
@@ -66,22 +79,25 @@ export function Train() {
 
   return (
     <Page title={TITLE} action={who}>
-      <InstallHint />
-      <BackupPrompt />
       {next ? (
-        <button type="button" onClick={() => start(next.id)}
-          className="w-full rounded-2xl bg-zinc-100 px-6 py-6 text-left text-zinc-950 active:bg-zinc-300">
-          <span className="block text-sm font-medium uppercase tracking-wide">Tap to start</span>
-          <span className="block text-3xl font-bold">Next: {next.label}</span>
-          <span className="block text-sm">{counts[days.indexOf(next)]} exercises, pre-filled from last time</span>
-        </button>
+        <NextCard label={next.label} exercises={nextExercises} sets={nextSets} onStart={() => start(next.id)} />
       ) : (
         <p className="rounded-xl bg-zinc-900 p-4">Your split has no days yet. <a className="text-amber-200" href="#/splits">Set one up</a>.</p>
       )}
 
-      <WeekStrip week={week} today={todayIndex(now)} last={lastAny ? `${lastAny.title} · ${daysAgoLabel(lastAny.started_at, now)}` : null} />
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Tile value={String(streak)} label={streak === 1 ? 'week in a row' : 'weeks in a row'} />
+        <Tile value={`${week.filter(Boolean).length}/${days.length || '–'}`} label="workouts this week" />
+        <Tile value={lastAny ? shortAgo(lastAny.started_at, now) : '–'} label="since last workout" />
+      </div>
 
-      <Button className="mt-4 w-full" onClick={() => setShowAll(!showAll)}>
+      <WeekStrip week={week} today={todayIndex(now)} last={lastAny ? `${lastAny.title} · ${daysAgoLabel(lastAny.started_at, now)}` : null} />
+      <RecoveryCard />
+      <div className="mt-3 empty:hidden"><BackupPrompt /></div>
+      <div className="mt-3 empty:hidden"><InstallHint /></div>
+
+
+      <Button className="mt-3 w-full" onClick={() => setShowAll(!showAll)}>
         {showAll ? 'Hide other days' : 'Do a different day'}
       </Button>
       {showAll && (
@@ -129,4 +145,85 @@ function WeekStrip({ week, today, last }: { week: boolean[]; today: number; last
       {last && <p className="mt-3 border-t border-zinc-800 pt-2 text-xs text-zinc-400">Last: {last}</p>}
     </section>
   )
+}
+
+function NextCard({ label, exercises, sets, onStart }: { label: string; exercises: Exercise[]; sets: number; onStart: () => void }) {
+  const stats = useMuscleStats()
+  const muscles = [...new Set(exercises.map((e) => e.primary_muscle).filter(Boolean))]
+  const tired = stats ? muscles.map((m) => stats.get(m)).filter((s) => s && s.recovery < 70) : []
+  const icons = exercises.filter((e) => e.name)
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950 p-5">
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-amber-500/25 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-sky-500/10 blur-3xl" />
+      <p className="relative text-xs font-medium uppercase tracking-[0.2em] text-amber-200">Up next</p>
+      <h2 className="relative mt-1 text-4xl font-bold tracking-tight">{label}</h2>
+      <p className="relative mt-1 text-sm text-zinc-400">{exercises.length} exercises · {sets} sets · pre-filled from last time</p>
+      {icons.length > 0 && (
+        <ul className="relative mt-4 flex flex-wrap gap-2" aria-label="Exercises">
+          {icons.slice(0, 8).map((e) => (
+            <li key={e.id} title={e.name}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-950/70 ring-1 ring-zinc-700">
+              <ExerciseIcon name={e.name} className="h-6 w-6" />
+              {!exerciseHasIcon(e.name) && <span className="text-xs font-semibold text-zinc-300">{initials(e.name)}</span>}
+            </li>
+          ))}
+          {icons.length > 8 && <li className="flex h-11 items-center px-2 text-sm text-zinc-400">+{icons.length - 8}</li>}
+        </ul>
+      )}
+      <p className="relative mt-3 text-sm text-zinc-300">
+        {!stats ? '\u00a0' : tired.length === 0 ? 'Everything this day hits is recovered.'
+          : `Still recovering: ${tired.map((t) => `${MUSCLE_LABELS[t!.muscle as Muscle]} ${t!.recovery}%`).join(', ')}`}
+      </p>
+      <button type="button" onClick={onStart}
+        className="relative mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-lg font-semibold text-zinc-950 active:bg-zinc-300">
+        Start workout
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>
+    </section>
+  )
+}
+
+function Tile({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="rounded-2xl bg-zinc-900 px-3 py-3">
+      <div className="text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="text-xs leading-tight text-zinc-400">{label}</div>
+    </div>
+  )
+}
+
+function RecoveryCard() {
+  const stats = useMuscleStats()
+  if (!stats) return null
+  const all = [...stats.values()]
+  const fresh = all.filter((s) => s.recovery >= 90).length
+  const sore = all.filter((s) => s.recovery < 90).sort((a, b) => a.recovery - b.recovery).slice(0, 3)
+  const level = (m: string) => fatigueStep(stats.get(m)?.recovery ?? 100)
+  const go = () => { window.location.hash = '#/progress' }
+  return (
+    <a href="#/progress" className="mt-3 flex items-center gap-3 rounded-2xl bg-zinc-900 p-3 active:bg-zinc-800">
+      <div className="grid w-28 shrink-0 grid-cols-2 gap-1" aria-hidden>
+        <BodyFigure side="front" level={level} selected={null} onSelect={go} label="Front" compact />
+        <BodyFigure side="back" level={level} selected={null} onSelect={go} label="Back" compact />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs uppercase tracking-wide text-zinc-500">Recovery</p>
+        <p className="text-lg font-semibold">{fresh} of {all.length} muscles fresh</p>
+        <p className="truncate text-sm text-zinc-400">
+          {sore.length ? sore.map((s) => `${MUSCLE_LABELS[s.muscle as Muscle]} ${s.recovery}%`).join(' · ') : 'All recovered. Go lift.'}
+        </p>
+        <p className="mt-1 text-sm text-amber-200">Open muscle map ›</p>
+      </div>
+    </a>
+  )
+}
+
+function initials(name: string) {
+  return name.split(/\s+/).filter((w) => /^[a-z]/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+}
+
+function shortAgo(then: number, now: number) {
+  const l = daysAgoLabel(then, now)
+  return l === 'today' ? 'Today' : l === 'yesterday' ? '1 day' : l.replace(' days ago', ' days')
 }
