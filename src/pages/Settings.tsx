@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Page } from '../components/Page'
 import { requestPersistentStorage } from '../db/storage'
 import { setSetting, useSettings, type AppSettings } from '../db/settings'
-import { MiniStepper } from '../components/ui'
+import { BackLink, MiniStepper } from '../components/ui'
 import { DataSection } from '../components/DataSection'
 import { ReminderSection } from '../components/ReminderSection'
 
@@ -30,7 +30,7 @@ export function Settings() {
   }, [])
 
   return (
-    <Page title="Settings">
+    <Page title="Settings" back={<BackLink href="#/more">More</BackLink>}>
       <section className="mb-4 space-y-3 rounded-xl bg-zinc-900 p-4">
         <h2 className="text-lg font-semibold">Training</h2>
         <div className="flex items-center justify-between gap-2">

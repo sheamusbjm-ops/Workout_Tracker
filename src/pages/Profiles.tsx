@@ -33,7 +33,7 @@ export function Profiles() {
   }
 
   return (
-    <Page title="Lifters" back={<BackLink href="#/">Train</BackLink>}>
+    <Page title="Lifters" back={<BackLink href="#/more">More</BackLink>}>
       <p className="mb-3 text-sm text-zinc-400">Each lifter has their own history, split and units on this phone.</p>
       <ul className="space-y-3">
         {profiles.map((p) => (

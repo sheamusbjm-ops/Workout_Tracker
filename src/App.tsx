@@ -8,6 +8,7 @@ import { Profiles } from './pages/Profiles'
 import { Together } from './pages/Together'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
+import { More } from './pages/More'
 import { lazy, Suspense } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
@@ -46,6 +47,7 @@ function Screen({ route }: { route: string }) {
     case 'profiles': return <Profiles />
     case 'together': return <Together />
     case 'settings': return <Settings />
+    case 'more': return <More />
     default: return <Train />
   }
 }

@@ -16,7 +16,7 @@ export function Splits() {
   const { profile, splits } = data
 
   return (
-    <Page title="Splits" back={<BackLink href="#/">Train</BackLink>}>
+    <Page title="Splits" back={<BackLink href="#/more">More</BackLink>}>
       <ul className="space-y-3">
         {splits.map((s) => {
           const active = s.id === profile.split_id

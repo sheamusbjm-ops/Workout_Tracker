@@ -56,7 +56,7 @@ export function Import() {
   const labels = split?.labels ?? []
 
   return (
-    <Page title="Import from Hevy" back={<BackLink href="#/settings">Settings</BackLink>}>
+    <Page title="Import from Hevy" back={<BackLink href="#/more">More</BackLink>}>
       {!plan && !result && (
         <>
           <p className="mb-4 text-zinc-300">

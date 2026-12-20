@@ -5,7 +5,7 @@ import { db } from '../db/db'
 import { MUSCLE_LABELS, MUSCLES, type Muscle } from '../db/muscles'
 import { filterExercises } from '../logic/exerciseSearch'
 import { Page } from '../components/Page'
-import { TextInput } from '../components/ui'
+import { BackLink, TextInput } from '../components/ui'
 
 export function Exercises() {
   const exercises = useLiveQuery(() => db.exercises.orderBy('name_key').toArray(), [])
@@ -14,7 +14,7 @@ export function Exercises() {
   const results = useMemo(() => filterExercises(exercises ?? [], q, muscle), [exercises, q, muscle])
 
   return (
-    <Page title="Exercises" action={<a href="#/exercises/new" className="rounded-xl bg-zinc-100 px-4 py-3 font-semibold text-zinc-950">+ New</a>}>
+    <Page title="Exercises" back={<BackLink href="#/more">More</BackLink>} action={<a href="#/exercises/new" className="rounded-xl bg-zinc-100 px-4 py-3 font-semibold text-zinc-950">+ New</a>}>
       <TextInput type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="-mx-4 my-3 flex gap-2 overflow-x-auto px-4 pb-1">
         {MUSCLES.map((m) => (
