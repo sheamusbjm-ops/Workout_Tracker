@@ -114,3 +114,39 @@ export function SetRow({ set, prev, weightStep, repLimit, increment, assisted = 
     </li>
   )
 }
+
+/** Time (and distance) row for cardio and mobility work. */
+export function CardioSetRow({ set, prev, withDistance, onChange, onToggleComplete, onRemove }: {
+  set: WorkoutSet
+  prev: PastSet | undefined
+  withDistance: boolean
+  onChange: (c: Partial<WorkoutSet>) => void
+  onToggleComplete: () => void
+  onRemove: () => void
+}) {
+  const distUnit = set.unit === 'kg' ? 'km' : 'mi'
+  const minutes = set.duration_seconds === null ? null : Math.round((set.duration_seconds / 60) * 10) / 10
+  const prevMin = prev?.duration_seconds ? Math.round((prev.duration_seconds / 60) * 10) / 10 : null
+  return (
+    <li className={`rounded-xl p-1.5 ${set.completed ? 'bg-white/5' : ''}`}>
+      <div className={`grid items-center gap-1.5 ${withDistance ? 'grid-cols-[2.5rem_1fr_1fr_3rem]' : 'grid-cols-[2.5rem_1fr_3rem]'}`}>
+        <span className="flex h-12 items-center justify-center rounded-lg bg-zinc-800 text-sm font-bold">{set.set_index + 1}</span>
+        <NumberCell label="minutes" placeholder="min" decimal step={5}
+          value={minutes} onCommit={(m) => onChange({ duration_seconds: m === null ? null : Math.round(m * 60) })} />
+        {withDistance && (
+          <NumberCell label={`distance ${distUnit}`} placeholder={distUnit} decimal step={0.25}
+            value={set.distance} onCommit={(distance) => onChange({ distance })} />
+        )}
+        <button type="button" aria-label={set.completed ? 'Mark set not done' : 'Complete set'} aria-pressed={set.completed}
+          className={`h-12 rounded-lg text-xl font-bold ${set.completed ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800 text-zinc-400'}`}
+          onClick={onToggleComplete}>✓</button>
+      </div>
+      <div className="flex items-center justify-between px-1 pt-0.5 text-xs text-zinc-400">
+        <span>{prevMin !== null ? `Last: ${prevMin} min${withDistance && prev?.distance ? ` · ${fmtWeight(prev.distance)} ${distUnit}` : ''}` : ''}</span>
+        <button type="button" className="ml-1 flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 active:bg-zinc-800" onClick={onRemove} aria-label="Remove set">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </li>
+  )
+}

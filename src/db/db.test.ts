@@ -41,3 +41,13 @@ describe('database', () => {
     expect(nameKey('  Kelso  Shrug (Dumbbell) ')).toBe('kelso shrug (dumbbell)')
   })
 })
+
+describe('cardio library', () => {
+  it('flags cardio and mobility exercises', async () => {
+    const { EXERCISE_LIBRARY } = await import('./exerciseLibrary')
+    const by = (n: string) => EXERCISE_LIBRARY.find((e) => e.name === n)
+    expect(by('Treadmill')?.cardio).toBe('distance')
+    expect(by('Yoga')?.cardio).toBe('time')
+    expect(by('Bench Press (Barbell)')?.cardio).toBeUndefined()
+  })
+})

@@ -32,7 +32,7 @@ export async function lastPerformance(
   for (const we of candidates) {
     const sets = await db.sets.where('workout_exercise_id').equals(we.id).sortBy('set_index')
     if (sets.length > 0) {
-      return { variant: we.variant, sets: sets.map(({ weight, unit, reps, type }) => ({ weight, unit, reps, type })) }
+      return { variant: we.variant, sets: sets.map(({ weight, unit, reps, type, distance, duration_seconds }) => ({ weight, unit, reps, type, distance, duration_seconds })) }
     }
   }
   return null
@@ -73,9 +73,12 @@ export async function startWorkout(
 
 function blankSet(
   workout_exercise_id: number, set_index: number,
-  s: { weight: number | null; unit: Unit; reps: number | null; type: SetType },
+  s: { weight: number | null; unit: Unit; reps: number | null; type: SetType; distance?: number | null; duration_seconds?: number | null },
 ): Omit<WorkoutSet, 'id'> {
-  return { workout_exercise_id, set_index, weight: s.weight, unit: s.unit, reps: s.reps, type: s.type, completed: false, rpe: null, distance: null, duration_seconds: null }
+  return {
+    workout_exercise_id, set_index, weight: s.weight, unit: s.unit, reps: s.reps, type: s.type, completed: false, rpe: null,
+    distance: s.distance ?? null, duration_seconds: s.duration_seconds ?? null,
+  }
 }
 
 export async function updateSet(id: number, changes: Partial<Omit<WorkoutSet, 'id' | 'workout_exercise_id'>>, db: WorkoutDB = defaultDb) {
@@ -94,7 +97,7 @@ export async function addSet(workoutExerciseId: number, unit: Unit, completed = 
 /** Tick every set that has reps filled in (for backfilling). Blank sets stay unticked and are dropped on save. */
 export async function completeAllSets(workoutId: number, db: WorkoutDB = defaultDb) {
   const weIds = await db.workout_exercises.where('workout_id').equals(workoutId).primaryKeys()
-  await db.sets.where('workout_exercise_id').anyOf(weIds).filter((s) => s.reps !== null).modify({ completed: true })
+  await db.sets.where('workout_exercise_id').anyOf(weIds).filter((s) => s.reps !== null || s.duration_seconds !== null).modify({ completed: true })
 }
 
 /** Change when a workout happened, keeping its duration. */

@@ -31,6 +31,8 @@ export interface Exercise {
   rest_seconds: number | null
   /** coaching cues shown during a session (beginner program) */
   form_notes?: string
+  /** cardio/mobility: sets log time (and distance), not weight × reps */
+  cardio?: 'distance' | 'time'
 }
 
 export interface Split {

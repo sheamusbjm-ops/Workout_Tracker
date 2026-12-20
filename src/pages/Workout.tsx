@@ -8,7 +8,7 @@ import {
 import { useSettings } from '../db/settings'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { useRestTimer } from '../components/RestTimer'
-import { SetRow } from '../components/SetRow'
+import { CardioSetRow, SetRow } from '../components/SetRow'
 import { playDing } from '../components/sound'
 import { ExerciseIcon } from '../components/ExerciseIcon'
 import { Button } from '../components/ui'
@@ -94,7 +94,7 @@ export function Workout({ id }: { id: number }) {
         {items.map(({ we, exercise, sets, prev, target }) => {
           const unit = sets[0]?.unit ?? 'lb'
           const step = unit === 'kg' ? settings.stepKg : settings.stepLb
-          const hint: ProgressionHint = target && prev && exercise
+          const hint: ProgressionHint = target && prev && exercise && !exercise.cardio
             ? progressionHint({
               lastSets: prev.sets, repMin: target.rep_min, repMax: target.rep_max, isLower: exercise.is_lower,
               isAssisted: exercise.is_assisted,
@@ -151,7 +151,15 @@ export function Workout({ id }: { id: number }) {
                 </div>
               )}
               <ul className="space-y-1">
-                {sets.map((s) => (
+                {exercise?.cardio ? sets.map((s) => (
+                  <CardioSetRow key={s.id} set={s} prev={prev?.sets[s.set_index]} withDistance={exercise.cardio === 'distance'}
+                    onChange={(c) => updateSet(s.id, c)} onRemove={() => removeSet(s.id)}
+                    onToggleComplete={() => {
+                      const completed = !s.completed
+                      void updateSet(s.id, { completed })
+                      if (completed && live && !backfill) { navigator.vibrate?.(30); if (settings.setSound) playDing() }
+                    }} />
+                )) : sets.map((s) => (
                   <SetRow key={s.id} set={s} prev={prev?.sets[s.set_index]} weightStep={step}
                     repLimit={settings.highRepLimit} increment={exercise?.is_assisted ? -increment : increment}
                     assisted={exercise?.is_assisted}

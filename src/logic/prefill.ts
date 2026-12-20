@@ -10,6 +10,8 @@ export interface PastSet {
   unit: Unit
   reps: number | null
   type: SetType
+  distance?: number | null
+  duration_seconds?: number | null
 }
 
 export interface PastExercise {
@@ -59,6 +61,9 @@ export function nextSetType(t: SetType): SetType {
 /** Values for a newly added set: a copy of the previous set in the exercise, or blank. */
 export function newSetFrom(prev: PastSet | undefined, unit: Unit): PastSet {
   return prev
-    ? { weight: prev.weight, unit: prev.unit, reps: prev.reps, type: prev.type === 'warmup' ? 'normal' : prev.type }
+    ? {
+      weight: prev.weight, unit: prev.unit, reps: prev.reps, type: prev.type === 'warmup' ? 'normal' : prev.type,
+      distance: prev.distance ?? null, duration_seconds: prev.duration_seconds ?? null,
+    }
     : { weight: null, unit, reps: null, type: 'normal' }
 }

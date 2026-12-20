@@ -75,6 +75,15 @@ function ExerciseForm({ id, initial }: { id: number | null; initial: ExerciseInp
             {EQUIPMENT.map((q) => <option key={q} value={q}>{q}</option>)}
           </select>
         </label>
+        <label className="block"><Label>What you log</Label>
+          <select value={form.cardio ?? 'lift'}
+            onChange={(e) => set('cardio', e.target.value === 'lift' ? undefined : e.target.value as 'distance' | 'time')}
+            className="min-h-12 w-full rounded-xl bg-zinc-900 px-4">
+            <option value="lift">Weight and reps</option>
+            <option value="distance">Time and distance (cardio)</option>
+            <option value="time">Time only (yoga, stretching)</option>
+          </select>
+        </label>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={form.is_assisted}
             onChange={(e) => set('is_assisted', e.target.checked)} />

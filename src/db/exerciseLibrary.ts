@@ -198,6 +198,22 @@ const ROWS: Row[] = [
   ['Seated Hammer Curl', 'dumbbell', 'biceps', ['forearms']],
   ['Preacher Hammer Curl (Single Arm)', 'dumbbell', 'biceps', ['forearms']],
   ['Reverse Curl (Cable)', 'cable', 'forearms', ['biceps']],
+  // Cardio and mobility ('C' = time + distance, 'T' = time only). Reps stay empty, so these never count as hard sets.
+  ['Treadmill', 'machine', 'quads', ['calves', 'hamstrings', 'glutes'], 'C'],
+  ['Incline Treadmill Walk', 'machine', 'glutes', ['calves', 'hamstrings'], 'C'],
+  ['Running', 'bodyweight', 'quads', ['calves', 'hamstrings', 'glutes'], 'C'],
+  ['Walking', 'bodyweight', 'quads', ['calves'], 'C'],
+  ['Stationary Bike', 'machine', 'quads', ['glutes', 'calves'], 'C'],
+  ['Cycling', 'other', 'quads', ['glutes', 'calves'], 'C'],
+  ['Elliptical', 'machine', 'quads', ['glutes', 'hamstrings'], 'C'],
+  ['Rowing Machine', 'machine', 'upper_back', ['lats', 'quads', 'biceps'], 'C'],
+  ['Stair Climber', 'machine', 'glutes', ['quads', 'calves'], 'T'],
+  ['Swimming', 'other', 'lats', ['front_delts', 'triceps'], 'C'],
+  ['Jump Rope', 'other', 'calves', ['quads'], 'T'],
+  ['HIIT', 'bodyweight', 'quads', ['glutes', 'abs'], 'T'],
+  ['Yoga', 'bodyweight', 'abs', ['hamstrings', 'lower_back'], 'T'],
+  ['Stretching', 'bodyweight', 'hamstrings', ['lower_back'], 'T'],
+  ['Pilates', 'bodyweight', 'abs', ['obliques', 'glutes'], 'T'],
   ['Reverse Curl (Single Arm)', 'cable', 'forearms', ['biceps']],
   ['African Curls', 'cable', 'biceps', []],
   ['JM Press (Barbell)', 'barbell', 'triceps', ['chest']],
@@ -216,11 +232,13 @@ export interface LibraryExercise {
   primary_muscle: Muscle
   secondary_muscles: Muscle[]
   is_assisted: boolean
+  cardio?: 'distance' | 'time'
 }
 
 export const EXERCISE_LIBRARY: LibraryExercise[] = ROWS.map(([name, equipment, primary, secondary, flags]) => ({
   name, equipment, primary_muscle: primary, secondary_muscles: secondary,
   is_assisted: flags?.includes('A') ?? false,
+  ...(flags?.includes('C') ? { cardio: 'distance' as const } : flags?.includes('T') ? { cardio: 'time' as const } : {}),
 }))
 
 type DayPlan = [string, number, number, number][] // name, sets, rep_min, rep_max

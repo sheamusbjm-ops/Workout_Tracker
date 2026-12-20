@@ -50,7 +50,9 @@ export function HistoryDetail({ id }: { id: number }) {
               {sets.map((s) => (
                 <li key={s.id} className="flex gap-3">
                   <span className="w-5 text-zinc-500">{TYPE_TAG[s.type] || s.set_index + 1}</span>
-                  <span>{fmtWeight(s.weight)}{s.weight !== null && ` ${s.unit}`}{exercise?.is_assisted && s.weight !== null && ' assist'} × {s.reps ?? '–'}</span>
+                  <span>{exercise?.cardio
+                    ? `${s.duration_seconds !== null ? `${Math.round(s.duration_seconds / 6) / 10} min` : '–'}${s.distance !== null ? ` · ${fmtWeight(s.distance)} ${s.unit === 'kg' ? 'km' : 'mi'}` : ''}`
+                    : <>{fmtWeight(s.weight)}{s.weight !== null && ` ${s.unit}`}{exercise?.is_assisted && s.weight !== null && ' assist'} × {s.reps ?? '–'}</>}</span>
                   {s.rpe !== null && <span className="text-zinc-400">RPE {s.rpe}</span>}
                 </li>
               ))}

@@ -46,3 +46,10 @@ describe('set helpers', () => {
     expect(newSetFrom(undefined, 'kg')).toEqual({ weight: null, unit: 'kg', reps: null, type: 'normal' })
   })
 })
+
+describe('cardio sets', () => {
+  it('copy time and distance into the next set', () => {
+    const next = newSetFrom({ weight: null, unit: 'lb', reps: null, type: 'normal', distance: 2, duration_seconds: 1200 }, 'lb')
+    expect(next).toMatchObject({ distance: 2, duration_seconds: 1200 })
+  })
+})

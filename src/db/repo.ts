@@ -6,7 +6,7 @@ import { renumber } from '../logic/order'
 
 export type ExerciseInput = Pick<
   Exercise, 'name' | 'primary_muscle' | 'secondary_muscles' | 'equipment' | 'is_assisted' | 'rest_seconds'
->
+> & Pick<Partial<Exercise>, 'cardio'>
 
 export class DuplicateNameError extends Error {}
 
