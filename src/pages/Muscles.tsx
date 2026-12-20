@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { BodyFigure } from '../components/BodyMap'
+import { BodyFigure, HEAT } from '../components/BodyMap'
 import { MUSCLES, MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { getActiveProfile } from '../db/profile'
 import { volumeSets } from '../db/queries'
@@ -10,11 +10,7 @@ import { daysAgoLabel } from '../logic/week'
 
 type Mode = 'recovery' | 'volume'
 
-// Sequential, one hue each, dark → bright on the dark page. Gray = nothing to show.
-const FATIGUE_RAMP = ['#3f3f46', '#78350f', '#b45309', '#f59e0b', '#fcd34d']
-const VOLUME_RAMP = ['#27272a', '#0c4a6e', '#0369a1', '#0ea5e9', '#7dd3fc']
-
-function fatigueStep(recovery: number) {
+export function fatigueStep(recovery: number) {
   return recovery >= 90 ? 0 : recovery >= 70 ? 1 : recovery >= 45 ? 2 : recovery >= 20 ? 3 : 4
 }
 function volumeStep(sets: number) {
@@ -50,11 +46,12 @@ export function MuscleMap() {
   const fresh = all.filter((s) => s.recovery >= 90)
   const mostWorked = [...all].sort((a, b) => a.recovery - b.recovery || b.thisWeek - a.thisWeek)[0]
   const selected = picked ?? (mostWorked && mostWorked.recovery < 100 ? mostWorked.muscle : null)
-  const fill = (m: string) => {
+  const level = (m: string) => {
     const s = stats.get(m)
-    if (!s) return FATIGUE_RAMP[0]
-    return mode === 'recovery' ? FATIGUE_RAMP[fatigueStep(s.recovery)] : VOLUME_RAMP[volumeStep(s.thisWeek)]
+    if (!s) return 0
+    return mode === 'recovery' ? fatigueStep(s.recovery) : volumeStep(s.thisWeek)
   }
+  const fill = (m: string) => HEAT[level(m)]
   const sel = selected ? stats.get(selected) : undefined
 
   return (
@@ -75,8 +72,8 @@ export function MuscleMap() {
       </p>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <BodyFigure side="front" fill={fill} selected={selected} onSelect={setPicked} label="Front muscles" />
-        <BodyFigure side="back" fill={fill} selected={selected} onSelect={setPicked} label="Back muscles" />
+        <BodyFigure side="front" level={level} selected={selected} onSelect={setPicked} label="Front muscles" />
+        <BodyFigure side="back" level={level} selected={selected} onSelect={setPicked} label="Back muscles" />
       </div>
 
       <Legend mode={mode} />
@@ -108,12 +105,12 @@ export function MuscleMap() {
 }
 
 function Legend({ mode }: { mode: Mode }) {
-  const ramp = mode === 'recovery' ? FATIGUE_RAMP : VOLUME_RAMP
-  const [lo, hi] = mode === 'recovery' ? ['Fresh', 'Just trained'] : ['0 sets', '20+']
+  const ramp = HEAT
+  const [lo, hi] = mode === 'recovery' ? ['Fresh', 'Fried'] : ['0 sets', '20+']
   return (
     <div className="mt-2 flex items-center justify-center gap-2 text-xs text-zinc-400" aria-hidden>
       <span>{lo}</span>
-      <span className="flex gap-0.5">{ramp.map((c) => <span key={c} className="h-2.5 w-6 rounded-sm" style={{ background: c }} />)}</span>
+      <span className="flex gap-0.5">{ramp.map((c) => <span key={c} className="h-2.5 w-6 rounded-sm" style={{ background: c, boxShadow: c === ramp[0] ? undefined : `0 0 6px ${c}` }} />)}</span>
       <span>{hi}</span>
     </div>
   )
