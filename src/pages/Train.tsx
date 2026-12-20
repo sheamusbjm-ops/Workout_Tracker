@@ -16,6 +16,7 @@ import { BodyFigure } from '../components/BodyMap'
 import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { fatigueStep, useMuscleStats } from './Muscles'
 import type { Exercise } from '../db/types'
+import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 
 const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
 
@@ -79,6 +80,7 @@ export function Train() {
 
   return (
     <Page title={TITLE} action={who}>
+      <QuoteLine />
       {next ? (
         <NextCard label={next.label} exercises={nextExercises} sets={nextSets} onStart={() => start(next.id)} />
       ) : (
@@ -226,4 +228,16 @@ function initials(name: string) {
 function shortAgo(then: number, now: number) {
   const l = daysAgoLabel(then, now)
   return l === 'today' ? 'Today' : l === 'yesterday' ? '1 day' : l.replace(' days ago', ' days')
+}
+
+function QuoteLine() {
+  const [i, setI] = useState(() => quoteIndexForDay(Date.now()))
+  const q = QUOTES[i]
+  return (
+    <button type="button" onClick={() => setI((i + 1) % QUOTES.length)} aria-label="Next quote"
+      className="-mt-2 mb-4 block w-full text-left">
+      <span className="block font-serif text-lg italic leading-snug text-zinc-200">“{q.text}”</span>
+      <span className="mt-0.5 block text-xs uppercase tracking-wide text-zinc-500">{q.by}</span>
+    </button>
+  )
 }
