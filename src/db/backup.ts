@@ -5,7 +5,7 @@ import { toCsv } from '../logic/csv'
 export const BACKUP_FORMAT = 'workout-tracker-backup'
 const TABLES = [
   'profiles', 'exercises', 'splits', 'split_days', 'split_day_exercises',
-  'workouts', 'workout_exercises', 'sets', 'settings', 'body_weights',
+  'workouts', 'workout_exercises', 'sets', 'settings', 'body_weights', 'workout_reviews',
 ] as const
 type TableName = (typeof TABLES)[number]
 
@@ -29,7 +29,8 @@ export function validateBackup(data: unknown): Backup {
   if (!b || b.format !== BACKUP_FORMAT) throw new Error('This file is not a Workout Tracker backup.')
   if (b.version !== 1) throw new Error(`Unsupported backup version ${String(b.version)}.`)
   for (const t of TABLES) {
-    if (t === 'body_weights' && b.tables && !b.tables[t]) b.tables[t] = [] // added in v2 of the app
+    // tables added in later app versions
+    if ((t === 'body_weights' || t === 'workout_reviews') && b.tables && !b.tables[t]) b.tables[t] = []
     if (!Array.isArray(b.tables?.[t])) throw new Error(`Backup is missing the ${t} table.`)
   }
   return b as Backup

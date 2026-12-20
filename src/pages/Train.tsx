@@ -17,6 +17,9 @@ import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { fatigueStep, useMuscleStats } from './Muscles'
 import type { Exercise } from '../db/types'
 import { QUOTES, quoteIndexForDay } from '../logic/quotes'
+import { recentReviews } from '../db/review'
+import { coachTips } from '../logic/coach'
+import { CoachCard } from './WorkoutDone'
 
 const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
 
@@ -95,6 +98,7 @@ export function Train() {
 
       <WeekStrip week={week} today={todayIndex(now)} last={lastAny ? `${lastAny.title} · ${daysAgoLabel(lastAny.started_at, now)}` : null} />
       <RecoveryCard />
+      <HomeCoach profileId={profile.id} />
       <div className="mt-3 empty:hidden"><BackupPrompt /></div>
       <div className="mt-3 empty:hidden"><InstallHint /></div>
 
@@ -237,7 +241,20 @@ function QuoteLine() {
     <button type="button" onClick={() => setI((i + 1) % QUOTES.length)} aria-label="Next quote"
       className="-mt-2 mb-4 block w-full text-left">
       <span className="block font-serif text-lg italic leading-snug text-zinc-200">“{q.text}”</span>
-      <span className="mt-0.5 block text-xs uppercase tracking-wide text-zinc-500">{q.by}</span>
+      {q.by !== 'Unknown' && <span className="mt-0.5 block text-xs uppercase tracking-wide text-zinc-500">{q.by}</span>}
     </button>
   )
+}
+
+function HomeCoach({ profileId }: { profileId: number }) {
+  const data = useLiveQuery(async () => {
+    const reviews = await recentReviews(profileId, 10)
+    const ids = [...new Set(reviews.flatMap((r) => Object.keys(r.lift_feel ?? {}).map(Number)))]
+    const named = (await db.exercises.bulkGet(ids)).filter((e) => e !== undefined)
+    return { reviews, names: new Map(named.map((e) => [e!.id, e!.name])) }
+  }, [profileId])
+  const [now] = useState(() => Date.now())
+  if (!data) return null
+  const tips = coachTips({ reviews: data.reviews, exerciseNames: data.names, now }).filter((t) => t.tone !== 'good')
+  return <CoachCard tips={tips} limit={2} />
 }

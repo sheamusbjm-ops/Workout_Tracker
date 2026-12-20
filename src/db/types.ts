@@ -110,3 +110,24 @@ export interface BodyWeight {
   unit: Unit
   fat_percent: number | null
 }
+
+export type LiftFeel = 'easy' | 'solid' | 'grind' | 'pain'
+
+/** Post-workout check-in. Every answer is optional. Feeds the built-in coach. */
+export interface WorkoutReview {
+  workout_id: number
+  profile_id: number
+  created_at: number
+  /** session effort, 1–10 */
+  effort: number | null
+  /** 1 = drained … 5 = great */
+  energy: number | null
+  sleep: 'lt5' | '5-6' | '7-8' | '9+' | null
+  fuel: 'meal' | 'snack' | 'fasted' | null
+  protein: 'yes' | 'no' | 'unsure' | null
+  crowd: 'empty' | 'some' | 'packed' | null
+  pain: 'none' | 'minor' | 'yes' | null
+  /** exercise id → how it felt */
+  lift_feel: Record<number, LiftFeel>
+  notes: string
+}

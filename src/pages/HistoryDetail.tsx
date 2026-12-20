@@ -35,7 +35,10 @@ export function HistoryDetail({ id }: { id: number }) {
 
   return (
     <Page title={w.title} back={<BackLink href="#/history">History</BackLink>}
-      action={<a href={`#/workout/${id}`} className="rounded-xl bg-zinc-800 px-4 py-3">Edit</a>}>
+      action={<span className="flex gap-2">
+        <a href={`#/done/${id}`} className="rounded-xl bg-zinc-900 px-4 py-3">Check-in</a>
+        <a href={`#/workout/${id}`} className="rounded-xl bg-zinc-800 px-4 py-3">Edit</a>
+      </span>}>
       <p className="-mt-2 mb-4 text-zinc-400">
         {new Date(w.started_at).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}
         {' · '}{fmtDuration(durationMs)} · {plural(all.workingSets, 'set')}

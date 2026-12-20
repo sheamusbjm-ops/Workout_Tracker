@@ -60,7 +60,7 @@ export function Workout({ id }: { id: number }) {
     if (open > 0 && !confirm(`${open} unticked set${open === 1 ? '' : 's'} will be discarded. Finish workout?`)) return
     await finishWorkout(id, backfill ? workout!.started_at + 3600_000 : Date.now())
     rest.stop()
-    window.location.hash = `#/history/${id}`
+    window.location.hash = backfill ? `#/history/${id}` : `#/done/${id}`
   }
   async function discard() {
     if (!confirm('Discard this workout? Nothing from it will be saved.')) return

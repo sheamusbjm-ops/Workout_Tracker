@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
-  BodyWeight, Exercise, Profile, Setting, Split, SplitDay, SplitDayExercise,
+  BodyWeight, Exercise, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
 } from './types'
 
@@ -15,6 +15,7 @@ export class WorkoutDB extends Dexie {
   sets!: EntityTable<WorkoutSet, 'id'>
   settings!: EntityTable<Setting, 'key'>
   body_weights!: EntityTable<BodyWeight, 'id'>
+  workout_reviews!: EntityTable<WorkoutReview, 'workout_id'>
 
   constructor(name = 'workout-tracker') {
     super(name)
@@ -32,6 +33,10 @@ export class WorkoutDB extends Dexie {
     // v2: bodyweight log
     this.version(2).stores({
       body_weights: '++id, profile_id, &[profile_id+date]',
+    })
+    // v3: post-workout check-ins for the coach
+    this.version(3).stores({
+      workout_reviews: '&workout_id, profile_id, created_at',
     })
   }
 }

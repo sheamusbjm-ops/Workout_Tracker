@@ -10,7 +10,7 @@ export function BottomNav({ route }: { route: string }) {
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-900 bg-zinc-950/95 backdrop-blur pb-safe">
       <ul className="mx-auto flex max-w-xl">
         {tabs.map((t) => {
-          const active = t.path === '/' ? route === '/' || route.startsWith('/workout')
+          const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done')
             : route.startsWith(t.path) || (t.path === '/progress' && (route.startsWith('/lift') || route.startsWith('/muscles')))
               || (t.path === '/history' && route.startsWith('/log-past'))
               || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profiles)/.test(route))

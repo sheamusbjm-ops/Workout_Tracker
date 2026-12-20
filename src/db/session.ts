@@ -127,7 +127,8 @@ export async function addExerciseToWorkout(workoutId: number, exerciseId: number
   if (!workout) return
   const profile = await db.profiles.get(workout.profile_id)
   const last = await lastPerformance(workout.profile_id, exerciseId, workout.started_at, workout.split_day_id, db)
-  const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: DEFAULT_NEW_SETS }], new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
+  const isCardio = !!(await db.exercises.get(exerciseId))?.cardio
+  const [ex] = buildSessionPlan([{ exercise_id: exerciseId, target_sets: isCardio ? 1 : DEFAULT_NEW_SETS }], new Map(last ? [[exerciseId, last]] : []), profile?.unit ?? 'lb')
   await db.transaction('rw', db.workout_exercises, db.sets, async () => {
     const position = await db.workout_exercises.where('workout_id').equals(workoutId).count()
     const weId = await db.workout_exercises.add({
@@ -196,7 +197,8 @@ export async function finishWorkout(workoutId: number, endedAt = Date.now(), db:
 }
 
 export async function deleteWorkout(workoutId: number, db: WorkoutDB = defaultDb) {
-  await db.transaction('rw', db.workouts, db.workout_exercises, db.sets, async () => {
+  await db.transaction('rw', [db.workouts, db.workout_exercises, db.sets, db.workout_reviews], async () => {
+    await db.workout_reviews.delete(workoutId)
     const weIds = await db.workout_exercises.where('workout_id').equals(workoutId).primaryKeys()
     await db.sets.where('workout_exercise_id').anyOf(weIds).delete()
     await db.workout_exercises.bulkDelete(weIds)
