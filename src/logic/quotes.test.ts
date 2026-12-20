@@ -8,3 +8,11 @@ describe('quoteIndexForDay', () => {
     expect(quoteIndexForDay(new Date(2026, 11, 21, 9).getTime())).toBe((a + 1) % QUOTES.length)
   })
 })
+
+describe('QUOTES', () => {
+  it('has no duplicates and stays short enough for the home card', () => {
+    const texts = QUOTES.map((q) => q.text)
+    expect(new Set(texts).size).toBe(texts.length)
+    for (const t of texts) expect(t.length).toBeLessThanOrEqual(130)
+  })
+})
