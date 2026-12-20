@@ -12,7 +12,7 @@ export function BottomNav({ route }: { route: string }) {
       <ul className="mx-auto flex max-w-xl">
         {tabs.map((t) => {
           const active = t.path === '/' ? route === '/' || route.startsWith('/workout')
-            : route.startsWith(t.path) || (t.path === '/progress' && route.startsWith('/lift'))
+            : route.startsWith(t.path) || (t.path === '/progress' && (route.startsWith('/lift') || route.startsWith('/muscles')))
               || (t.path === '/history' && route.startsWith('/log-past'))
               || (t.path === '/settings' && route.startsWith('/import'))
           return (

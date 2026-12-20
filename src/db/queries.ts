@@ -2,6 +2,7 @@
 import { db as defaultDb, type WorkoutDB } from './db'
 import type { ProgressSession } from '../logic/progress'
 import type { VolumeSet } from '../logic/volume'
+import type { MuscleSet } from '../logic/muscleStats'
 
 async function finishedWorkouts(profileId: number, db: WorkoutDB, since = -Infinity) {
   const ws = await db.workouts.where('[profile_id+started_at]').between([profileId, since], [profileId, Infinity]).toArray()
@@ -38,7 +39,7 @@ export async function loggedExercises(profileId: number, db: WorkoutDB = default
 }
 
 /** All sets since `since`, tagged with their exercise's muscles, for weekly volume. */
-export async function volumeSets(profileId: number, since: number, db: WorkoutDB = defaultDb): Promise<VolumeSet[]> {
+export async function volumeSets(profileId: number, since: number, db: WorkoutDB = defaultDb): Promise<(VolumeSet & MuscleSet)[]> {
   const workouts = await finishedWorkouts(profileId, db, since)
   const wes = await db.workout_exercises.where('workout_id').anyOf([...workouts.keys()]).toArray()
   const exercises = new Map((await db.exercises.bulkGet([...new Set(wes.map((w) => w.exercise_id))])).filter(Boolean).map((e) => [e!.id, e!]))
@@ -48,6 +49,9 @@ export async function volumeSets(profileId: number, since: number, db: WorkoutDB
     const we = weById.get(s.workout_exercise_id)!
     const ex = exercises.get(we.exercise_id)
     if (!ex) return []
-    return [{ ...s, date: workouts.get(we.workout_id)!.started_at, primary: ex.primary_muscle, secondary: ex.secondary_muscles }]
+    return [{
+      ...s, date: workouts.get(we.workout_id)!.started_at, primary: ex.primary_muscle, secondary: ex.secondary_muscles,
+      workoutId: we.workout_id, exerciseId: ex.id, exerciseName: ex.name,
+    }]
   })
 }

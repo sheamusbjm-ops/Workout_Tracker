@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { MuscleMap } from './Muscles'
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { getActiveProfile } from '../db/profile'
@@ -11,18 +12,21 @@ import { fmtDate, plural } from '../format'
 import { CHART } from '../components/chartTheme'
 import { Body } from './Body'
 
-export function Progress({ tab }: { tab: 'lifts' | 'volume' | 'body' }) {
+export type ProgressTab = 'muscles' | 'lifts' | 'volume' | 'body'
+const TAB_LABELS: Record<ProgressTab, string> = { muscles: 'Muscles', lifts: 'Lifts', volume: 'Volume', body: 'Weight' }
+
+export function Progress({ tab }: { tab: ProgressTab }) {
   return (
     <Page title="Progress">
-      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-zinc-900 p-1" role="tablist">
-        {(['lifts', 'volume', 'body'] as const).map((t) => (
-          <a key={t} role="tab" aria-selected={tab === t} href={t === 'lifts' ? '#/progress' : `#/progress/${t}`}
+      <div className="mb-4 grid grid-cols-4 gap-1 rounded-xl bg-zinc-900 p-1 text-sm" role="tablist">
+        {(['muscles', 'lifts', 'volume', 'body'] as const).map((t) => (
+          <a key={t} role="tab" aria-selected={tab === t} href={t === 'muscles' ? '#/progress' : `#/progress/${t}`}
             className={`flex min-h-11 items-center justify-center rounded-lg ${tab === t ? 'bg-zinc-700 font-semibold' : 'text-zinc-400'}`}>
-            {t === 'lifts' ? 'Lifts' : t === 'volume' ? 'Volume' : 'Bodyweight'}
+            {TAB_LABELS[t]}
           </a>
         ))}
       </div>
-      {tab === 'lifts' ? <Lifts /> : tab === 'volume' ? <Volume /> : <Body />}
+      {tab === 'muscles' ? <MuscleMap /> : tab === 'lifts' ? <Lifts /> : tab === 'volume' ? <Volume /> : <Body />}
     </Page>
   )
 }

@@ -33,7 +33,7 @@ export function LiftProgress({ id }: { id: number }) {
   const showVariants = variants.length > 1 || variants[0] !== null
 
   return (
-    <Page title={exercise.name} back={<BackLink href="#/progress">Progress</BackLink>}>
+    <Page title={exercise.name} back={<BackLink href="#/progress/lifts">Progress</BackLink>}>
       {exercise.equipment === 'cable' && (
         <p className="mb-3 rounded-lg bg-zinc-900 p-3 text-sm text-zinc-300">
           Cable weights differ between machines and pulleys. Tag the machine during a workout and filter by it here before reading progress.

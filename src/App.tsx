@@ -29,8 +29,9 @@ function Screen({ route }: { route: string }) {
   const num = param && /^\d+$/.test(param) ? Number(param) : null
   switch (section) {
     case 'history': return num ? <HistoryDetail id={num} /> : <History />
+    case 'muscles': return <Progress tab="muscles" />
     case 'log-past': return <LogPast />
-    case 'progress': return <Progress tab={param === 'volume' || param === 'body' ? param : 'lifts'} />
+    case 'progress': return <Progress tab={param === 'volume' || param === 'body' || param === 'lifts' ? param : 'muscles'} />
     case 'lift': return num ? <LiftProgress id={num} /> : <Progress tab="lifts" />
     case 'exercises':
       if (param === 'new') return <ExerciseEdit id={null} />

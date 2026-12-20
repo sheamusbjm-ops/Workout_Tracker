@@ -34,3 +34,15 @@ export function daysAgoLabel(then: number, now: number): string {
   if (n === 1) return 'yesterday'
   return `${n} days ago`
 }
+
+/** Weeks in a row (Monday-based) with at least one workout, counting back from this week.
+ *  An empty current week doesn't break the streak until it's over. */
+export function weekStreak(startedAts: readonly number[], now: number): number {
+  const weeks = new Set(startedAts.map((t) => startOfWeek(t)))
+  let wk = startOfWeek(now)
+  const prev = (t: number) => { const d = new Date(t); d.setDate(d.getDate() - 7); return startOfWeek(d.getTime() + 12 * 3600_000) }
+  if (!weeks.has(wk)) wk = prev(wk)
+  let n = 0
+  while (weeks.has(wk)) { n++; wk = prev(wk) }
+  return n
+}

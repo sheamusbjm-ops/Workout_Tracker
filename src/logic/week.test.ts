@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysAgoLabel, startOfWeek, todayIndex, trainedDays } from './week'
+import { daysAgoLabel, startOfWeek, todayIndex, trainedDays, weekStreak } from './week'
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
 
@@ -24,5 +24,17 @@ describe('week helpers', () => {
     expect(daysAgoLabel(at(2026, 12, 19, 1), now)).toBe('today')
     expect(daysAgoLabel(at(2026, 12, 18, 23), now)).toBe('yesterday')
     expect(daysAgoLabel(at(2026, 12, 15), now)).toBe('4 days ago')
+  })
+})
+
+describe('weekStreak', () => {
+  const now = new Date(2026, 11, 17, 12).getTime() // Thu
+  const d = (y: number, m: number, day: number) => new Date(y, m, day, 18).getTime()
+  it('counts consecutive weeks including this one', () => {
+    expect(weekStreak([d(2026, 11, 15), d(2026, 11, 9), d(2026, 11, 1), d(2026, 10, 18)], now)).toBe(3)
+  })
+  it('keeps the streak alive when this week has no workout yet', () => {
+    expect(weekStreak([d(2026, 11, 9), d(2026, 11, 2)], now)).toBe(2)
+    expect(weekStreak([], now)).toBe(0)
   })
 })
