@@ -1,8 +1,10 @@
 import { nameKey, type WorkoutDB } from './db'
 import { EXERCISE_LIBRARY, PPL_UL_PLAN } from './exerciseLibrary'
 import { LOWER_BODY } from './muscles'
+import { DEFAULT_NAME, EMPTY_DETAILS } from './profileDefaults'
 import type { Exercise } from './types'
 
+export const DEFAULT_SPLIT_NAME = 'PPL / UL'
 export const PPL_UL_DAYS = ['Push', 'Pull', 'Legs', 'Upper', 'Lower'] as const
 
 export function libraryToExercises(): Omit<Exercise, 'id'>[] {
@@ -30,7 +32,7 @@ export async function ensureSeeded(db: WorkoutDB): Promise<void> {
       if (missing.length > 0) await db.exercises.bulkAdd(missing)
       let splitId = (await db.splits.toCollection().first())?.id
       if (splitId === undefined) {
-        splitId = await db.splits.add({ name: 'PPL / UL' })
+        splitId = await db.splits.add({ name: DEFAULT_SPLIT_NAME })
         for (const [position, label] of PPL_UL_DAYS.entries()) {
           const dayId = await db.split_days.add({ split_id: splitId, position, label })
           for (const [i, [name, sets, min, max]] of PPL_UL_PLAN[label].entries()) {
@@ -44,7 +46,7 @@ export async function ensureSeeded(db: WorkoutDB): Promise<void> {
         }
       }
       if ((await db.profiles.count()) === 0) {
-        await db.profiles.add({ name: 'Me', unit: 'lb', split_id: splitId })
+        await db.profiles.add({ ...EMPTY_DETAILS, name: DEFAULT_NAME, unit: 'lb', split_id: splitId })
       }
     },
   )

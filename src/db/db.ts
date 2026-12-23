@@ -3,6 +3,7 @@ import type {
   BodyWeight, Exercise, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
 } from './types'
+import { withProfileDefaults } from './profileDefaults'
 
 export class WorkoutDB extends Dexie {
   profiles!: EntityTable<Profile, 'id'>
@@ -38,6 +39,9 @@ export class WorkoutDB extends Dexie {
     this.version(3).stores({
       workout_reviews: '&workout_id, profile_id, created_at',
     })
+    // v4: one user per app, with the details the coach asks for. Only adds fields; nothing is removed.
+    this.version(4).stores({}).upgrade((tx) =>
+      tx.table('profiles').toCollection().modify((p, ref) => { ref.value = withProfileDefaults(p) }))
   }
 }
 

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import { ensureBeginnerProgram } from '../db/beginner'
 import { getActiveProfile } from '../db/profile'
 import { createSplit, deleteSplit, setActiveSplit, SPLIT_TEMPLATES } from '../db/repo'
 import { Page } from '../components/Page'
@@ -30,7 +31,7 @@ export function Splits() {
               {!active && (
                 <div className="mt-3 flex gap-2">
                   <Button onClick={() => setActiveSplit(profile.id, s.id)}>Use this split</Button>
-                  <Button variant="ghost" onClick={async () => { if (confirm(`Delete ${s.name}?`)) await deleteSplit(s.id) }}>Delete</Button>
+                  <Button variant="ghost" onClick={async () => { if (confirm(`Delete ${s.name}?`) && !(await deleteSplit(s.id))) alert('Another lifter on this phone still uses this split. See More, Your profile.') }}>Delete</Button>
                 </div>
               )}
             </li>
@@ -38,6 +39,9 @@ export function Splits() {
         })}
       </ul>
       <h2 className="mt-8 mb-3 text-lg font-semibold">New split</h2>
+      <Button className="mb-3 w-full" onClick={async () => { window.location.hash = `#/splits/${await ensureBeginnerProgram()}` }}>
+        Beginner full body, with form tips
+      </Button>
       <div className="grid grid-cols-2 gap-3">
         {SPLIT_TEMPLATES.map((t) => (
           <Button key={t.name} onClick={async () => {

@@ -13,7 +13,7 @@ export function BottomNav({ route }: { route: string }) {
           const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done')
             : route.startsWith(t.path) || (t.path === '/progress' && (route.startsWith('/lift') || route.startsWith('/muscles')))
               || (t.path === '/history' && route.startsWith('/log-past'))
-              || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profiles)/.test(route))
+              || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profile)/.test(route))
           return (
             <li key={t.path} className="flex-1">
               <a

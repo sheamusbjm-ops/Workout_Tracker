@@ -17,9 +17,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: "Shea's Log",
-        short_name: "Shea's Log",
-        description: 'Free, offline workout logger',
+        name: 'SHEA',
+        short_name: 'SHEA',
+        description: 'Your workout log and coach',
         theme_color: '#09090b',
         background_color: '#09090b',
         display: 'standalone',

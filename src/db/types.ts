@@ -7,7 +7,50 @@ export type Equipment =
   | 'barbell' | 'dumbbell' | 'cable' | 'machine' | 'smith'
   | 'bodyweight' | 'kettlebell' | 'band' | 'other'
 
-export interface Profile {
+export type Goal = 'muscle' | 'strength' | 'fat_loss' | 'recomp' | 'health'
+export type Experience = 'beginner' | 'intermediate' | 'advanced'
+export type ActivityLevel = 'sedentary' | 'light' | 'active' | 'very_active'
+export type EquipmentAccess = 'full_gym' | 'home_gym' | 'dumbbells' | 'bodyweight'
+export type DietStyle = 'anything' | 'vegetarian' | 'vegan' | 'pescatarian' | 'keto' | 'halal' | 'kosher'
+
+/** What the coach knows about the person. null always means "not answered", never "none". */
+export interface ProfileDetails {
+  /** age when they answered; read it through currentAge(), which keeps it up to date */
+  age: number | null
+  /** epoch ms when `age` was entered */
+  age_at: number | null
+  email: string | null
+  phone: string | null
+  /** only for calorie formulas; null also covers "prefer not to say" */
+  sex: 'male' | 'female' | null
+  height_cm: number | null
+  goal: Goal | null
+  /** as entered, with its own unit so switching units later can't change its meaning */
+  goal_weight: number | null
+  goal_weight_unit: Unit | null
+  experience: Experience | null
+  /** days a week they plan to train, 1–7 */
+  training_days: number | null
+  /** how active they are outside training */
+  activity: ActivityLevel | null
+  equipment: EquipmentAccess | null
+  /** body areas to work around; [] = asked, nothing to report */
+  injuries: string[] | null
+  injury_notes: string
+  diet: DietStyle | null
+  /** foods to avoid; [] = asked, none */
+  allergies: string[] | null
+  food_notes: string
+  /** epoch ms; null = the coach interview hasn't been finished */
+  interview_done_at: number | null
+  /** id of the interview question to resume at */
+  interview_step: string | null
+  /** epoch ms when they chose "finish later": the home screen shows a reminder card instead */
+  interview_later_at: number | null
+}
+
+/** The app's one user. Bodyweight is not here: it lives in body_weights, one entry per day. */
+export interface Profile extends ProfileDetails {
   id: number
   name: string
   unit: Unit

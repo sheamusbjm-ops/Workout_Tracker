@@ -84,7 +84,7 @@ export function Settings() {
       <section className="space-y-3 rounded-xl bg-zinc-900 p-4">
         <h2 className="text-lg font-semibold">Your data</h2>
         <p className="text-zinc-300">
-          Everything is stored only on this device. It does not sync between phones, so export a
+          Everything is saved on this device. It does not sync between phones, so export a
           backup regularly.
         </p>
         <p className="text-zinc-300">

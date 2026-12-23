@@ -63,7 +63,7 @@ export function buildReminderIcs(o: ReminderOptions): string {
   const end = new Date(start.getTime() + o.durationMinutes * 60000)
   const ordered = WEEKDAYS.filter((d) => o.days.includes(d))
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Workout Tracker//Gym reminder//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SHEA//Gym reminder//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${o.uid}`,
     `DTSTAMP:${utcStamp(o.now)}`,
@@ -71,7 +71,7 @@ export function buildReminderIcs(o: ReminderOptions): string {
     `DTEND:${localStamp(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${ordered.join(',')}`,
     `SUMMARY:${escapeText(o.title ?? 'Gym 🏋️')}`,
-    `DESCRIPTION:${escapeText(`Open your workout log: ${o.appUrl}`)}`,
+    `DESCRIPTION:${escapeText(`Open SHEA: ${o.appUrl}`)}`,
     `URL:${o.appUrl}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(o.title ?? 'Gym time')}`, 'TRIGGER:-PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',

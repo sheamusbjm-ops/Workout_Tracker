@@ -29,7 +29,7 @@ describe('backup', () => {
     expect((await other.sets.toArray())[0].weight).toBe(42.5)
   })
   it('rejects files that are not backups', () => {
-    expect(() => validateBackup({ hello: 1 })).toThrow(/not a Workout Tracker backup/)
+    expect(() => validateBackup({ hello: 1 })).toThrow(/not a SHEA backup/)
     expect(() => validateBackup({ format: 'workout-tracker-backup', version: 1, tables: {} })).toThrow(/missing/)
   })
   it('exports a CSV row per set', async () => {

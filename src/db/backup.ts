@@ -1,5 +1,8 @@
 // Full JSON backup/restore and a flat CSV export (one row per set).
 import { db as defaultDb, type WorkoutDB } from './db'
+import { getActiveProfile } from './profile'
+import { withProfileDefaults } from './profileDefaults'
+import type { Profile } from './types'
 import { toCsv } from '../logic/csv'
 
 export const BACKUP_FORMAT = 'workout-tracker-backup'
@@ -26,7 +29,7 @@ export async function exportBackup(db: WorkoutDB = defaultDb): Promise<Backup> {
 
 export function validateBackup(data: unknown): Backup {
   const b = data as Partial<Backup> | null
-  if (!b || b.format !== BACKUP_FORMAT) throw new Error('This file is not a Workout Tracker backup.')
+  if (!b || b.format !== BACKUP_FORMAT) throw new Error('This file is not a SHEA backup.')
   if (b.version !== 1) throw new Error(`Unsupported backup version ${String(b.version)}.`)
   for (const t of TABLES) {
     // tables added in later app versions
@@ -42,7 +45,8 @@ export async function restoreBackup(data: unknown, db: WorkoutDB = defaultDb): P
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear()
-      await db.table(t).bulkAdd(b.tables[t])
+      const rows = t === 'profiles' ? (b.tables[t] as Profile[]).map(withProfileDefaults) : b.tables[t]
+      await db.table(t).bulkAdd(rows)
     }
   })
   return { workouts: b.tables.workouts.length }
@@ -53,16 +57,17 @@ export const CSV_HEADER = [
   'set_index', 'set_type', 'weight', 'unit', 'reps', 'rpe', 'completed',
 ] as const
 
-/** One row per set of every finished workout, oldest first. Times are ISO 8601 (UTC). */
 function groupBy<T, K>(items: readonly T[], key: (t: T) => K): Map<K, T[]> {
   const m = new Map<K, T[]>()
   for (const it of items) { const k = key(it); const list = m.get(k); if (list) list.push(it); else m.set(k, [it]) }
   return m
 }
 
+/** One row per set of your finished workouts, oldest first. Times are ISO 8601 (UTC). */
 export async function exportCsv(db: WorkoutDB = defaultDb): Promise<string> {
+  const me = await getActiveProfile(db)
   const [workouts, wes, sets, exercises, days] = await Promise.all([
-    db.workouts.orderBy('started_at').filter((w) => w.ended_at !== null).toArray(),
+    db.workouts.orderBy('started_at').filter((w) => w.ended_at !== null && w.profile_id === me?.id).toArray(),
     db.workout_exercises.toArray(), db.sets.toArray(), db.exercises.toArray(), db.split_days.toArray(),
   ])
   const exName = new Map(exercises.map((e) => [e.id, e.name]))

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db/db'
 import { getActiveProfile } from '../db/profile'
+import { DEFAULT_NAME } from '../db/profileDefaults'
 import { activeWorkout, startWorkout } from '../db/session'
 import { nextSplitDay } from '../logic/nextSession'
 import { Page } from '../components/Page'
@@ -19,9 +20,10 @@ import type { Exercise } from '../db/types'
 import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 import { recentReviews } from '../db/review'
 import { coachTips } from '../logic/coach'
+import { CoachAvatar } from '../components/CoachAvatar'
 import { CoachCard } from './WorkoutDone'
 
-const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">Shea&rsquo;s Log</span>
+const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">SHEA</span>
 
 export function Train() {
   const [showAll, setShowAll] = useState(false)
@@ -38,7 +40,6 @@ export function Train() {
       .filter((w) => w.ended_at !== null && w.split_day_id !== null && dayIds.has(w.split_day_id))
       .first()
     const counts = await Promise.all(days.map((d) => db.split_day_exercises.where('split_day_id').equals(d.id).count()))
-    const lifters = await db.profiles.count()
     const now = Date.now()
     const recent = await db.workouts
       .where('[profile_id+started_at]').between([profile.id, startOfWeek(now)], [profile.id, Infinity])
@@ -54,19 +55,23 @@ export function Train() {
     const yearAgo = now - 400 * 86400_000
     const starts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, yearAgo], [profile.id, Infinity])
       .filter((w) => w.ended_at !== null).toArray()).map((w) => w.started_at)
-    return { profile, active, days, counts, next, now, lifters, week, lastAny, nextExercises, nextSets, streak: weekStreak(starts, now) }
+    return { profile, active, days, counts, next, now, week, lastAny, nextExercises, nextSets, streak: weekStreak(starts, now) }
   }, [])
 
   if (!data) return <Page title={TITLE}><p className="text-zinc-400">Loading…</p></Page>
-  const { profile, active, days, counts, next, now, lifters, week, lastAny, nextExercises, nextSets, streak } = data
+  const { profile, active, days, counts, next, now, week, lastAny, nextExercises, nextSets, streak } = data
 
   async function start(dayId: number | null) {
     const id = await startWorkout(profile.id, dayId)
     window.location.hash = `#/workout/${id}`
   }
 
+  const shownName = profile.name === DEFAULT_NAME ? 'Profile' : profile.name
   const who = (
-    <a href="#/profiles" className="rounded-xl bg-zinc-900 px-3 py-2 text-sm">{profile.name} ▾</a>
+    <a href="#/profile" aria-label="Your profile" className="flex min-h-11 max-w-[45%] items-center gap-2 rounded-full bg-zinc-900 py-1 pl-1 pr-4 text-sm">
+      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-700 font-semibold">{shownName.slice(0, 1).toUpperCase()}</span>
+      <span className="truncate">{shownName}</span>
+    </a>
   )
 
   if (active) {
@@ -84,15 +89,16 @@ export function Train() {
   return (
     <Page title={TITLE} action={who}>
       <QuoteLine />
+      {profile.interview_done_at === null && <InterviewCard />}
       {next ? (
-        <NextCard label={next.label} exercises={nextExercises} sets={nextSets} onStart={() => start(next.id)} />
+        <NextCard label={next.label} exercises={nextExercises} sets={nextSets} prefilled={lastAny !== undefined} onStart={() => start(next.id)} />
       ) : (
         <p className="rounded-xl bg-zinc-900 p-4">Your split has no days yet. <a className="text-amber-200" href="#/splits">Set one up</a>.</p>
       )}
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Tile value={String(streak)} label={streak === 1 ? 'week in a row' : 'weeks in a row'} />
-        <Tile value={`${week.filter(Boolean).length}/${days.length || '–'}`} label="workouts this week" />
+        <Tile value={`${week.filter(Boolean).length}/${profile.training_days ?? (days.length || '–')}`} label="workouts this week" />
         <Tile value={lastAny ? shortAgo(lastAny.started_at, now) : '–'} label="since last workout" />
       </div>
 
@@ -115,11 +121,6 @@ export function Train() {
           ))}
           <li><Button className="w-full text-left" onClick={() => start(null)}>Empty workout</Button></li>
         </ul>
-      )}
-      {lifters > 1 && (
-        <a href="#/together" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-zinc-900 text-zinc-200">
-          Train together: compare last numbers
-        </a>
       )}
       <a href="#/splits" className="mt-3 flex min-h-12 items-center justify-center rounded-xl text-zinc-300">
         Edit split and days
@@ -153,7 +154,7 @@ function WeekStrip({ week, today, last }: { week: boolean[]; today: number; last
   )
 }
 
-function NextCard({ label, exercises, sets, onStart }: { label: string; exercises: Exercise[]; sets: number; onStart: () => void }) {
+function NextCard({ label, exercises, sets, prefilled, onStart }: { label: string; exercises: Exercise[]; sets: number; prefilled: boolean; onStart: () => void }) {
   const stats = useMuscleStats()
   const muscles = [...new Set(exercises.map((e) => e.primary_muscle).filter(Boolean))]
   const tired = stats ? muscles.map((m) => stats.get(m)).filter((s) => s && s.recovery < 70) : []
@@ -164,7 +165,7 @@ function NextCard({ label, exercises, sets, onStart }: { label: string; exercise
       <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-sky-500/10 blur-3xl" />
       <p className="relative text-xs font-medium uppercase tracking-[0.2em] text-amber-200">Up next</p>
       <h2 className="relative mt-1 text-4xl font-bold tracking-tight">{label}</h2>
-      <p className="relative mt-1 text-sm text-zinc-400">{exercises.length} exercises · {sets} sets · pre-filled from last time</p>
+      <p className="relative mt-1 text-sm text-zinc-400">{exercises.length} exercises · {sets} sets{prefilled && ' · pre-filled from last time'}</p>
       {icons.length > 0 && (
         <ul className="relative mt-4 flex flex-wrap gap-2" aria-label="Exercises">
           {icons.slice(0, 8).map((e) => (
@@ -221,6 +222,20 @@ function RecoveryCard() {
         </p>
         <p className="mt-1 text-sm text-amber-200">Open muscle map ›</p>
       </div>
+    </a>
+  )
+}
+
+/** Shown after "Finish later". */
+function InterviewCard() {
+  return (
+    <a href="#/interview" className="mb-3 flex items-center gap-3 rounded-2xl bg-zinc-900 p-3 active:bg-zinc-800">
+      <CoachAvatar size={44} />
+      <span className="flex-1">
+        <span className="block font-medium">Finish your interview with SHEA</span>
+        <span className="block text-sm text-zinc-400">A few more answers and I can coach you properly.</span>
+      </span>
+      <span className="text-zinc-500" aria-hidden>›</span>
     </a>
   )
 }

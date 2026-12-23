@@ -4,8 +4,8 @@ import { History } from './pages/History'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
 import { Import } from './pages/Import'
-import { Profiles } from './pages/Profiles'
-import { Together } from './pages/Together'
+import { Profile } from './pages/Profile'
+import { Interview } from './pages/Interview'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
@@ -24,6 +24,9 @@ import { Train } from './pages/Train'
 import { Workout } from './pages/Workout'
 import { RestBar, RestTimerProvider } from './components/RestTimer'
 import { useSettings } from './db/settings'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { getActiveProfile } from './db/profile'
+import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
 
 function Screen({ route }: { route: string }) {
@@ -45,8 +48,7 @@ function Screen({ route }: { route: string }) {
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
     case 'workout': return num ? <Workout id={num} /> : <Train />
     case 'import': return <Import />
-    case 'profiles': return <Profiles />
-    case 'together': return <Together />
+    case 'profile': return <Profile />
     case 'settings': return <Settings />
     case 'more': return <More />
     case 'done': return num ? <WorkoutDone id={num} /> : <Train />
@@ -54,9 +56,24 @@ function Screen({ route }: { route: string }) {
   }
 }
 
+/** Should the coach's interview take over the home screen? undefined while loading. */
+function useInterviewDue(): boolean | undefined {
+  return useLiveQuery(async () => {
+    const p = await getActiveProfile()
+    if (!p) return undefined
+    if (p.interview_done_at !== null || p.interview_later_at !== null) return false
+    // Never interrupt a workout, e.g. when the app updates itself mid-session.
+    return !(await activeWorkout(p.id))
+  }, [])
+}
+
 export default function App() {
   const route = useHashRoute()
   const settings = useSettings()
+  const interviewDue = useInterviewDue()
+  const interview = route === '/interview' || (route === '/' && interviewDue === true)
+  if (route === '/' && interviewDue === undefined) return <div className="min-h-full bg-zinc-950" />
+  if (interview) return <div className="min-h-full bg-zinc-950 text-zinc-100"><Interview /></div>
   return (
     <RestTimerProvider sound={settings.restSound}>
       <div className="min-h-full bg-zinc-950 text-zinc-100">

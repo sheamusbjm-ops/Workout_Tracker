@@ -1,6 +1,6 @@
-# Workout Tracker
+# SHEA
 
-A free, phone-first, offline workout logger (PPL/UL by default). All data lives on your device in IndexedDB. No accounts, no server, no analytics.
+A free, phone-first, offline workout log with a built-in coach, also named SHEA (PPL/UL by default). All data lives on your device in IndexedDB. No accounts, no server, no analytics.
 
 ## Features
 
@@ -11,7 +11,8 @@ A free, phone-first, offline workout logger (PPL/UL by default). All data lives 
 - e1RM (Epley) and top-set charts, PRs, weekly hard sets per muscle
 - Hevy CSV import (idempotent, with day review, unmapped-exercise and merge screens)
 - JSON backup/restore, CSV export, backup reminders, calendar (.ics) gym reminder
-- Multiple lifters on one phone, side-by-side "train together" view, beginner A/B program with form tips
+- Coach interview on first open and an editable personal profile, saved on the device
+- Beginner A/B program with form tips
 
 ## Develop
 
@@ -32,7 +33,7 @@ Open the site in Safari, tap Share, then Add to Home Screen. The app works offli
 
 ## Your data
 
-Data stays on the device it was logged on and does not sync. Export a backup regularly (milestone 7).
+Data is saved on the device it was logged on and does not sync. Export a backup regularly (milestone 7).
 
 ## Layout
 

@@ -62,7 +62,7 @@ export function BackupPrompt() {
   return (
     <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
       <p className="text-amber-200">
-        {plural(since, 'workout')} since your last backup. Your data lives only on this phone, so save a copy.
+        {plural(since, 'workout')} since your last backup. Your data is saved on this phone, not in the cloud, so save a copy.
       </p>
       <Button variant="primary" className="mt-3 w-full" onClick={backupNow}>Back up now</Button>
     </div>

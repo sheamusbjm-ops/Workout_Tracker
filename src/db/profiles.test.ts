@@ -3,35 +3,37 @@ import { WorkoutDB } from './db'
 import { ensureSeeded } from './seed'
 import { BEGINNER_SPLIT_NAME, ensureBeginnerProgram } from './beginner'
 import { getActiveProfile, setActiveProfile } from './profile'
-import { createProfile, deleteProfile } from './repo'
+import { EMPTY_DETAILS } from './profileDefaults'
+import { deleteProfile } from './repo'
 import { finishWorkout, startWorkout, updateSet } from './session'
 import { progressionHint } from '../logic/progression'
 
 let db: WorkoutDB
+const addProfile = (name: string, split_id: number | null) => db.profiles.add({ ...EMPTY_DETAILS, name, unit: 'lb', split_id })
 beforeEach(async () => { db = new WorkoutDB(`p-${Math.random()}`); await ensureSeeded(db) })
 afterEach(async () => { await db.delete() })
 
 describe('profiles', () => {
   it('switches the active profile and falls back to the first', async () => {
     const me = (await getActiveProfile(db))!
-    const ryan = await createProfile('Ryan', 'lb', null, db)
-    await setActiveProfile(ryan, db)
-    expect((await getActiveProfile(db))?.name).toBe('Ryan')
-    await deleteProfile(ryan, db)
+    const alex = await addProfile('Alex', null)
+    await setActiveProfile(alex, db)
+    expect((await getActiveProfile(db))?.name).toBe('Alex')
+    await deleteProfile(alex, db)
     expect((await getActiveProfile(db))?.id).toBe(me.id)
     expect(await deleteProfile(me.id, db)).toBe(false)
   })
 
-  it("pre-fills each lifter from their own history only", async () => {
+  it("pre-fills each profile from their own history only", async () => {
     const me = (await getActiveProfile(db))!
-    const ryan = await createProfile('Ryan', 'lb', me.split_id, db)
+    const alex = await addProfile('Alex', me.split_id)
     const push = (await db.split_days.where({ split_id: me.split_id!, position: 0 }).first())!
     const w = await startWorkout(me.id, push.id, { startedAt: 1000 }, db)
     const we = (await db.workout_exercises.where('workout_id').equals(w).first())!
     const set = (await db.sets.where('workout_exercise_id').equals(we.id).first())!
     await updateSet(set.id, { weight: 225, reps: 5, completed: true }, db)
     await finishWorkout(w, 2000, db)
-    const rw = await startWorkout(ryan, push.id, { startedAt: 3000 }, db)
+    const rw = await startWorkout(alex, push.id, { startedAt: 3000 }, db)
     const rwe = (await db.workout_exercises.where('workout_id').equals(rw).first())!
     expect((await db.sets.where('workout_exercise_id').equals(rwe.id).first())?.weight).toBeNull()
   })
