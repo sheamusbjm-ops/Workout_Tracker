@@ -36,7 +36,7 @@ const NOW = new Date(2026, 11, 23, 12).getTime()
 async function liveDevice(name: string) {
   const old = new Dexie(name)
   old.version(3).stores(LIVE_V3)
-  await old.table('profiles').add({ id: 1, name: 'Sheamus', unit: 'lb', split_id: 1 })
+  await old.table('profiles').add({ id: 1, name: 'Alex', unit: 'lb', split_id: 1 })
   await old.table('splits').add({ id: 1, name: 'PPL / UL' })
   await old.table('split_days').add({ id: 1, split_id: 1, label: 'Push', position: 0 })
   await old.table('exercises').add({ id: 1, name: 'Bench Press (Barbell)', name_key: 'bench press (barbell)', primary_muscle: 'chest', secondary_muscles: ['triceps'], equipment: 'barbell', is_custom: false, is_assisted: false, is_lower: false, rest_seconds: null })
@@ -72,7 +72,7 @@ describe('upgrading the live app to SHEA', () => {
       expect(await db.table(t).toArray(), t).toEqual(before[t])
     }
     const me = (await getActiveProfile(db))!
-    expect(me.name).toBe('Sheamus')
+    expect(me.name).toBe('Alex')
     expect(me.interview_done_at).toBeNull()
     for (const t of ['food_entries', 'nutrition_targets', 'coach_messages', 'coach_changes', 'coach_weeks']) {
       expect(await db.table(t).count(), t).toBe(0)
@@ -95,7 +95,7 @@ describe('the coach reads the profile and the food log', () => {
     const loaded = (await loadSnapshot(NOW, db))!
     const s = loaded.snapshot
     expect(loaded.profileId).toBe(1)
-    expect(s.profile).toMatchObject({ name: 'Sheamus', age: 24, goal: 'muscle', training_days: 5 })
+    expect(s.profile).toMatchObject({ name: 'Alex', age: 24, goal: 'muscle', training_days: 5 })
     expect(s.workouts).toHaveLength(30)
     const logged = s.nutrition.filter((n) => n.entry_count > 0)
     expect(logged.length).toBeGreaterThanOrEqual(7)
@@ -145,7 +145,7 @@ describe('backup and restore', () => {
     const res = await restoreBackup({ format: (await exportBackup(db)).format, version: 1, exported_at: '2026-12-20T00:00:00Z', tables }, db)
     expect(res.workouts).toBe(30)
     expect(await db.sets.count()).toBe(90)
-    expect((await getActiveProfile(db))?.name).toBe('Sheamus')
+    expect((await getActiveProfile(db))?.name).toBe('Alex')
     expect(await db.food_entries.count()).toBe(0)
   })
 })
