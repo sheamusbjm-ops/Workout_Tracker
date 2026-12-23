@@ -168,7 +168,7 @@ export function moreVolumeProposal(s: CoachSnapshot, muscle: Muscle, average: nu
     return {
       key: `volume-${muscle}`,
       title: `Add a set of ${name} on ${slot.day.label} (${slot.n} to ${slot.n + 1})`,
-      reason: `${why}and one more set of a lift you already do is the simplest step toward it.`,
+      reason: `${why}and one more set of ${slot.logged ? 'a lift you already do' : 'a lift already in your routine'} is the simplest step toward it.`,
       change: { kind: 'sets', rowId: slot.row.rowId, dayId: slot.day.id, exerciseId: slot.row.exerciseId, from: slot.n, to: slot.n + 1 },
     }
   }

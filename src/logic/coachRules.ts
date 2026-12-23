@@ -245,7 +245,7 @@ const HANDLERS = {
     const tired = list.filter((x) => x.pct < 90)
     const link = [{ label: 'Open muscle map', href: '#/progress' }]
     if (tired.length === 0) return { text: `${muscles.length > 0 ? `Your ${listWords(muscles.map(muscleName))} should be` : 'Everything should be'} recovered, going by the sets you logged. Mild soreness is fine to train through. Sharp pain isn't.`, links: link }
-    return { text: `Going by your sets: ${listWords(tired.slice(0, 3).map((x) => `${muscleName(x.m)} ${x.pct}%, ready ${readyIn(x.hours)}`))}. It's an estimate, so trust how you feel over the number.`, links: link }
+    return { text: `Going by your sets: ${listWords(tired.slice(0, 3).map((x) => `${muscleName(x.m)} ${x.pct}% (ready ${readyIn(x.hours)})`))}. It's an estimate, so trust how you feel over the number.`, links: link }
   },
 
   volume: ({ snapshot: s }, _lift, muscles) => {
@@ -253,7 +253,7 @@ const HANDLERS = {
     const weeks = muscleWeeks(s, week, 4)
     if (workoutsPerWeek(s, week, 4).filter((n) => n > 0).length < 2) return { text: `About ${WEEKLY_SETS_GOAL} hard sets per muscle a week, over two or more days, is a good target for growth. I need a couple of weeks of workouts before I can say how yours compares.` }
     const att = attendance(s, week), short = att?.short ?? false
-    const shortText = `That's low mostly because you averaged ${att?.average} workouts a week. Getting to the gym more often fixes it better than adding sets.`
+    const shortText = `That's low mostly because you averaged ${plural(att?.average ?? 0, 'workout')} a week. Getting to the gym more often fixes it better than adding sets.`
     const avg = (m: Muscle) => round1((weeks.get(m) ?? [0]).reduce((a, b) => a + b, 0) / 4)
     if (muscles.length > 0) {
       const rows = muscles.map((m) => ({ m, n: avg(m) }))

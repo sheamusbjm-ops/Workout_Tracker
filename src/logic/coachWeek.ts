@@ -192,8 +192,8 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
   const att = partial ? null : attendance(s, week)
   if (att?.short) {
     focus.unshift(s.profile.training_days !== null
-      ? `You averaged ${att.average} workouts a week against a goal of ${att.goal}. Showing up more will do more than any change to your routine. Pick your days now.`
-      : `You averaged ${att.average} workouts a week. Two or more a week is where steady progress starts, so pick your days now.`)
+      ? `You averaged ${plural(att.average, 'workout')} a week against a goal of ${att.goal}. Showing up more will do more than any change to your routine. Pick your days now.`
+      : `You averaged ${plural(att.average, 'workout')} a week. Two or more a week is where steady progress starts, so pick your days now.`)
   }
 
   return {
