@@ -1,6 +1,7 @@
 // Workout session operations: start (with pre-fill), edit sets, finish, discard.
 import { db as defaultDb, type WorkoutDB } from './db'
 import type { WorkoutSet, SetType, Unit } from './types'
+import { applyCoachChanges, lightWeeks } from './coach'
 import { buildSessionPlan, newSetFrom, type PastExercise } from '../logic/prefill'
 
 /** The in-progress (unfinished) workout for a profile, if any. */
@@ -29,7 +30,11 @@ export async function lastPerformance(
       const dbb = preferDayId !== null && wb.split_day_id === preferDayId ? 1 : 0
       return dbb - da || wb.started_at - wa.started_at
     })
-  for (const we of candidates) {
+  // Light weeks are meant to be light, so the next normal session copies the last normal one.
+  const light = await lightWeeks(profileId, db)
+  const isLight = (we: { workout_id: number }) => light.some((l) => byId.get(we.workout_id)!.started_at >= l.from && byId.get(we.workout_id)!.started_at < l.to)
+  const ordered = light.length === 0 ? candidates : [...candidates.filter((c) => !isLight(c)), ...candidates.filter(isLight)]
+  for (const we of ordered) {
     const sets = await db.sets.where('workout_exercise_id').equals(we.id).sortBy('set_index')
     if (sets.length > 0) {
       return { variant: we.variant, sets: sets.map(({ weight, unit, reps, type, distance, duration_seconds }) => ({ weight, unit, reps, type, distance, duration_seconds })) }
@@ -54,7 +59,7 @@ export async function startWorkout(
     const p = await lastPerformance(profileId, row.exercise_id, startedAt, splitDayId, db)
     if (p) last.set(row.exercise_id, p)
   }
-  const plan = buildSessionPlan(planRows, last, unit)
+  const plan = await applyCoachChanges(buildSessionPlan(planRows, last, unit), profileId, splitDayId, startedAt, db)
 
   return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, async () => {
     const workoutId = await db.workouts.add({

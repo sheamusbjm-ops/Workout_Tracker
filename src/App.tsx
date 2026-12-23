@@ -10,6 +10,8 @@ import { Interview } from './pages/Interview'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
+import { Coach } from './pages/Coach'
+import { CoachWeek } from './pages/CoachWeek'
 import { WorkoutDone } from './pages/WorkoutDone'
 import { lazy, Suspense } from 'react'
 
@@ -31,7 +33,7 @@ import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
 
 function Screen({ route }: { route: string }) {
-  const [, section, param] = route.split('/')
+  const [, section, param, extra] = route.split('/')
   const num = param && /^\d+$/.test(param) ? Number(param) : null
   switch (section) {
     case 'history': return num ? <HistoryDetail id={num} /> : <Progress tab="history" />
@@ -53,6 +55,7 @@ function Screen({ route }: { route: string }) {
     case 'food': return param === 'targets' ? <FoodTargets /> : <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
+    case 'coach': return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
     case 'done': return num ? <WorkoutDone id={num} /> : <Train />
     default: return <Train />
   }

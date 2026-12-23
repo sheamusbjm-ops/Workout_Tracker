@@ -236,3 +236,64 @@ export interface NutritionTarget {
   carbs_g: number | null
   fat_g: number | null
 }
+
+// ---- Coach (Dexie v6) ----
+
+/** One edit the coach can offer. Nothing is applied until the user accepts it. */
+export type RoutineChange =
+  /** working sets of one lift on one day */
+  | { kind: 'sets'; rowId: number; dayId: number; exerciseId: number; from: number; to: number }
+  /** starting weight the next time this lift comes up on this day */
+  | { kind: 'load'; dayId: number; exerciseId: number; from: number; to: number; unit: Unit; reps: number | null }
+  | { kind: 'swap'; rowId: number; dayId: number; exerciseId: number; toExerciseId: number }
+  | { kind: 'add'; dayId: number; exerciseId: number; sets: number; repMin: number; repMax: number }
+  /** a week of fewer sets and lighter weights; `from` and `until` are stamped on accept */
+  | { kind: 'light-week'; days: number; from: number | null; until: number | null }
+
+export interface ChangeProposal {
+  /** same subject = same key, so a skipped idea isn't repeated straight away */
+  key: string
+  title: string
+  /** why, with the numbers it came from */
+  reason: string
+  change: RoutineChange
+}
+
+export interface CoachChange extends ChangeProposal {
+  id: number
+  profile_id: number
+  source: 'week' | 'chat'
+  /** Monday of the week it came from; null for chat */
+  week_start: number | null
+  status: 'proposed' | 'accepted' | 'skipped' | 'undone'
+  created_at: number
+  decided_at: number | null
+  /** split_day_exercises row created by an accepted `add`, so it can be undone */
+  added_row_id: number | null
+}
+
+export interface CoachLink { label: string; href: string }
+
+export interface CoachMessage {
+  id: number
+  profile_id: number
+  role: 'user' | 'coach'
+  text: string
+  created_at: number
+  /** coach messages only */
+  links: CoachLink[]
+  chips: string[]
+  change_id: number | null
+  /** what the reply was about, so "why?" and "what about squats?" work */
+  topic: string | null
+  /** id of the engine that wrote it */
+  engine: string | null
+}
+
+/** Remembers which weekly summaries have been opened. */
+export interface CoachWeek {
+  id: number
+  profile_id: number
+  week_start: number
+  opened_at: number
+}

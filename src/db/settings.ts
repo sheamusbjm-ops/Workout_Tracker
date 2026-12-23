@@ -25,6 +25,8 @@ export interface AppSettings {
   backupEvery: number
   /** user agreed to send barcodes to Open Food Facts (off until they say yes) */
   onlineFoodSearch: boolean
+  /** AI chat with the coach: null = not asked yet. Turning it on lets training facts leave the phone. */
+  aiChat: boolean | null
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastBackupAt: null,
   backupEvery: 10,
   onlineFoodSearch: false,
+  aiChat: null,
 }
 
 export async function getSettings(db: WorkoutDB = defaultDb): Promise<AppSettings> {

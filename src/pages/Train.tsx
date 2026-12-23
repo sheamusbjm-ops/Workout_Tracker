@@ -21,6 +21,7 @@ import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 import { recentReviews } from '../db/review'
 import { coachTips } from '../logic/coach'
 import { CoachAvatar } from '../components/CoachAvatar'
+import { CoachHome } from '../components/CoachHome'
 import { CoachCard } from './WorkoutDone'
 
 const TITLE = <span className="font-serif text-4xl font-semibold tracking-tight">SHEA</span>
@@ -104,6 +105,7 @@ export function Train() {
 
       <WeekStrip week={week} today={todayIndex(now)} last={lastAny ? `${lastAny.title} · ${daysAgoLabel(lastAny.started_at, now)}` : null} />
       <RecoveryCard />
+      <CoachHome />
       <HomeCoach profileId={profile.id} />
       <div className="mt-3 empty:hidden"><BackupPrompt /></div>
       <div className="mt-3 empty:hidden"><InstallHint /></div>

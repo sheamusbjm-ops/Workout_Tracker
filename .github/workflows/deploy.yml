@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Address of the coach's chat server (server/coach). Unset = built-in coach only.
+          VITE_COACH_URL: ${{ vars.VITE_COACH_URL }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
