@@ -23,6 +23,8 @@ export interface AppSettings {
   lastBackupAt: number | null
   /** prompt to back up after this many workouts */
   backupEvery: number
+  /** user agreed to send barcodes to Open Food Facts (off until they say yes) */
+  onlineFoodSearch: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   highRepLimit: 12,
   lastBackupAt: null,
   backupEvery: 10,
+  onlineFoodSearch: false,
 }
 
 export async function getSettings(db: WorkoutDB = defaultDb): Promise<AppSettings> {

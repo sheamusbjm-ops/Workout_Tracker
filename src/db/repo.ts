@@ -159,9 +159,9 @@ export async function updateProfile(id: number, changes: Partial<Omit<Profile, '
   await db.profiles.update(id, changes)
 }
 
-/** Delete a profile with its workouts, check-ins and bodyweight. The last remaining profile can't be deleted. */
+/** Delete a profile with its workouts, check-ins, bodyweight and food log. The last remaining profile can't be deleted. */
 export async function deleteProfile(id: number, db: WorkoutDB = defaultDb): Promise<boolean> {
-  return db.transaction('rw', [db.profiles, db.workouts, db.workout_exercises, db.sets, db.body_weights, db.workout_reviews], async () => {
+  return db.transaction('rw', [db.profiles, db.workouts, db.workout_exercises, db.sets, db.body_weights, db.workout_reviews, db.food_entries, db.nutrition_targets], async () => {
     if ((await db.profiles.count()) <= 1) return false
     const wIds = await db.workouts.where('profile_id').equals(id).primaryKeys()
     const weIds = await db.workout_exercises.where('workout_id').anyOf(wIds).primaryKeys()
@@ -170,6 +170,8 @@ export async function deleteProfile(id: number, db: WorkoutDB = defaultDb): Prom
     await db.workouts.bulkDelete(wIds)
     await db.body_weights.where('profile_id').equals(id).delete()
     await db.workout_reviews.where('profile_id').equals(id).delete()
+    await db.food_entries.where('profile_id').equals(id).delete()
+    await db.nutrition_targets.where('profile_id').equals(id).delete()
     await db.profiles.delete(id)
     return true
   })

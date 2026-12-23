@@ -174,3 +174,65 @@ export interface WorkoutReview {
   lift_feel: Record<number, LiftFeel>
   notes: string
 }
+
+// ── Nutrition ──────────────────────────────────────────────
+
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+
+export interface Macros {
+  kcal: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+}
+
+export interface Serving {
+  label: string
+  /** null = weight unknown (typed in by hand per serving) */
+  grams: number | null
+}
+
+/** A food the user typed in, or saved from an online lookup. Built-in foods live in logic/commonFoods. */
+export interface Food extends Macros {
+  id: number
+  name: string
+  /** lowercased name + brand, used for search */
+  name_key: string
+  brand: string
+  /** macros are for this many grams; null = for one of servings[0] */
+  base_grams: number | null
+  servings: Serving[]
+  barcode: string | null
+  source: 'custom' | 'off'
+  /** hidden from search, kept so nothing breaks */
+  archived: boolean
+  created_at: number
+}
+
+/** One logged item. Macros are a snapshot, so editing a food never rewrites past days. */
+export interface FoodEntry extends Macros {
+  id: number
+  profile_id: number
+  /** local calendar day, YYYY-MM-DD */
+  day: string
+  meal: Meal
+  /** 'common:<id>' or 'usda:<name>' built-in, 'food:<id>' own or saved, null = quick calories */
+  food_ref: string | null
+  name: string
+  quantity: number
+  serving_label: string
+  logged_at: number
+}
+
+/** Daily target, in force from `from_day` until a newer one. */
+export interface NutritionTarget {
+  id: number
+  profile_id: number
+  from_day: string
+  /** auto = worked out from the profile, manual = typed in, off = just log, no calorie target */
+  mode: 'auto' | 'manual' | 'off'
+  kcal: number | null
+  protein_g: number | null
+  carbs_g: number | null
+  fat_g: number | null
+}

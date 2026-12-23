@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
-  BodyWeight, Exercise, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
+  BodyWeight, Exercise, Food, FoodEntry, NutritionTarget, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
 } from './types'
 import { withProfileDefaults } from './profileDefaults'
@@ -17,6 +17,9 @@ export class WorkoutDB extends Dexie {
   settings!: EntityTable<Setting, 'key'>
   body_weights!: EntityTable<BodyWeight, 'id'>
   workout_reviews!: EntityTable<WorkoutReview, 'workout_id'>
+  foods!: EntityTable<Food, 'id'>
+  food_entries!: EntityTable<FoodEntry, 'id'>
+  nutrition_targets!: EntityTable<NutritionTarget, 'id'>
 
   constructor(name = 'workout-tracker') {
     super(name)
@@ -42,6 +45,12 @@ export class WorkoutDB extends Dexie {
     // v4: one user per app, with the details the coach asks for. Only adds fields; nothing is removed.
     this.version(4).stores({}).upgrade((tx) =>
       tx.table('profiles').toCollection().modify((p, ref) => { ref.value = withProfileDefaults(p) }))
+    // v5: food log and daily targets (v4 is the personal profile)
+    this.version(5).stores({
+      foods: '++id, name_key, barcode',
+      food_entries: '++id, profile_id, [profile_id+day]',
+      nutrition_targets: '++id, profile_id, &[profile_id+from_day]',
+    })
   }
 }
 

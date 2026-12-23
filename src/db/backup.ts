@@ -9,7 +9,10 @@ export const BACKUP_FORMAT = 'workout-tracker-backup'
 const TABLES = [
   'profiles', 'exercises', 'splits', 'split_days', 'split_day_exercises',
   'workouts', 'workout_exercises', 'sets', 'settings', 'body_weights', 'workout_reviews',
+  'foods', 'food_entries', 'nutrition_targets',
 ] as const
+/** Tables added in later app versions: older backups don't have them. */
+const ADDED_LATER: readonly string[] = ['body_weights', 'workout_reviews', 'foods', 'food_entries', 'nutrition_targets']
 type TableName = (typeof TABLES)[number]
 
 export interface Backup {
@@ -32,8 +35,7 @@ export function validateBackup(data: unknown): Backup {
   if (!b || b.format !== BACKUP_FORMAT) throw new Error('This file is not a SHEA backup.')
   if (b.version !== 1) throw new Error(`Unsupported backup version ${String(b.version)}.`)
   for (const t of TABLES) {
-    // tables added in later app versions
-    if ((t === 'body_weights' || t === 'workout_reviews') && b.tables && !b.tables[t]) b.tables[t] = []
+    if (ADDED_LATER.includes(t) && b.tables && !b.tables[t]) b.tables[t] = []
     if (!Array.isArray(b.tables?.[t])) throw new Error(`Backup is missing the ${t} table.`)
   }
   return b as Backup

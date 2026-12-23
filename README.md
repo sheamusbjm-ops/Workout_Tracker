@@ -10,6 +10,7 @@ A free, phone-first, offline workout log with a built-in coach, also named SHEA 
 - History, editing, deleting and logging past workouts
 - e1RM (Epley) and top-set charts, PRs, weekly hard sets per muscle
 - Hevy CSV import (idempotent, with day review, unmapped-exercise and merge screens)
+- Food log with calorie and macro targets, one-tap repeat of usual meals, about 5,900 built-in foods that work offline, and optional barcode lookup
 - JSON backup/restore, CSV export, backup reminders, calendar (.ics) gym reminder
 - Coach interview on first open and an editable personal profile, saved on the device
 - Beginner A/B program with form tips
@@ -34,6 +35,12 @@ Open the site in Safari, tap Share, then Add to Home Screen. The app works offli
 ## Your data
 
 Data is saved on the device it was logged on and does not sync. Export a backup regularly (milestone 7).
+
+## Food data and privacy
+
+- Built-in foods: U.S. Department of Agriculture, FoodData Central, SR Legacy (public domain), read from the `tempo-food-db` export.
+- Packaged foods: [Open Food Facts](https://openfoodfacts.org), Open Database License. Off until the user allows it, then only on a button press. It sends the typed barcode and nothing else from the app. Search by name is not offered: their site keeps it for signed-in users.
+- Calorie targets use Mifflin–St Jeor with a cut of at most 500 kcal or 20%, never below 1,200 (women) or 1,500 (everyone else) or resting energy. No calorie target under 18 or without an age. Rules: `src/logic/targets.ts`.
 
 ## Layout
 
