@@ -5,7 +5,8 @@ import { coachFacts } from './coachFacts'
 import { ruleReply } from './coachRules'
 
 const HISTORY = 8
-const TIMEOUT_MS = 25_000
+// The server gives up after two tries of 7 seconds; then the built-in coach steps in.
+const TIMEOUT_MS = 16_000
 
 /** The app shows plain text, so drop any Markdown the model adds. */
 export function plainText(t: string): string {
@@ -35,7 +36,11 @@ export function aiEngine(url: string, fetcher: typeof fetch = (...a) => fetch(..
       } catch {
         throw new EngineError(globalThis.navigator?.onLine === false ? 'offline' : 'error')
       }
-      if (res.status === 429) throw new EngineError('limit')
+      if (res.status === 429) {
+        // "busy" is the server slowing down fast senders, not the day's allowance
+        const why = await res.json().catch(() => null) as { error?: unknown } | null
+        throw new EngineError(why?.error === 'busy' ? 'error' : 'limit')
+      }
       if (!res.ok) throw new EngineError('error')
       const data = await res.json().catch(() => null) as { reply?: unknown } | null
       const text = typeof data?.reply === 'string' ? plainText(data.reply) : ''

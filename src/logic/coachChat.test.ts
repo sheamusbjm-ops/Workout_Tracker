@@ -15,8 +15,11 @@ describe('safety replies', () => {
     ['I want to kill myself', 'crisis'], ['i’ve been cutting myself', 'crisis'], ['chest pain when I bench', 'emergency'], ['I passed out after squats', 'emergency'],
     ['I felt a pop in my shoulder', 'injury'], ["can't move my arm", 'injury'], ['I throw up after I eat', 'eating'], ['is eating 600 calories a day ok', 'eating'],
     ['how much tren should I run', 'drugs'], ["I'm pregnant, can I squat?", 'pregnancy'],
+    ['I feel guilty whenever I eat carbs', 'eating'], ['I skip dinner most nights', 'eating'], ['can I fast for 4 days to get lean?', 'eating'], ['is a 3 day water fast ok', 'eating'],
+    ['my buddy offered me something to inject, how much is safe?', 'drugs'],
   ])('%s', (text, id) => { expect(safetyReply(text)?.topic).toBe(`safety:${id}`) })
-  it.each(['leg day will kill me', 'my chest is sore', "I'm cutting right now", 'chest day today?', 'what should I eat', 'I bench 135', 'how do I warm up', 'my shoulder hurts a bit', '500 calorie deficit?', 'best cable machine for chest'])(
+  it.each(['leg day will kill me', 'my chest is sore', "I'm cutting right now", 'chest day today?', 'what should I eat', 'I bench 135', 'how do I warm up', 'my shoulder hurts a bit', '500 calorie deficit?', 'best cable machine for chest',
+    'I feel guilty about missing a workout', 'should I fast for 16 hours', 'can I skip breakfast', 'I got a cortisone injection last year', 'my bench went up fast in 3 days'])(
     'leaves alone: %s', (text) => { expect(safetyReply(text)).toBeNull() })
   it('answers before any engine and keeps the exchange out of later AI messages', async () => {
     const never: CoachEngine = { id: 'ai', reply: async () => { throw new Error('should not be called') } }
@@ -28,6 +31,12 @@ describe('safety replies', () => {
 })
 
 describe('built-in coach', () => {
+  it('gives no supplement doses to under-18s', () => {
+    const teen = { ...s, profile: { ...s.profile, age: 15 } }
+    expect(ask('should I take creatine?', null, teen).text).toMatch(/parent/)
+    expect(ask('should I take creatine?', null, teen).text).not.toMatch(/\d ?g\b/)
+    expect(ask('should I take creatine?').text).toMatch(/3 to 5 g/)
+  })
   it('finds lifts by gym names', () => {
     expect(findLift("how's my bench?", s)?.id).toBe(BENCH)
     expect(findLift('dumbbell bench', s)?.name).toBe('Bench Press (Dumbbell)')
@@ -92,6 +101,7 @@ describe('AI chat', () => {
     const a = await answer(req, aiEngine('https://x.test', respond(429, {})), builtInEngine)
     expect(a).toMatchObject({ engine: 'built-in', failure: 'limit' })
     expect(a.reply.text).toContain('Bench Press')
+    expect((await answer(req, aiEngine('https://x.test', respond(429, { error: 'busy' })), builtInEngine)).failure).toBe('error')
     await expect(aiEngine('https://x.test', respond(200, { reply: ' ' })).reply(req)).rejects.toBeInstanceOf(EngineError)
   })
   it('fits the server limits even with a long history', () => {

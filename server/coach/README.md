@@ -2,7 +2,7 @@
 
 A small Cloudflare Worker that passes chat messages to Workers AI. It stores nothing and needs no API key.
 
-Runs on Cloudflare's free plan: 10,000 neurons a day, which is roughly 300 replies across all users. After that
+Runs on Cloudflare's free plan: 10,000 neurons a day, which is roughly 1,000 short replies across all users (measured: about 9 neurons each). After that
 calls fail until 00:00 UTC, nothing is billed, and the app answers with its built-in coach.
 
 ## Set up

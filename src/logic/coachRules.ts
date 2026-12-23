@@ -337,7 +337,9 @@ const HANDLERS = {
     : lift.formNotes ? `${lift.name}: ${lift.formNotes}` : `I don't have written cues for ${lift.name}. In general: control the way down, use the full range you can own, and stop the set when your form changes. A video from the side helps you check.`,
   links: lift ? [{ label: `Open ${lift.name}`, href: `#/exercises/${lift.id}` }] : [] }),
   cardio: () => ({ text: "Cardio won't cost you muscle in normal amounts. Two or three sessions of 20 to 30 minutes a week is a good base. Do it after lifting or on another day, and go easier before leg day." }),
-  supplements: () => ({ text: 'Creatine is the one with solid evidence: 3 to 5 g a day, any time. Protein powder is just convenient food, and caffeine can help a hard session. Skip the rest. If you take medicine, have kidney problems or are under 18, check with a doctor first.' }),
+  supplements: ({ snapshot: s }) => ({ text: isMinor(s.profile)
+    ? "Skip pre-workout. You don't need any supplement to grow at your age: regular meals, protein with each one and 8 or more hours of sleep do far more. If you're curious about creatine, ask a parent and your doctor first."
+    : 'Creatine is the one with solid evidence: 3 to 5 g a day, any time. Protein powder is just convenient food, and caffeine can help a hard session. Skip the rest. If you take medicine or have kidney problems, check with a doctor first.' }),
   motivation: ({ snapshot: s }) => {
     const last = s.workouts.at(-1)
     return { text: `${last ? `You've logged ${plural(s.workouts.length, 'workout')}, the last one ${daysAgoLabel(last.date, s.now)}. ` : ''}You don't need to feel like it. Go and do the first two sets. If you still want to leave after that, leave. If low mood is hanging around outside the gym too, it's worth telling someone you trust.`, chips: ['What should I do today?', 'What if I only have 30 minutes?'] }
