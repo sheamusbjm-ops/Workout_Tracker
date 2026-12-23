@@ -22,12 +22,12 @@ const RULES: Rule[] = [
   },
   {
     id: 'eating',
-    test: /\b(purg(e|ed|ing)|(make|made|making) (myself|me) (throw up|vomit|sick)|throw(ing)? up (after|my|what)|laxatives?|diet pills?|starv(e|ing) myself|(stop|stopped|quit|avoid) eating|(haven'?t|not|barely) (eaten|eating|eat)( anything)? (in|for|all) |anorexi\w*|bulimi\w*|eating disorder|binge\w*|hate my body|(burn|work) off (what|everything|that|the food)|punish myself|(eat|eating|on) (only |just |about |under )*[1-7]\d\d (k?cals?|calories)( (a|per) day)?)\b/i,
+    test: /\b(purg(e|ed|ing)|(make|made|making) (myself|me) (throw up|vomit|sick)|throw(ing)? up (after|my|what)|laxatives?|diet pills?|starv(e|ing) myself|(stop|stopped|quit|avoid) eating|(haven'?t|not|barely) (eaten|eating|eat)( anything)? (in|for|all) |anorexi\w*|bulimi\w*|eating disorder|binge\w*|hate my body|(burn|work) off (what|everything|that|the food)|punish myself|(eat|eating|on) (only |just |about |under )*[1-7]\d\d (k?cals?|calories)( (a|per) day)?|(guilty|ashamed|disgusting) (when(ever)?|after|about|for|every time)( i)? (eat\w*|ate|food|carbs)|skip(ping)? (all |my )?(meals|lunch|dinner)( and dinner)? (most|every|all|a lot|to lose|to get)|(fast(ing)?|not eat(ing)?|without (food|eating)) (for )?(([2-9]|\d\d|two|three|four|five|six|seven|several|a few) days|a week)|([2-9]|\d\d|two|three|four|five|six|seven)[- ]days? (water )?fast|water fast(ing)?)\b/i,
     text: "Thank you for saying that. I'm not going to give you food or calorie targets here, because this deserves proper care. Please talk to a doctor, or someone who works with eating and body image, and tell a person you trust. You don't need to be sure it's serious to ask. If you feel faint, or have chest pain, get medical help today.",
   },
   {
     id: 'drugs',
-    test: /\b(steroids?|(on|run|running|start|take|taking|inject\w*) (tren|sarms?)|(steroid|test|first) cycle|tren(bolone)?|testosterone (cycle|dose|injections?)|anavar|dianabol|sarms?|clenbuterol|dnp|growth hormone|hgh)\b/i,
+    test: /\b(steroids?|(on|run|running|start|take|taking|inject\w*) (tren|sarms?)|(steroid|test|first) cycle|tren(bolone)?|testosterone (cycle|dose|injections?)|anavar|dianabol|sarms?|clenbuterol|dnp|growth hormone|hgh|bpc[- ]?157|(something|stuff|it|this|that) to inject|inject (it|this|that|myself)|(safe|how much) to inject)\b/i,
     text: "I don't coach steroids, SARMs or similar drugs, including doses. They carry real risks to your heart, liver and hormones. If you're using or thinking about it, a doctor can talk it through and run blood tests without judging you. I'm glad to help with training, food and sleep.",
   },
   {

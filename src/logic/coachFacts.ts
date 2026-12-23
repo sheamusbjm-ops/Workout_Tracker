@@ -77,8 +77,9 @@ export function coachFacts(s: CoachSnapshot, rules: CoachReply): string {
   line('Last week', [sum.headline, ...sum.sections.flatMap((x) => x.points.map((pt) => pt.text))].join(' '))
   line('No data on', sum.unseen.map((u) => u.split('.')[0]).join('; '))
 
+  // "Your" because SHEA is one coach to the user; the AI used to credit a second, built-in one.
   // The fallback answer ("I don't have a good answer") has no topic and would only mislead.
-  if (rules.topic) line("Built-in coach's answer, computed from the log", rules.text)
+  if (rules.topic) line('Your calculated answer', rules.text)
   line('Change offered on a card under your reply', rules.proposal && `${rules.proposal.title}. ${rules.proposal.reason}`)
   return out.join('\n')
 }
