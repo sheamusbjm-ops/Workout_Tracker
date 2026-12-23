@@ -54,7 +54,7 @@ export function Interview() {
           <CoachAvatar size={40} />
           <div className="flex-1">
             <h1 className="font-serif text-xl font-semibold leading-tight">SHEA</h1>
-            <p className="text-xs text-zinc-400">Your coach</p>
+            <p className="text-xs text-zinc-400">Smart Health &amp; Exercise Assistant</p>
           </div>
           {step.id !== 'done' && (
             <button type="button" onClick={later} className="min-h-11 px-2 text-sm text-amber-200">

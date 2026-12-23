@@ -19,7 +19,7 @@ export default defineConfig({
       manifest: {
         name: 'SHEA',
         short_name: 'SHEA',
-        description: 'Your workout log and coach',
+        description: 'SHEA, your Smart Health & Exercise Assistant: workout log, food log and coach',
         theme_color: '#09090b',
         background_color: '#09090b',
         display: 'standalone',
