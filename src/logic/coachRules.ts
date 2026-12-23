@@ -284,6 +284,16 @@ const HANDLERS = {
     return { text: `Last week: ${sum.headline.charAt(0).toLowerCase()}${sum.headline.slice(1)} ${first.join(' ')}`.trim(), links: [WEEK_LINK], chips: ['What should I change?'] }
   },
 
+  focus: ({ snapshot: s }) => {
+    if (s.workouts.length === 0) return { text: 'Log your first workout and I can tell you what to focus on. For now: show up, learn the lifts, and leave a rep or two in the tank.', chips: ['What should I do today?'] }
+    const sum = weekSummary(s, lastFullWeek(s.now))
+    const watch = sum.sections.flatMap((x) => x.points).filter((p) => p.tone === 'heads-up').map((p) => p.text)
+    const items = (sum.focus.length > 0 ? sum.focus : watch).slice(0, 3)
+    if (items.length === 0) return { text: 'Nothing needs fixing from last week. Keep the same plan and try to beat last time on your main lifts.', links: [WEEK_LINK], chips: ['What am I ready to go up on?'] }
+    const list = items.length === 1 ? items[0] : items.map((t, i) => `${i + 1}. ${t}`).join(' ')
+    return { text: `${items.length === 1 ? 'One thing this week:' : `${items.length} things this week:`} ${list}`, links: [WEEK_LINK], chips: ['What should I do today?', 'What should I change?'] }
+  },
+
   change: ({ snapshot: s }) => ({ text: s.workouts.length < 3
     ? 'Nothing yet. Follow your routine for two weeks so there is something to judge.'
     : 'Your weekly summary has up to three changes, each with its reason. You decide which ones to take.', links: s.workouts.length < 3 ? [] : [WEEK_LINK] }),
@@ -345,6 +355,7 @@ const INTENTS: [Intent, RegExp][] = [
   ['warmup', /\bwarm(ing)?[- ]?ups?\b/],
   ['form', /\b(form|technique|cues?|how (do|to|should) (i |you )?(do|perform))\b/],
   ['weight', /\b(what|which|how much|how heavy)\b.*\b(weight|load|heavy|lift|use|put on|start)\b(?!.*\b(lose|gain)\b)/],
+  ['focus', /\b(focus\w*|priorit\w*|(should i|to|i need to) work on|concentrate on|(plan|goals?) for (this|next) week)\b/],
   ['week', /\b((how was|review|summar\w*|recap) (my|the|this|last)?\s*(week|weekly)?|weekly (summary|review)|last week)\b/],
   ['change', /\b(what should i change|change (my|the) (routine|program|split|plan)|optimi[sz]e|improve my (routine|program|split|plan))\b/],
   ['recovered', /\b(recover\w*|sore|soreness|doms|ready to train|fresh)\b/],
@@ -376,6 +387,7 @@ const WHY: Partial<Record<Intent, string>> = {
   progress: 'I compare your best set each session using an estimated one-rep max, so 5 reps at a heavy weight and 10 at a lighter one can be judged together.',
   protein: 'Muscle is built from protein. Studies show gains level off for most people at around 1.6 g per kg a day.',
   recovered: 'I estimate it from the sets you logged and how long ago. More sets take longer to fade, from about two days up to five.',
+  focus: 'I pick these from your weekly summary: what held you back most last week, in the order it matters. Showing up comes first, then sleep and food, then the routine.',
   rest: 'More rest lets you do more good reps, and those are what drive progress.',
 }
 

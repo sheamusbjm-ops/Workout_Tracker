@@ -100,3 +100,16 @@ describe('AI chat', () => {
     expect(plainText('# Hi\n- one\n- two')).toBe('Hi\n• one\n• two')
   })
 })
+
+describe('what to focus on', () => {
+  it.each(['What should I focus on this week?', 'what are my priorities', 'what should I work on?'])('%s answers from the weekly summary', (q) => {
+    const r = ask(q)
+    expect(r.topic).toBe('focus')
+    expect(r.text).toMatch(/this week:/)
+    expect(r.links.map((l) => l.href)).toContain('#/coach/week')
+  })
+  it('asks for a first workout when there is no log', () => {
+    expect(ask('what should I focus on?', null, snap([])).text).toMatch(/first workout/)
+  })
+  it('still sends "how was my week" to the recap', () => { expect(ask('how was my week?').topic).toBe('week') })
+})
