@@ -25,6 +25,10 @@ export function Exercises() {
         ))}
       </div>
       <p className="mb-1 text-sm text-zinc-500">{results.length} exercises</p>
+      <div className="mb-2 flex gap-4 text-sm text-amber-200">
+        <a href="#/exercises/unmapped" className="py-2">Missing muscles</a>
+        <a href="#/exercises/merge" className="py-2">Merge duplicates</a>
+      </div>
       <ul>
         {results.map((e) => (
           <li key={e.id}>

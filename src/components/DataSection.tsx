@@ -44,11 +44,6 @@ export function DataSection() {
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }} />
-      <a href="#/import" className="flex min-h-12 items-center justify-center rounded-xl bg-zinc-800">Import from Hevy (CSV)</a>
-      <div className="flex gap-2 text-sm">
-        <a href="#/exercises/unmapped" className="flex-1 rounded-lg bg-zinc-950 p-2 text-center">Unmapped exercises</a>
-        <a href="#/exercises/merge" className="flex-1 rounded-lg bg-zinc-950 p-2 text-center">Merge exercises</a>
-      </div>
       {msg && <p role="status" className="text-sm text-amber-100">{msg}</p>}
     </section>
   )

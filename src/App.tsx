@@ -1,6 +1,5 @@
 import { BottomNav } from './components/BottomNav'
 import { DayEdit } from './pages/DayEdit'
-import { History } from './pages/History'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
 import { Import } from './pages/Import'
@@ -33,10 +32,10 @@ function Screen({ route }: { route: string }) {
   const [, section, param] = route.split('/')
   const num = param && /^\d+$/.test(param) ? Number(param) : null
   switch (section) {
-    case 'history': return num ? <HistoryDetail id={num} /> : <History />
+    case 'history': return num ? <HistoryDetail id={num} /> : <Progress tab="history" />
     case 'muscles': return <Progress tab="muscles" />
     case 'log-past': return <LogPast />
-    case 'progress': return <Progress tab={param === 'volume' || param === 'body' || param === 'lifts' ? param : 'muscles'} />
+    case 'progress': return <Progress tab={param === 'body' || param === 'lifts' ? param : 'muscles'} />
     case 'lift': return num ? <LiftProgress id={num} /> : <Progress tab="lifts" />
     case 'exercises':
       if (param === 'new') return <ExerciseEdit id={null} />

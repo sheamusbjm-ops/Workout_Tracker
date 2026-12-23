@@ -1,29 +1,35 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { db } from '../db/db'
 import { getActiveProfile } from '../db/profile'
 import { summarize } from '../logic/stats'
-import { Empty, Page } from '../components/Page'
+import { Button } from '../components/ui'
+import { Empty } from '../components/Page'
 import { fmtDate, fmtDuration, plural } from '../format'
 
 const PAGE = 50
 
 export function History() {
-  const items = useLiveQuery(async () => {
+  const [limit, setLimit] = useState(PAGE)
+  const data = useLiveQuery(async () => {
     const profile = await getActiveProfile()
-    if (!profile) return []
+    if (!profile) return { items: [], more: false }
     const workouts = await db.workouts
       .where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity])
-      .reverse().filter((w) => w.ended_at !== null).limit(PAGE).toArray()
-    return Promise.all(workouts.map(async (w) => {
+      .reverse().filter((w) => w.ended_at !== null).limit(limit + 1).toArray()
+    const items = await Promise.all(workouts.slice(0, limit).map(async (w) => {
       const wes = await db.workout_exercises.where('workout_id').equals(w.id).sortBy('position')
       const exercises = await db.exercises.bulkGet(wes.map((x) => x.exercise_id))
       const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((x) => x.id)).toArray()
       return { w, names: exercises.map((e) => e?.name ?? '?'), summary: summarize(sets) }
     }))
-  }, [])
+    return { items, more: workouts.length > limit }
+  }, [limit])
+  const items = data?.items
 
   return (
-    <Page title="History" action={<a href="#/log-past" className="rounded-xl bg-zinc-800 px-4 py-3 text-sm">+ Log past workout</a>}>
+    <div>
+      <a href="#/log-past" className="mb-3 flex min-h-12 items-center justify-center rounded-xl bg-zinc-800 text-sm active:bg-zinc-700">+ Log past workout</a>
       {items?.length === 0 && (
         <Empty>No workouts yet. Finish a session, or use “Log past workout” for one you forgot to record.</Empty>
       )}
@@ -43,7 +49,7 @@ export function History() {
           </li>
         ))}
       </ul>
-      {items && items.length === PAGE && <p className="mt-4 text-center text-sm text-zinc-500">Showing the latest {PAGE} workouts.</p>}
-    </Page>
+      {data?.more && <Button className="mt-3 w-full" onClick={() => setLimit(limit + PAGE)}>Show older workouts</Button>}
+    </div>
   )
 }

@@ -6,7 +6,9 @@ import { getActiveProfile } from '../db/profile'
 import { volumeSets } from '../db/queries'
 import { useSettings } from '../db/settings'
 import { muscleStats, volumeStatus, type MuscleStat } from '../logic/muscleStats'
+import { weeklyVolume, weekStart } from '../logic/volume'
 import { daysAgoLabel } from '../logic/week'
+import { fmtDate } from '../format'
 
 type Mode = 'recovery' | 'volume'
 
@@ -36,8 +38,27 @@ export function useMuscleStats() {
     [sets, now, settings.secondaryWeight])
 }
 
+const MAX_WEEKS_BACK = 12
+
+/** Hard sets per muscle for a past week; undefined while loading. */
+function usePastWeek(offset: number) {
+  const { secondaryWeight } = useSettings()
+  const [thisWeek] = useState(() => weekStart(Date.now()))
+  const sets = useLiveQuery(async () => {
+    const p = await getActiveProfile()
+    return p ? volumeSets(p.id, thisWeek - (MAX_WEEKS_BACK + 1) * 7 * 86400_000) : []
+  }, [thisWeek])
+  // step back by calendar week; setDate handles DST
+  const start = useMemo(() => { const d = new Date(thisWeek); d.setDate(d.getDate() - 7 * offset); return d.getTime() }, [thisWeek, offset])
+  const weeks = useMemo(() => sets && weeklyVolume(sets, secondaryWeight), [sets, secondaryWeight])
+  return { start, volume: weeks && (weeks.get(start) ?? new Map<string, number>()) }
+}
+
 export function MuscleMap() {
   const stats = useMuscleStats()
+  const { secondaryWeight } = useSettings()
+  const [offset, setOffset] = useState(0)
+  const week = usePastWeek(offset)
   const [mode, setMode] = useState<Mode>('recovery')
   const [picked, setPicked] = useState<string | null>(null)
 
@@ -46,10 +67,11 @@ export function MuscleMap() {
   const fresh = all.filter((s) => s.recovery >= 90)
   const mostWorked = [...all].sort((a, b) => a.recovery - b.recovery || b.thisWeek - a.thisWeek)[0]
   const selected = picked ?? (mostWorked && mostWorked.recovery < 100 ? mostWorked.muscle : null)
+  const setsOf = (s: MuscleStat) => (offset === 0 ? s.thisWeek : week.volume?.get(s.muscle) ?? 0)
   const level = (m: string) => {
     const s = stats.get(m)
     if (!s) return 0
-    return mode === 'recovery' ? fatigueStep(s.recovery) : volumeStep(s.thisWeek)
+    return mode === 'recovery' ? fatigueStep(s.recovery) : volumeStep(setsOf(s))
   }
   const fill = (m: string) => HEAT[level(m)]
   const sel = selected ? stats.get(selected) : undefined
@@ -60,15 +82,25 @@ export function MuscleMap() {
         {(['recovery', 'volume'] as const).map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
             className={`min-h-10 rounded-lg ${mode === m ? 'bg-zinc-100 font-medium text-zinc-950' : 'text-zinc-400'}`}>
-            {m === 'recovery' ? 'Recovery' : 'Sets this week'}
+            {m === 'recovery' ? 'Recovery' : 'Weekly sets'}
           </button>
         ))}
       </div>
 
+      {mode === 'volume' && (
+        <div className="mb-2 flex items-center justify-between">
+          <button type="button" className="h-11 w-11 rounded-lg bg-zinc-900 disabled:opacity-30" aria-label="Previous week"
+            disabled={offset >= MAX_WEEKS_BACK} onClick={() => setOffset(offset + 1)}>‹</button>
+          <span className="font-medium">{offset === 0 ? 'This week' : `Week of ${fmtDate(week.start)}`}</span>
+          <button type="button" className="h-11 w-11 rounded-lg bg-zinc-900 disabled:opacity-30" aria-label="Next week"
+            disabled={offset === 0} onClick={() => setOffset(offset - 1)}>›</button>
+        </div>
+      )}
+
       <p className="text-sm text-zinc-400">
         {mode === 'recovery'
           ? <><span className="font-medium text-zinc-100">{fresh.length} of {all.length}</span> muscle groups fresh. Tap a muscle for its stats.</>
-          : <>Hard sets per muscle since Monday. Most people grow well on about 10–20 a week.</>}
+          : <>Hard sets per muscle, Monday to Sunday. Most people grow well on about 10–20 a week.</>}
       </p>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -82,7 +114,7 @@ export function MuscleMap() {
 
       <h2 className="mt-6 mb-2 text-sm font-medium text-zinc-400">All muscle groups</h2>
       <ul className="divide-y divide-zinc-900 rounded-2xl bg-zinc-900/60">
-        {[...all].sort((a, b) => mode === 'recovery' ? a.recovery - b.recovery : b.thisWeek - a.thisWeek).map((s) => (
+        {[...all].sort((a, b) => mode === 'recovery' ? a.recovery - b.recovery : setsOf(b) - setsOf(a)).map((s) => (
           <li key={s.muscle}>
             <button type="button" onClick={() => { setPicked(s.muscle); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
               aria-pressed={selected === s.muscle}
@@ -90,7 +122,7 @@ export function MuscleMap() {
               <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: fill(s.muscle) }} aria-hidden />
               <span className="flex-1">{label(s.muscle)}</span>
               <span className="tabular-nums text-sm text-zinc-400">
-                {mode === 'recovery' ? `${s.recovery}%` : `${s.thisWeek} sets`}
+                {mode === 'recovery' ? `${s.recovery}%` : `${setsOf(s)} sets`}
               </span>
             </button>
           </li>
@@ -98,7 +130,7 @@ export function MuscleMap() {
       </ul>
       <p className="mt-3 text-xs text-zinc-500">
         Recovery is an estimate from your logged hard sets: a session's fatigue fades over 2 to 5 days depending on how many sets you did.
-        Secondary muscles count as half a set. Focus is the share of a workout's sets that hit the muscle.
+        Secondary muscles count as {secondaryWeight} of a set, which you can change in Settings. Focus is the share of a workout's sets that hit the muscle.
       </p>
     </div>
   )

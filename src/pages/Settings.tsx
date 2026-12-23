@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Page } from '../components/Page'
 import { requestPersistentStorage } from '../db/storage'
+import { useActiveProfile } from '../db/profile'
 import { setSetting, useSettings, type AppSettings } from '../db/settings'
 import { BackLink, MiniStepper } from '../components/ui'
 import { DataSection } from '../components/DataSection'
@@ -24,6 +25,7 @@ function Chips({ label, k, options }: { label: string; k: keyof AppSettings; opt
 
 export function Settings() {
   const settings = useSettings()
+  const unit = useActiveProfile()?.unit ?? 'lb'
   const [persisted, setPersisted] = useState<boolean | null>(null)
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(false))
@@ -44,30 +46,6 @@ export function Settings() {
           <MiniStepper label="rep warning limit" min={1} max={50} value={settings.highRepLimit}
             onChange={(v) => setSetting('highRepLimit', v)} />
         </div>
-        <div>
-          <span className="block">Secondary muscles count as</span>
-          <div className="mt-1 grid grid-cols-5 gap-1">
-            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
-              <button key={v} type="button" aria-pressed={settings.secondaryWeight === v}
-                className={`h-11 rounded-lg ${settings.secondaryWeight === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}
-                onClick={() => setSetting('secondaryWeight', v)}>{v}</button>
-            ))}
-          </div>
-          <p className="mt-1 text-xs text-zinc-400">of a set in weekly volume.</p>
-        </div>
-        <div className="space-y-2">
-          <span className="block">Progression increase</span>
-          <Chips label="Upper body, lb" k="incUpperLb" options={[2.5, 5, 10]} />
-          <Chips label="Lower body, lb" k="incLowerLb" options={[5, 10, 20]} />
-          <Chips label="Upper body, kg" k="incUpperKg" options={[1, 2.5, 5]} />
-          <Chips label="Lower body, kg" k="incLowerKg" options={[2.5, 5, 10]} />
-          <p className="text-xs text-zinc-400">Suggested when every working set last time hit the top of the rep range.</p>
-        </div>
-        <div className="space-y-2">
-          <span className="block">Weight stepper (− / +)</span>
-          <Chips label="lb" k="stepLb" options={[1, 2.5, 5]} />
-          <Chips label="kg" k="stepKg" options={[0.5, 1, 1.25, 2.5]} />
-        </div>
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={settings.restSound}
             onChange={(e) => setSetting('restSound', e.target.checked)} />
@@ -78,6 +56,36 @@ export function Settings() {
             onChange={(e) => setSetting('setSound', e.target.checked)} />
           Ding when you tick off a set
         </label>
+        <details className="group">
+          <summary className="flex min-h-12 cursor-pointer items-center justify-between text-zinc-300">Fine-tuning <span aria-hidden className="text-zinc-500 transition-transform group-open:rotate-90">›</span></summary>
+          <div className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <span className="block">Progression increase <span className="text-sm text-zinc-400">({unit})</span></span>
+              {unit === 'lb' ? <>
+                <Chips label="Upper body" k="incUpperLb" options={[2.5, 5, 10]} />
+                <Chips label="Lower body" k="incLowerLb" options={[5, 10, 20]} />
+              </> : <>
+                <Chips label="Upper body" k="incUpperKg" options={[1, 2.5, 5]} />
+                <Chips label="Lower body" k="incLowerKg" options={[2.5, 5, 10]} />
+              </>}
+              <p className="text-xs text-zinc-400">Suggested when every working set last time hit the top of the rep range.</p>
+            </div>
+            {unit === 'lb'
+              ? <Chips label="Weight buttons, lb" k="stepLb" options={[1, 2.5, 5]} />
+              : <Chips label="Weight buttons, kg" k="stepKg" options={[0.5, 1, 1.25, 2.5]} />}
+            <div>
+              <span className="block">Secondary muscles count as</span>
+              <div className="mt-1 grid grid-cols-5 gap-1">
+                {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+                  <button key={v} type="button" aria-pressed={settings.secondaryWeight === v}
+                    className={`h-11 rounded-lg ${settings.secondaryWeight === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-800'}`}
+                    onClick={() => setSetting('secondaryWeight', v)}>{v}</button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">of a set in weekly sets.</p>
+            </div>
+          </div>
+        </details>
       </section>
       <DataSection />
       <ReminderSection />
