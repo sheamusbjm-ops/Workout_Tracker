@@ -139,6 +139,9 @@ const FITS: Record<NonNullable<CoachSnapshot['profile']['equipment']>, readonly 
   bodyweight: ['bodyweight', 'band'],
 }
 
+const STYLES = ['incline', 'decline', 'overhead', 'single', 'close grip', 'wide', 'behind']
+const different = (a: readonly string[], b: readonly string[]) => a.filter((x) => !b.includes(x)).length + b.filter((x) => !a.includes(x)).length
+
 /**
  * Lifts that train the same main muscle, best match first: similar helper muscles, then different
  * equipment (a real change for a sore joint or a busy rack), then ones already in the log.
@@ -147,10 +150,12 @@ export function alternatives(s: CoachSnapshot, exerciseId: number, exclude: Read
   const from = s.exercises.get(exerciseId)
   if (!from?.primary) return []
   const allowed = s.profile.equipment ? FITS[s.profile.equipment] : null
+  // Incline for flat, or one arm for two, is a bigger change than another piece of equipment.
+  const style = (e: CoachExercise) => STYLES.filter((w) => e.name.toLowerCase().includes(w))
   const score = (e: CoachExercise) => {
     const shared = e.secondary.filter((m) => from.secondary.includes(m)).length
     const extra = e.secondary.length + from.secondary.length - 2 * shared
-    return 3 * shared - 2 * extra + (e.equipment !== from.equipment ? 3 : 0) + Math.min(3, s.sessions.get(e.id)?.length ?? 0)
+    return 3 * shared - 2 * extra + (e.equipment !== from.equipment ? 3 : 0) - 4 * different(style(e), style(from)) + Math.min(3, s.sessions.get(e.id)?.length ?? 0)
   }
   return [...s.exercises.values()]
     .filter((e) => e.id !== exerciseId && e.primary === from.primary && !e.isCardio && !e.isAssisted && !exclude.has(e.id)

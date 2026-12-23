@@ -81,7 +81,7 @@ export function Coach() {
         <CoachAvatar size={44} />
         <div className="flex-1">
           <h1 className="text-xl font-bold">SHEA</h1>
-          <p className="text-sm text-zinc-400">{aiOn ? 'AI chat is on' : 'Your coach, answering from your log'}</p>
+          <p className="text-sm text-zinc-400">{aiOn ? 'AI chat is on' : 'Answers from your log'}</p>
         </div>
         <button type="button" aria-expanded={options} onClick={() => setOptions(!options)} className="min-h-11 px-2 text-sm text-amber-200">
           {options ? 'Close' : 'Options'}

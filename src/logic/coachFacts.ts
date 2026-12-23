@@ -70,7 +70,8 @@ export function coachFacts(s: CoachSnapshot, rules: CoachReply): string {
 
   const week = lastFullWeek(s.now)
   line('Muscles under 10 hard sets a week, 4-week average', lowMuscles(s, week).map((m) => `${muscleName(m.muscle)} ${m.average}`).join(', '))
-  if (attendance(s, week)?.short) out.push('Trains less often than planned.')
+  const att = attendance(s, week)
+  line('Average workouts a week over 4 weeks', att && `${att.average}${att.short ? ', which is the main thing holding progress back' : ''}`)
   if (s.lightWeeks.some((w) => s.now >= w.from && s.now < w.to)) out.push('Currently in a planned light week.')
   const sum = weekSummary(s, week)
   line('Last week', [sum.headline, ...sum.sections.flatMap((x) => x.points.map((pt) => pt.text))].join(' '))

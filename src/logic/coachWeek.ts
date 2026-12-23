@@ -86,7 +86,7 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
   const before = workoutsPerWeek(s, addWeeks(week, -1), 4)
   if (!partial && s.workouts.length > 0 && s.workouts[0].date < addWeeks(week, -3)) {
     const usual = round1(avg(before))
-    if (usual > 0) training.push({ tone: 'info', text: `${plural(workouts.length, 'workout')} this week. Over the 4 weeks before, you averaged ${usual}.` })
+    if (usual > 0) training.push({ tone: 'info', text: `${plural(workouts.length, 'workout')}. Over the 4 weeks before, you averaged ${usual}.` })
   }
   if (light) training.push({ tone: 'info', text: 'This was a light week, so lower numbers are the point.' })
   add('training', 'Training', training)
@@ -204,7 +204,7 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
 }
 
 function headline(n: number, bests: number, drops: number, light: boolean, partial: boolean, before: readonly number[]): string {
-  if (n === 0) return partial ? 'Nothing logged yet this week.' : 'No workouts logged this week.'
+  if (n === 0) return partial ? 'Nothing logged yet this week.' : 'No workouts logged.'
   if (light) return 'A light week, as planned.'
   if (bests > 0) return `${plural(bests, 'new best')} in ${plural(n, 'workout')}.`
   if (partial) return `${plural(n, 'workout')} so far.`

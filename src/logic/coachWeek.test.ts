@@ -12,7 +12,7 @@ const every = (id: number, n: number, w: number, r: number): Log[] => [4, 7, 11,
 describe('weekSummary', () => {
   it('makes no claims from an empty log', () => {
     const s = weekSummary(snap([]), week)
-    expect(s.headline).toBe('No workouts logged this week.')
+    expect(s.headline).toBe('No workouts logged.')
     expect(s.sections).toEqual([])
     expect(proposeChanges(snap([]), week)).toEqual([])
   })

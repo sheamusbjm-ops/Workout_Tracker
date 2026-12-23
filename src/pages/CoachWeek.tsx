@@ -84,7 +84,7 @@ export function CoachWeek({ week: asked }: { week: number | null }) {
         </details>
       )}
 
-      {!summary.partial && (stats.workouts > 0 || changes.length > 0) && (
+      {!summary.partial && (stats.workouts > 0 || changes.length > 0 || (week === latest && summary.focus.length > 0)) && (
         <section className="mt-7">
           <h2 className="text-xl font-bold">{week === latest ? 'For this week' : 'What you changed'}</h2>
           {week === latest && summary.focus.length > 0 && (
@@ -92,7 +92,7 @@ export function CoachWeek({ week: asked }: { week: number | null }) {
           )}
           {week === latest && changes.length > 0 && <p className="mt-1 text-sm text-zinc-400">Your routine only changes if you say so.</p>}
           <div className="mt-3 space-y-3">{changes.map((c) => <ChangeCard key={c.id} change={c} now={now} />)}</div>
-          {changes.length === 0 && (
+          {changes.length === 0 && stats.workouts > 0 && (
             <p className="mt-2 text-zinc-300">{week === latest ? 'No routine changes. What you have is working, or needs another week before I can tell.' : 'No routine changes from this week.'}</p>
           )}
         </section>

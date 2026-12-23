@@ -48,8 +48,9 @@ export function findLift(text: string, s: CoachSnapshot): CoachExercise | null {
     const core = all.filter((w) => !DETAIL.has(w))
     if (core.length === 0 || !core.every((w) => said.has(w))) continue
     const detail = all.filter((w) => DETAIL.has(w))
-    const score = 100 * core.length + 40 * detail.filter((w) => said.has(w)).length - detail.filter((w) => !said.has(w)).length
+    const score = 100 * core.length + 80 * detail.filter((w) => said.has(w)).length - detail.filter((w) => !said.has(w)).length
       + Math.min(30, s.sessions.get(e.id)?.length ?? 0) + (inRoutine.has(e.id) ? 10 : 0)
+      - (s.sessions.has(e.id) ? 0 : 30)
     if (score > bestScore) { best = e; bestScore = score }
   }
   if (best) return best
@@ -95,7 +96,7 @@ function recovery(s: CoachSnapshot, m: Muscle) {
   const list = [...loads.values()]
   return { pct: recoveryPct(fatigueAt(list, s.now)), hours: hoursUntilRecovered(list, s.now) }
 }
-const readyIn = (h: number) => (h <= 24 ? 'by tomorrow' : `in about ${Math.round(h / 24)} days`)
+const readyIn = (h: number) => (h <= 36 ? 'by tomorrow' : `in about ${Math.round(h / 24)} days`)
 
 function proteinRange(s: CoachSnapshot): string | null {
   const w = s.bodyweights.at(-1)
@@ -212,7 +213,8 @@ const HANDLERS = {
 
   swap: ({ snapshot: s, text }, lift) => {
     if (!lift) return { text: 'Which lift do you want to replace? Name it and I will find one that trains the same muscle.' }
-    const alts = alternatives(s, lift.id).slice(0, 3)
+    const day = s.routine.find((d) => d.rows.some((r) => r.exerciseId === lift.id))
+    const alts = alternatives(s, lift.id, new Set(day?.rows.map((r) => r.exerciseId))).slice(0, 3)
     if (alts.length === 0) return { text: `I don't have a good match for ${lift.name}. You can pick one yourself with Swap during a workout.` }
     const today = /\b(busy|taken|packed|today|now|right now|broken)\b/i.test(text)
     return {
@@ -250,19 +252,21 @@ const HANDLERS = {
     const week = lastFullWeek(s.now)
     const weeks = muscleWeeks(s, week, 4)
     if (workoutsPerWeek(s, week, 4).filter((n) => n > 0).length < 2) return { text: `About ${WEEKLY_SETS_GOAL} hard sets per muscle a week, over two or more days, is a good target for growth. I need a couple of weeks of workouts before I can say how yours compares.` }
+    const att = attendance(s, week), short = att?.short ?? false
+    const shortText = `That's low mostly because you averaged ${att?.average} workouts a week. Getting to the gym more often fixes it better than adding sets.`
     const avg = (m: Muscle) => round1((weeks.get(m) ?? [0]).reduce((a, b) => a + b, 0) / 4)
     if (muscles.length > 0) {
       const rows = muscles.map((m) => ({ m, n: avg(m) }))
       const low = rows.filter((x) => x.n < WEEKLY_SETS_GOAL - 1).sort((a, b) => a.n - b.n)[0]
       return {
-        text: `Over the last 4 full weeks you averaged ${listWords(rows.map((x) => `${x.n} hard sets a week for ${muscleName(x.m)}`))}. ${low ? `About ${WEEKLY_SETS_GOAL} is a good target for growth, so there's room to add.` : `That is around or above the ${WEEKLY_SETS_GOAL} that suit growth, so more isn't the priority.`}`,
-        proposal: low ? moreVolumeProposal(s, low.m, low.n) : null, links: [{ label: 'See weekly volume', href: '#/progress' }],
+        text: `Average hard sets a week over the last 4 full weeks: ${listWords(rows.map((x) => `${muscleName(x.m)} ${x.n}`))}. ${low && short ? shortText : low ? `About ${WEEKLY_SETS_GOAL} is a good target for growth, so there's room to add.` : `That is around or above the ${WEEKLY_SETS_GOAL} that suit growth, so more isn't the priority.`}`,
+        proposal: low && !short ? moreVolumeProposal(s, low.m, low.n) : null, links: [{ label: 'See weekly volume', href: '#/progress' }],
       }
     }
     const low = lowMuscles(s, week)
     return low.length === 0
       ? { text: `Your main muscles average close to ${WEEKLY_SETS_GOAL} hard sets a week or more. That is a solid amount for growth.` }
-      : { text: `Lowest over the last 4 full weeks: ${listWords(low.slice(0, 3).map((l) => `${muscleName(l.muscle)} at ${l.average}`))} hard sets a week. About ${WEEKLY_SETS_GOAL} is a good target.`, proposal: moreVolumeProposal(s, low[0].muscle, low[0].average) }
+      : { text: `Lowest over the last 4 full weeks: ${listWords(low.slice(0, 3).map((l) => `${muscleName(l.muscle)} at ${l.average}`))} hard sets a week. ${short ? shortText : `About ${WEEKLY_SETS_GOAL} is a good target.`}`, proposal: short ? null : moreVolumeProposal(s, low[0].muscle, low[0].average) }
   },
 
   consistency: ({ snapshot: s }) => {
@@ -276,8 +280,8 @@ const HANDLERS = {
 
   week: ({ snapshot: s }) => {
     const sum = weekSummary(s, lastFullWeek(s.now))
-    const first = sum.sections.flatMap((x) => x.points).filter((p) => p.tone !== 'info').slice(0, 2).map((p) => p.text)
-    return { text: `Last week: ${sum.headline} ${first.join(' ')}`.trim(), links: [WEEK_LINK], chips: ['What should I change?'] }
+    const first = [...sum.sections.flatMap((x) => x.points).filter((p) => p.tone !== 'info').map((p) => p.text), ...sum.focus].slice(0, 2)
+    return { text: `Last week: ${sum.headline.charAt(0).toLowerCase()}${sum.headline.slice(1)} ${first.join(' ')}`.trim(), links: [WEEK_LINK], chips: ['What should I change?'] }
   },
 
   change: ({ snapshot: s }) => ({ text: s.workouts.length < 3
