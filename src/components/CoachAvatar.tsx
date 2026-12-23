@@ -5,12 +5,12 @@ export type CoachView = 'face' | 'bust' | 'full'
 
 /** Square crops of the sprite, in sprite pixels. */
 const CROP: Record<CoachView, { x: number; y: number; side: number }> = {
-  face: { x: 12, y: 0, side: 40 },
-  bust: { x: 0, y: 0, side: 64 },
-  full: { x: 0, y: 0, side: 64 },
+  face: { x: 15, y: 0, side: 48 },
+  bust: { x: 14, y: 0, side: 70 },
+  full: { x: -2, y: -1, side: 88 },
 }
 
-/** One path per color, made of horizontal runs, so the drawing is a dozen elements and not 4,096. */
+/** One path per color, made of horizontal runs, so the drawing is a few elements and not thousands. */
 const PATHS = (() => {
   const paths: Record<string, string> = {}
   COACH_PIXELS.forEach((row, y) => {
@@ -22,14 +22,14 @@ const PATHS = (() => {
 })()
 
 type Props = {
-  /** Rendered width and height in pixels. Multiples of 40 (face) or 64 (bust, full) look sharpest. */
+  /** Rendered width and height in pixels. Sharpest at 48 (face), 140 (bust) and 264 or 352 (full). */
   size?: number
   view?: CoachView
   className?: string
 }
 
-/** SHEA, the coach: a pixel art portrait that works offline and stays crisp at any size. */
-export function CoachAvatar({ size = 40, view = size < 96 ? 'face' : 'bust', className = '' }: Props) {
+/** SHEA, the coach: a pixel art character that works offline and stays crisp at any size. */
+export function CoachAvatar({ size = 48, view = size < 96 ? 'face' : 'bust', className = '' }: Props) {
   const { x, y, side } = CROP[view]
   return (
     <svg
