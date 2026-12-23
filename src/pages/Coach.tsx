@@ -7,13 +7,14 @@ import { Button } from '../components/ui'
 import { addMessage, clearMessages, getChanges, getMessages, saveProposal, weekOpened } from '../db/coach'
 import { loadSnapshot } from '../db/coachData'
 import { getActiveProfile } from '../db/profile'
+import { updateProfile } from '../db/repo'
 import { getSettings, setSetting } from '../db/settings'
 import type { CoachChange, CoachMessage } from '../db/types'
 import { aiEngine } from '../logic/coachAi'
-import { isMinor, lastFullWeek } from '../logic/coachData'
+import { aiChatState, lastFullWeek } from '../logic/coachData'
 import { answer, shareableTurns, type EngineFailure } from '../logic/coachEngine'
 import { NEVER_SENT, SENT_WITH_CHAT } from '../logic/coachFacts'
-import { currentAge } from '../logic/profile'
+import { currentAge, parseAge } from '../logic/profile'
 import { builtInEngine } from '../logic/coachRules'
 
 const AI_URL = (import.meta.env.VITE_COACH_URL as string | undefined) || null
@@ -47,8 +48,9 @@ export function Coach() {
 
   if (!data) return null
   const { profile, messages, changes, opened, aiChat } = data
-  const aiOffered = AI_URL !== null && !isMinor({ age: currentAge(profile, now) })
-  const aiOn = aiOffered && aiChat === true
+  const ai = aiChatState(AI_URL !== null, currentAge(profile, now), aiChat)
+  const aiOffered = ai !== 'hidden'
+  const aiOn = ai === 'on'
   const last = messages.at(-1)
 
   async function send(raw: string) {
@@ -113,7 +115,8 @@ export function Coach() {
         <span className="text-zinc-500" aria-hidden>›</span>
       </a>
 
-      {aiOffered && aiChat === null && <Consent />}
+      {ai === 'ask_age' && <AgeFirst profileId={profile.id} />}
+      {ai === 'ask_consent' && <Consent />}
 
       <ol className="mt-5 space-y-4" aria-live="polite">
         {count === 0 && (
@@ -183,6 +186,24 @@ function CoachBubble({ text }: { text: string }) {
       <CoachAvatar size={28} />
       <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-zinc-900 px-4 py-2.5 text-zinc-100">{text}</p>
     </div>
+  )
+}
+
+/** AI chat is for ages 18 and up, so the age comes first. The built-in coach answers either way. */
+function AgeFirst({ profileId }: { profileId: number }) {
+  const [text, setText] = useState('')
+  const age = parseAge(text)
+  return (
+    <section aria-label="AI chat" className="mt-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-4">
+      <h2 className="font-semibold">Want AI chat?</h2>
+      <p className="mt-1 text-sm text-zinc-300">AI chat is for ages 18 and up, so I need your age first. It stays on this phone. You can keep using me without it.</p>
+      <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" aria-label="Your age" placeholder="Your age"
+          className="min-h-12 w-28 rounded-xl bg-zinc-800 px-4 text-zinc-100 placeholder:text-zinc-500" />
+        <Button type="submit" variant="primary" className="flex-1" disabled={age === null}>Continue</Button>
+        <Button type="button" onClick={() => setSetting('aiChat', false)}>Not now</Button>
+      </form>
+    </section>
   )
 }
 

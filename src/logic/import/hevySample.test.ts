@@ -25,12 +25,12 @@ describe('Hevy export sample', () => {
   it('imports bodyweight sets as null weight', () => {
     const dips = find('Push A').exercises.find((e) => e.title === 'Triceps Dip')!
     expect(dips.sets.map((s) => [s.weight, s.reps])).toEqual([[null, 12], [null, 11]])
-    const chin = find('Upper').exercises.find((e) => e.title === 'chin up (wide grip)')!
+    const chin = find('Upper').exercises.find((e) => e.title === 'chin up')!
     expect(chin.sets.every((s) => s.weight === null)).toBe(true)
   })
 
   it('keeps fractional pounds exactly', () => {
-    const push = find('Push A').exercises.find((e) => e.title === 'Tricep Pushdown (Rope)')!
+    const push = find('Push A').exercises.find((e) => e.title === 'Tricep Pushdown (V Bar)')!
     expect(push.sets[1].weight).toBe(47.5)
   })
 
@@ -45,7 +45,7 @@ describe('Hevy export sample', () => {
 
   it('stores exercise notes once per block and warm-ups as warm-ups', () => {
     const early = r.workouts[0]
-    expect(early.exercises.find((e) => e.title === 'Skullcrusher (EZ Bar)')!.notes).toBe('Elbows tucked')
+    expect(early.exercises.find((e) => e.title === 'Skullcrusher (Barbell)')!.notes).toBe('Elbows tucked')
     expect(find('Legs').exercises[0].sets[0].type).toBe('warmup')
   })
 })

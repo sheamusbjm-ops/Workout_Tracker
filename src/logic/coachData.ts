@@ -121,3 +121,15 @@ export function round1(n: number): number { return Math.round(n * 10) / 10 }
 export function roundTo(n: number, step: number): number {
   return Math.round(Math.round(n / step) * step * 1000) / 1000
 }
+
+export type AiChatState = 'hidden' | 'ask_age' | 'ask_consent' | 'on' | 'off'
+/**
+ * Whether AI chat is offered and on. It is for ages 18 and up, so it stays off until the age is known,
+ * and is never offered to someone under 18. The built-in coach works in every state.
+ */
+export function aiChatState(available: boolean, age: number | null, setting: boolean | null): AiChatState {
+  if (!available || (age !== null && age < 18)) return 'hidden'
+  if (setting === false) return 'off'
+  if (age === null) return 'ask_age'
+  return setting === true ? 'on' : 'ask_consent'
+}

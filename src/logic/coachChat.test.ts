@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ASSISTED, BENCH, review, ROW, snap, type Log } from './coach.fixture'
 import { aiEngine, plainText, trimHistory } from './coachAi'
+import { aiChatState } from './coachData'
 import { answer, EngineError, shareableTurns, type CoachEngine } from './coachEngine'
 import { coachFacts } from './coachFacts'
 import { builtInEngine, findLift, ruleReply } from './coachRules'
@@ -122,4 +123,13 @@ describe('what to focus on', () => {
     expect(ask('what should I focus on?', null, snap([])).text).toMatch(/first workout/)
   })
   it('still sends "how was my week" to the recap', () => { expect(ask('how was my week?').topic).toBe('week') })
+})
+
+describe('AI chat needs a known adult age', () => {
+  it.each([
+    [false, 30, true, 'hidden'], [true, 16, true, 'hidden'], [true, null, null, 'ask_age'], [true, null, true, 'ask_age'],
+    [true, null, false, 'off'], [true, 18, null, 'ask_consent'], [true, 25, true, 'on'], [true, 25, false, 'off'],
+  ] as const)('available %s, age %s, setting %s → %s', (available, age, setting, state) => {
+    expect(aiChatState(available, age, setting)).toBe(state)
+  })
 })
