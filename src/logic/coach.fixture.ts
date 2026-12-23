@@ -1,5 +1,5 @@
 // Test data for the coach. `snap` builds a snapshot from a short list of sessions.
-import type { CoachExercise, CoachSet, CoachSnapshot, CoachWorkout } from './coachData'
+import type { CoachExercise, CoachSession, CoachSet, CoachSnapshot, CoachWorkout } from './coachData'
 
 export const NOW = new Date(2026, 11, 23, 12).getTime() // a Wednesday
 export const daysAgo = (n: number) => { const d = new Date(NOW); d.setDate(d.getDate() - n); return d.getTime() }
@@ -25,7 +25,7 @@ export type Log = [number, number, number, number | null, number]
 
 export function snap(log: Log[], o: Partial<CoachSnapshot> = {}): CoachSnapshot {
   const workouts = new Map<number, CoachWorkout>()
-  const sessions = new Map<number, CoachSnapshot['sessions'] extends ReadonlyMap<number, infer V> ? V[number][] : never>()
+  const sessions = new Map<number, CoachSession[]>()
   for (const [ago, id, n, w, r] of [...log].sort((a, b) => b[0] - a[0])) {
     const date = daysAgo(ago)
     workouts.set(ago, { id: ago, date, endedAt: date + 3600_000, title: 'Push', splitDayId: 10 })
