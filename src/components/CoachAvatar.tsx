@@ -1,9 +1,47 @@
-/** Placeholder. The illustrated coach replaces this file's contents and keeps the same props. */
-export function CoachAvatar({ size = 40, className = '' }: { size?: number; className?: string }) {
+import { COACH_PALETTE, COACH_PIXELS } from './coachSprite'
+
+/** `face` for chat bubbles, `bust` for cards, `full` (no tile behind it) for the interview. */
+export type CoachView = 'face' | 'bust' | 'full'
+
+/** Square crops of the sprite, in sprite pixels. */
+const CROP: Record<CoachView, { x: number; y: number; side: number }> = {
+  face: { x: 12, y: 0, side: 40 },
+  bust: { x: 0, y: 0, side: 64 },
+  full: { x: 0, y: 0, side: 64 },
+}
+
+/** One path per color, made of horizontal runs, so the drawing is a dozen elements and not 4,096. */
+const PATHS = (() => {
+  const paths: Record<string, string> = {}
+  COACH_PIXELS.forEach((row, y) => {
+    for (const run of row.matchAll(/([^.])\1*/g)) {
+      paths[run[1]] = `${paths[run[1]] ?? ''}M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`
+    }
+  })
+  return Object.entries(paths)
+})()
+
+type Props = {
+  /** Rendered width and height in pixels. Multiples of 40 (face) or 64 (bust, full) look sharpest. */
+  size?: number
+  view?: CoachView
+  className?: string
+}
+
+/** SHEA, the coach: a pixel art portrait that works offline and stays crisp at any size. */
+export function CoachAvatar({ size = 40, view = size < 96 ? 'face' : 'bust', className = '' }: Props) {
+  const { x, y, side } = CROP[view]
   return (
-    <span role="img" aria-label="SHEA" style={{ width: size, height: size, fontSize: size * 0.5 }}
-      className={`flex shrink-0 items-center justify-center rounded-full bg-zinc-100 font-serif font-semibold text-zinc-950 ${className}`}>
-      S
-    </span>
+    <svg
+      role="img"
+      aria-label="SHEA, your coach"
+      width={size}
+      height={size}
+      viewBox={`${x} ${y} ${side} ${side}`}
+      shapeRendering="crispEdges"
+      className={`shrink-0 ${view === 'full' ? '' : 'rounded-[20%] bg-zinc-700'} ${className}`}
+    >
+      {PATHS.map(([key, d]) => <path key={key} d={d} fill={COACH_PALETTE[key]} />)}
+    </svg>
   )
 }
