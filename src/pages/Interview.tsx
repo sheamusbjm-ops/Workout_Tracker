@@ -69,6 +69,7 @@ export function Interview() {
       </header>
 
       <div className="flex flex-1 flex-col justify-end gap-3 py-4">
+        {transcript(ctx).length === 0 && <CoachAvatar size={240} view="full" className="mx-auto mb-2" />}
         {transcript(ctx).map((t) => (
           <div key={t.id} className="space-y-3">
             <Bubble>{t.ask}</Bubble>

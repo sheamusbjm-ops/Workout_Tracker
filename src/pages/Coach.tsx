@@ -117,6 +117,9 @@ export function Coach() {
 
       <ol className="mt-5 space-y-4" aria-live="polite">
         {count === 0 && (
+          <li className="flex justify-center"><CoachAvatar size={176} view="full" /></li>
+        )}
+        {count === 0 && (
           <li><CoachBubble text="I'm SHEA. I read your log and help you train smarter. Ask me anything about your workouts, or start with one of these." /></li>
         )}
         {messages.map((m) => <Message key={m.id} m={m} change={m.change_id !== null ? changes.get(m.change_id) : undefined} now={now} showEngine={AI_URL !== null} />)}
