@@ -107,7 +107,7 @@ describe('the coach reads the profile and the food log', () => {
     expect(food!.points.map((p) => p.text).join(' ')).toMatch(/120/)
 
     const reply = ruleReply({ text: 'am I eating enough protein?', snapshot: s, history: [], lastTopic: null })
-    expect(reply.text).toMatch(/120|180|protein/i)
+    expect(reply.text).toMatch(/averaged 120 g/)
   })
 })
 
