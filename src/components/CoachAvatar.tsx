@@ -5,12 +5,12 @@ export type CoachView = 'face' | 'bust' | 'full'
 
 /** Square crops of the sprite, in sprite pixels. */
 const CROP: Record<CoachView, { x: number; y: number; side: number }> = {
-  face: { x: 12, y: 0, side: 40 },
-  bust: { x: 0, y: 0, side: 64 },
-  full: { x: 0, y: 0, side: 64 },
+  face: { x: 16, y: 0, side: 40 },
+  bust: { x: 0, y: 0, side: 84 },
+  full: { x: 0, y: 0, side: 84 },
 }
 
-/** One path per color, made of horizontal runs, so the drawing is a dozen elements and not 4,096. */
+/** One path per color, made of horizontal runs, so the drawing is a few elements and not thousands. */
 const PATHS = (() => {
   const paths: Record<string, string> = {}
   COACH_PIXELS.forEach((row, y) => {
@@ -22,7 +22,7 @@ const PATHS = (() => {
 })()
 
 type Props = {
-  /** Rendered width and height in pixels. Multiples of 40 (face) or 64 (bust, full) look sharpest. */
+  /** Rendered width and height in pixels. Multiples of 40 (face) or 84 (bust, full) look sharpest. */
   size?: number
   view?: CoachView
   className?: string
