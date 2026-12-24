@@ -43,9 +43,9 @@ export function CharacterBuilder({ start, gold, onChange }: { start: Look; gold:
           </button>
         </>}
         {tab === 'Outfit' && <>
-          <p className="-mb-2 text-sm text-zinc-400">Shirt</p>
+          <p className="mb-1 text-sm text-zinc-400">Shirt</p>
           <Colors label="Shirt color" options={SHIRTS} value={look.shirt} onPick={(shirt) => set({ shirt })} />
-          <p className="-mb-2 text-sm text-zinc-400">Headband and shoes{!gold && '. Gold comes with the First try badge.'}</p>
+          <p className="mb-1 text-sm text-zinc-400">Headband and shoes{!gold && '. Gold comes with the First try badge.'}</p>
           <Colors label="Headband and shoe color" options={BANDS} value={look.band} locked={gold ? undefined : 'gold'} onPick={(band) => set({ band })} />
         </>}
       </div>
