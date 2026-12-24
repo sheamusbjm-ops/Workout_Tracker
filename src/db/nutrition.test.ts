@@ -5,7 +5,7 @@ import { WorkoutDB } from './db'
 import { lookupBarcode } from './foodLookup'
 import {
   addEntry, autoTargetIsStale, archiveFood, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, ownFoods, repeatEntries, resolveFood,
-  saveAutoTarget, saveFood, saveTarget, summarizeNutrition, usualFoods,
+  saveAutoTarget, saveFood, saveTarget, summarizeNutrition, updateFood, usualFoods,
 } from './nutrition'
 import { EMPTY_DETAILS } from './profileDefaults'
 import { deleteProfile, updateProfile } from './repo'
@@ -105,6 +105,14 @@ describe('own foods', () => {
   it('finds a USDA food again from the log', async () => {
     const [f] = searchFoods(await loadUsdaFoods(), 'trout')
     expect(await resolveFood(f.ref, db)).toEqual(f)
+  })
+  it('can be changed later, and logged days keep their numbers', async () => {
+    const f = await saveFood({ ...bar, barcode: '036000291452' }, db)
+    expect(f.barcode).toBe('0036000291452')
+    await eat('2026-12-20', 'lunch', 'Protein bar', 200, { food_ref: f.ref })
+    const changed = await updateFood(f.ref!, { ...bar, name: 'Better bar', kcal: 250, barcode: null }, db)
+    expect(changed).toMatchObject({ ref: f.ref, name: 'Better bar', search: 'better bar x', kcal: 250, barcode: null })
+    expect((await entriesForDay(me, '2026-12-20', db))[0].kcal).toBe(200)
   })
   it('goes into backups, and older backups still restore', async () => {
     await saveFood(bar, db); await eat('2026-12-20', 'lunch', 'a', 1200)

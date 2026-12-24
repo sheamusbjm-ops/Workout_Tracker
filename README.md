@@ -39,7 +39,8 @@ Data is saved on the device it was logged on and does not sync. Export a backup 
 ## Food data and privacy
 
 - Built-in foods: U.S. Department of Agriculture, FoodData Central, SR Legacy (public domain), read from the `tempo-food-db` export.
-- Packaged foods: [Open Food Facts](https://openfoodfacts.org), Open Database License. Off until the user allows it, then only on a button press. It sends the typed barcode and nothing else from the app. Search by name is not offered: their site keeps it for signed-in users.
+- Barcode scanning: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), served with the app. Camera frames are read on the phone and never saved or sent.
+- Packaged foods: [Open Food Facts](https://openfoodfacts.org), Open Database License. Off until the user allows it, then only when they scan or look one up. It sends the barcode number and nothing else from the app. Search by name is not offered: their site keeps it for signed-in users.
 - Calorie targets use Mifflin–St Jeor with a cut of at most 500 kcal or 20%, never below 1,200 (women) or 1,500 (everyone else) or resting energy. No calorie target under 18 or without an age. Rules: `src/logic/targets.ts`.
 
 ## Layout

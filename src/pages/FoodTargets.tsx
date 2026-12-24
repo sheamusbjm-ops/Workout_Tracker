@@ -31,7 +31,7 @@ export function FoodTargets() {
           <input type="checkbox" className="h-6 w-6 shrink-0 accent-zinc-100" checked={settings.onlineFoodSearch} onChange={(e) => setSetting('onlineFoodSearch', e.target.checked)} />
           Allow lookups on Open Food Facts
         </label>
-        <p className="text-sm text-zinc-400">When you look up a barcode, it goes to Open Food Facts with your internet address. A lookup never includes your food log or profile.</p>
+        <p className="text-sm text-zinc-400">When you scan or type a barcode to look it up, the number goes to Open Food Facts with your internet address. It never includes the picture, your food log or your profile.</p>
       </Card>
       <p className="mt-4 text-sm text-zinc-400">
         Targets are estimates for healthy adults, not medical advice. If you’re pregnant or breastfeeding, have a health condition, or have struggled with eating,

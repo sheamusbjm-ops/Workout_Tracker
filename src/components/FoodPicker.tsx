@@ -1,14 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isBarcode, lookupBarcode, type LookupResult } from '../db/foodLookup'
 import { addEntry, archiveFood, ownFoods, resolveFood, saveFood, usualFoods } from '../db/nutrition'
-import { setSetting, useSettings } from '../db/settings'
-import type { FoodEntry, Meal, Serving } from '../db/types'
+import { getSettings, setSetting } from '../db/settings'
+import type { FoodEntry, Macros, Meal, Serving } from '../db/types'
 import { COMMON_FOODS, loadUsdaFoods, searchFoods, type FoodItem } from '../logic/commonFoods'
-import { fmtAmount, mealLabel, parseAmount, portion, servingChoices } from '../logic/macros'
+import { normalizeBarcode } from '../logic/barcode'
+import { fmtAmount, macroText, mealLabel, parseAmount, portion, readMacros, servingChoices } from '../logic/macros'
+import { FoodForm, MacroInputs } from './FoodForm'
+import { ScanButton } from './ScanButton'
 import { Button, Label, TextInput } from './ui'
 
-type View = { at: 'list' } | { at: 'amount'; food: FoodItem; quantity?: number; label?: string } | { at: 'create'; name: string } | { at: 'quick' }
+type View = { at: 'list' } | { at: 'amount'; food: FoodItem; quantity?: number; label?: string } | { at: 'create'; name: string; barcode: string } | { at: 'quick' }
 
 /** Full-screen sheet for logging into one meal. Stays open so a whole meal can go in at once. */
 export function FoodPicker({ profileId, day, meal, onClose }: {
@@ -16,6 +19,8 @@ export function FoodPicker({ profileId, day, meal, onClose }: {
 }) {
   const [view, setView] = useState<View>({ at: 'list' })
   const [q, setQ] = useState('')
+  /** barcode that came from the camera: look it up without another tap */
+  const [scanned, setScanned] = useState<string | null>(null)
   const [added, setAdded] = useState<string[]>([])
 
   async function log(food: FoodItem, serving: Serving, quantity: number) {
@@ -39,11 +44,21 @@ export function FoodPicker({ profileId, day, meal, onClose }: {
       </div>
       <div className="mx-auto min-h-0 w-full max-w-xl flex-1 overflow-y-auto px-4 pb-8 pt-3">
         {view.at === 'list' && (
-          <FoodList profileId={profileId} day={day} meal={meal} q={q} setQ={setQ}
+          <FoodList profileId={profileId} day={day} meal={meal} q={q} setQ={setQ} scanned={scanned}
+            onScan={async (code) => {
+              const mine = (await ownFoods()).find((f) => f.barcode && normalizeBarcode(f.barcode) === code)
+              if (mine) setView({ at: 'amount', food: mine })
+              else { setScanned(code); setQ(code) }
+            }}
             onAgain={again} onPick={setView} />
         )}
         {view.at === 'amount' && <Amount key={view.food.name} view={view} meal={meal} onLog={log} onRemoved={() => setView({ at: 'list' })} />}
-        {view.at === 'create' && <Create name={view.name} onSaved={(food) => setView({ at: 'amount', food })} />}
+        {view.at === 'create' && (
+          <>
+            <h2 className="mb-2 text-2xl font-bold">New food</h2>
+            <FoodForm name={view.name} barcode={view.barcode} submit="Save and choose amount" onSaved={(food) => setView({ at: 'amount', food })} />
+          </>
+        )}
         {view.at === 'quick' && (
           <Quick meal={meal} onAdd={async (name, m) => {
             await addEntry({ profile_id: profileId, day, meal, food_ref: null, name, quantity: 1, serving_label: '1 serving', ...m })
@@ -60,19 +75,20 @@ export function FoodPicker({ profileId, day, meal, onClose }: {
   )
 }
 
-function FoodList({ profileId, day, meal, q, setQ, onAgain, onPick }: {
-  profileId: number; day: string; meal: Meal; q: string; setQ: (q: string) => void
+function FoodList({ profileId, day, meal, q, setQ, scanned, onScan, onAgain, onPick }: {
+  profileId: number; day: string; meal: Meal; q: string; setQ: (q: string) => void; scanned: string | null; onScan: (code: string) => void
   onAgain: (e: FoodEntry) => void; onPick: (v: View) => void
 }) {
   const own = useLiveQuery(() => ownFoods(), [])
   const usual = useLiveQuery(() => usualFoods(profileId, meal, day), [profileId, meal, day])
   const searching = q.trim() !== ''
   const barcode = isBarcode(q)
-  const results = useMemo(() => barcode ? (own ?? []).filter((f) => f.barcode === q.trim()) : searchFoods([...(own ?? []), ...COMMON_FOODS], q), [own, q, barcode])
+  const results = useMemo(() => barcode ? (own ?? []).filter((f) => f.barcode && normalizeBarcode(f.barcode) === normalizeBarcode(q)) : searchFoods([...(own ?? []), ...COMMON_FOODS], q), [own, q, barcode])
   const [usda, setUsda] = useState<readonly FoodItem[]>([])
   useEffect(() => { if (searching) loadUsdaFoods().then(setUsda, () => {}) }, [searching])
   const more = useMemo(() => (q.trim().length < 3 || barcode ? [] : searchFoods(usda, q).slice(0, 40)), [usda, q, barcode])
   const line = (kcal: number, protein: number) => `${Math.round(kcal)} cal · ${Math.round(protein)} g protein`
+  const create = () => onPick({ at: 'create', name: barcode ? '' : q.trim(), barcode: barcode ? q.trim() : '' })
   const row = (f: FoodItem) => {
     const s = servingChoices(f)[0]
     const plain = s.label === 'g' || f.source === 'usda'
@@ -82,8 +98,9 @@ function FoodList({ profileId, day, meal, q, setQ, onAgain, onPick }: {
   return (
     <>
       <TextInput enterKeyHint="search" placeholder="Search foods or type a barcode" aria-label="Search foods" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ScanButton className="mt-2 w-full" variant="primary" onFound={onScan}>Scan barcode</ScanButton>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Button onClick={() => onPick({ at: 'create', name: q.trim() })}>New food</Button>
+        <Button onClick={create}>New food</Button>
         <Button onClick={() => onPick({ at: 'quick' })}>Quick add</Button>
       </div>
 
@@ -106,6 +123,9 @@ function FoodList({ profileId, day, meal, q, setQ, onAgain, onPick }: {
         </Section>
       )}
 
+      {!searching && own && own.length > 0 && (
+        <Section title="My foods">{[...own].reverse().slice(0, 8).map(row)}</Section>
+      )}
       {(searching ? results.length > 0 : true) && (
         <Section title={searching ? 'Best matches' : 'Common foods'}>
           {(searching ? results.slice(0, 40) : COMMON_FOODS.slice(0, 30)).map(row)}
@@ -113,9 +133,9 @@ function FoodList({ profileId, day, meal, q, setQ, onAgain, onPick }: {
       )}
       {more.length > 0 && <Section title="More from the USDA list">{more.map(row)}</Section>}
       {searching && !barcode && results.length === 0 && more.length === 0 && (
-        <p className="mt-4 text-zinc-300">No match for “{q.trim()}”. For a packaged food, type the number under its barcode, or copy the label with New food.</p>
+        <p className="mt-4 text-zinc-300">No match for “{q.trim()}”. For a packaged food, scan the barcode, or copy the label with New food.</p>
       )}
-      {barcode && results.length === 0 && <Online key={q.trim()} code={q.trim()} line={line} onPick={(food) => onPick({ at: 'amount', food })} />}
+      {barcode && results.length === 0 && <Online key={q.trim()} code={q.trim()} auto={scanned === q.trim()} line={line} onCreate={create} onPick={(food) => onPick({ at: 'amount', food })} />}
     </>
   )
 }
@@ -146,10 +166,17 @@ const LOOKUP_ERRORS = {
   failed: 'Open Food Facts didn’t answer. Try again later, or make the food by hand.',
 }
 
-function Online({ code, line, onPick }: { code: string; line: (kcal: number, protein: number) => string; onPick: (f: FoodItem) => void }) {
-  const { onlineFoodSearch: allowed } = useSettings()
+function Online({ code, auto, line, onCreate, onPick }: { code: string; auto: boolean; onCreate: () => void; line: (kcal: number, protein: number) => string; onPick: (f: FoodItem) => void }) {
+  const allowed = useLiveQuery(async () => (await getSettings()).onlineFoodSearch, [])
   const [state, setState] = useState<LookupResult | 'idle' | 'loading'>('idle')
   const run = async () => { setState('loading'); setState(await lookupBarcode(code)) }
+  const started = useRef(false)
+  useEffect(() => {
+    if (!auto || !allowed || started.current) return
+    started.current = true
+    void lookupBarcode(code).then(setState)
+  }, [auto, allowed, code])
+  if (allowed === undefined) return null
 
   if (!allowed) {
     return (
@@ -157,23 +184,26 @@ function Online({ code, line, onPick }: { code: string; line: (kcal: number, pro
         <h3 className="font-medium">Look up this barcode online?</h3>
         <p className="mt-1 text-sm text-zinc-300">
           This sends the barcode and your internet address to Open Food Facts, a free public food database.
-          It never includes your food log, profile or workouts. Nothing is sent until you tap the button, and you can turn this off in Food targets.
+          It never includes your food log, profile or workouts. After this, scanning a barcode looks it up right away. You can turn this off in Food targets.
         </p>
-        <Button className="mt-3 w-full" onClick={async () => { await setSetting('onlineFoodSearch', true); await run() }}>Allow and look up</Button>
+        <Button className="mt-3 w-full" onClick={async () => { started.current = true; await setSetting('onlineFoodSearch', true); await run() }}>Allow and look up</Button>
       </section>
     )
   }
   return (
     <section className="mt-6" aria-live="polite">
       {(state === 'idle' || state === 'loading') && (
-        <Button className="w-full" disabled={state === 'loading'} onClick={run}>{state === 'loading' ? 'Looking it up…' : 'Look up this barcode online'}</Button>
+        <Button className="w-full" disabled={auto || state === 'loading'} onClick={run}>{auto || state === 'loading' ? 'Looking it up…' : 'Look up this barcode online'}</Button>
       )}
       {typeof state === 'object' && !state.ok && (
-        <><p className="text-zinc-300">{LOOKUP_ERRORS[state.reason]}</p><Button className="mt-2 w-full" onClick={run}>Try again</Button></>
+        <><p className="text-zinc-300">{LOOKUP_ERRORS[state.reason]}</p><Button className="mt-2 w-full" onClick={run}>Try again</Button><Button className="mt-2 w-full" onClick={onCreate}>Add it by hand</Button></>
       )}
       {typeof state === 'object' && state.ok && (state.food
         ? <><ul><FoodRow food={state.food} note={`100 g · ${line(state.food.kcal, state.food.protein_g)}`} onClick={() => state.food && onPick(state.food)} /></ul><OffCredit /></>
-        : <p className="text-zinc-300">No full nutrition facts for that barcode. Copy the label with New food, and it’ll be saved under this barcode.</p>)}
+        : <>
+            <p className="text-zinc-300">Open Food Facts doesn’t have full nutrition facts for this one. Add it from the label once, and it’ll be there next time you scan.</p>
+            <Button variant="primary" className="mt-3 w-full" onClick={onCreate}>Add this food</Button>
+          </>)}
     </section>
   )
 }
@@ -239,60 +269,9 @@ function Amount({ view, meal, onLog, onRemoved }: {
   )
 }
 
-const MACRO_FIELDS = [['kcal', 'Calories'], ['protein_g', 'Protein (g)'], ['carbs_g', 'Carbs (g)'], ['fat_g', 'Fat (g)']] as const
-type MacroText = Record<(typeof MACRO_FIELDS)[number][0], string>
-const BLANK: MacroText = { kcal: '', protein_g: '', carbs_g: '', fat_g: '' }
-
-/** Calories are required; blank macros count as 0. null = something isn't a number. */
-function readMacros(t: MacroText) {
-  const get = (s: string) => (s.trim() === '' ? 0 : parseAmount(s))
-  const kcal = parseAmount(t.kcal), protein_g = get(t.protein_g), carbs_g = get(t.carbs_g), fat_g = get(t.fat_g)
-  return kcal === null || protein_g === null || carbs_g === null || fat_g === null ? null : { kcal, protein_g, carbs_g, fat_g }
-}
-
-function MacroInputs({ value, onChange }: { value: MacroText; onChange: (t: MacroText) => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {MACRO_FIELDS.map(([k, label]) => (
-        <label key={k}><Label>{label}</Label>
-          <TextInput inputMode="decimal" value={value[k]} onChange={(e) => onChange({ ...value, [k]: e.target.value })} /></label>
-      ))}
-    </div>
-  )
-}
-
-function Create({ name: initial, onSaved }: { name: string; onSaved: (f: FoodItem) => void }) {
-  const barcode = /^\d{8,14}$/.test(initial) ? initial : null
-  const [name, setName] = useState(barcode ? '' : initial)
-  const [brand, setBrand] = useState('')
-  const [serving, setServing] = useState('')
-  const [grams, setGrams] = useState('')
-  const [macros, setMacros] = useState(BLANK)
-  const m = readMacros(macros)
-  const g = grams.trim() === '' ? null : parseAmount(grams)
-  const badGrams = grams.trim() !== '' && !g
-  return (
-    <div className="space-y-3">
-      <h2 className="text-2xl font-bold">New food</h2>
-      <p className="text-sm text-zinc-400">Copy the numbers for one serving from the label. It’s saved on this phone for next time.</p>
-      <label className="block"><Label>Name</Label><TextInput value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <label className="block"><Label>Brand (optional)</Label><TextInput value={brand} onChange={(e) => setBrand(e.target.value)} /></label>
-      <div className="grid grid-cols-2 gap-3">
-        <label><Label>One serving is</Label><TextInput placeholder="1 bar" value={serving} onChange={(e) => setServing(e.target.value)} /></label>
-        <label><Label>Grams (optional)</Label><TextInput inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} /></label>
-      </div>
-      <MacroInputs value={macros} onChange={setMacros} />
-      <Button variant="primary" className="min-h-14 w-full" disabled={!name.trim() || !m || badGrams} onClick={async () => {
-        if (!m) return
-        onSaved(await saveFood({ name, brand, source: 'custom', barcode, base_grams: g, servings: [{ label: serving.trim() || '1 serving', grams: g }], ...m }))
-      }}>Save and choose amount</Button>
-    </div>
-  )
-}
-
-function Quick({ meal, onAdd }: { meal: Meal; onAdd: (name: string, m: NonNullable<ReturnType<typeof readMacros>>) => Promise<void> }) {
+function Quick({ meal, onAdd }: { meal: Meal; onAdd: (name: string, m: Macros) => Promise<void> }) {
   const [name, setName] = useState('')
-  const [macros, setMacros] = useState(BLANK)
+  const [macros, setMacros] = useState(() => macroText())
   const m = readMacros(macros)
   return (
     <div className="space-y-3">

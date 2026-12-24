@@ -64,3 +64,24 @@ export function fmtAmount(quantity: number, label: string): string {
   // "1 cup" × 2 reads as "2 × 1 cup"
   return quantity === 1 ? label : `${q} × ${label}`
 }
+
+/** A food's numbers for one of its usual servings (100 g when none is known), as a label would show them. */
+export function perServing(f: Portionable): { macros: Macros; serving: Serving } {
+  const serving = servingChoices(f)[0] ?? { label: '1 serving', grams: null }
+  const s = serving.label === 'g' ? { label: '100 g', grams: 100 } : serving
+  return { macros: portion(f, s, 1), serving: s }
+}
+
+export const MACRO_FIELDS = [['kcal', 'Calories'], ['protein_g', 'Protein (g)'], ['carbs_g', 'Carbs (g)'], ['fat_g', 'Fat (g)']] as const
+export type MacroText = Record<keyof Macros, string>
+
+export function macroText(m?: Macros): MacroText {
+  return m ? { kcal: String(m.kcal), protein_g: String(m.protein_g), carbs_g: String(m.carbs_g), fat_g: String(m.fat_g) } : { kcal: '', protein_g: '', carbs_g: '', fat_g: '' }
+}
+
+/** Calories are required; blank macros count as 0. null = something isn't a number. */
+export function readMacros(t: MacroText): Macros | null {
+  const get = (s: string) => (s.trim() === '' ? 0 : parseAmount(s))
+  const kcal = parseAmount(t.kcal), protein_g = get(t.protein_g), carbs_g = get(t.carbs_g), fat_g = get(t.fat_g)
+  return kcal === null || protein_g === null || carbs_g === null || fat_g === null ? null : { kcal, protein_g, carbs_g, fat_g }
+}

@@ -3,6 +3,7 @@ import { db as defaultDb, type WorkoutDB } from './db'
 import type { Food, FoodEntry, Macros, Meal, NutritionTarget } from './types'
 import { EMPTY_DETAILS, withProfileDefaults } from './profileDefaults'
 import { addDays, dayRange } from '../logic/day'
+import { normalizeBarcode } from '../logic/barcode'
 import { sumMacros } from '../logic/macros'
 import { commonFood, loadUsdaFoods, type FoodItem } from '../logic/commonFoods'
 import { currentAge, toKg } from '../logic/profile'
@@ -159,20 +160,33 @@ export function foodToItem(f: Food): FoodItem {
   }
 }
 
-/** Save a typed-in or looked-up food. The same barcode is only kept once. */
-export async function saveFood(item: Omit<FoodItem, 'ref' | 'search'>, db: WorkoutDB = defaultDb): Promise<FoodItem> {
+type FoodValues = Omit<FoodItem, 'ref' | 'search'>
+
+function toRow(item: FoodValues): Omit<Food, 'id' | 'created_at' | 'archived'> {
   const name = item.name.trim().replace(/\s+/g, ' '), brand = item.brand.trim()
-  const row: Omit<Food, 'id'> = {
-    name, brand, name_key: `${name} ${brand}`.trim().toLowerCase(), barcode: item.barcode, source: item.source === 'off' ? 'off' : 'custom',
+  return {
+    name, brand, name_key: `${name} ${brand}`.trim().toLowerCase(), barcode: item.barcode && normalizeBarcode(item.barcode), source: item.source === 'off' ? 'off' : 'custom',
     kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g,
-    base_grams: item.base_grams, servings: [...item.servings], archived: false, created_at: Date.now(),
+    base_grams: item.base_grams, servings: [...item.servings],
   }
+}
+
+/** Save a typed-in or looked-up food. The same barcode is only kept once. */
+export async function saveFood(item: FoodValues, db: WorkoutDB = defaultDb): Promise<FoodItem> {
+  const row: Omit<Food, 'id'> = { ...toRow(item), archived: false, created_at: Date.now() }
   return db.transaction('rw', db.foods, async () => {
-    const old = item.barcode ? await db.foods.where('barcode').equals(item.barcode).first() : undefined
+    const old = row.barcode ? await db.foods.where('barcode').anyOf([...new Set([row.barcode, item.barcode!.trim()])]).first() : undefined
     if (old) { await db.foods.update(old.id, row); return foodToItem({ ...row, id: old.id }) }
     const id = await db.foods.add(row)
     return foodToItem({ ...row, id })
   })
+}
+
+/** Change one of your own foods. Logged days keep the numbers they had. */
+export async function updateFood(ref: string, item: FoodValues, db: WorkoutDB = defaultDb): Promise<FoodItem> {
+  const id = Number(ref.replace('food:', ''))
+  await db.foods.update(id, toRow(item))
+  return foodToItem((await db.foods.get(id))!)
 }
 
 export async function archiveFood(ref: string, db: WorkoutDB = defaultDb) {

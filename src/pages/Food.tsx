@@ -34,7 +34,11 @@ export function Food() {
   const go = (n: number) => { const d = addDays(day, n); setPicked(d === today ? null : d) }
 
   return (
-    <Page title="Food" action={<a href="#/food/targets" className="flex min-h-11 items-center text-amber-200">Targets</a>}>
+    <Page title="Food" action={
+      <nav aria-label="Food pages" className="flex gap-5">
+        <a href="#/food/mine" className="flex min-h-11 items-center text-amber-200">My foods</a>
+        <a href="#/food/targets" className="flex min-h-11 items-center text-amber-200">Targets</a>
+      </nav>}>
       <div className="mb-3 flex items-center justify-between">
         <button type="button" aria-label="Day before" className="h-11 w-11 rounded-xl bg-zinc-900 text-xl active:bg-zinc-800" onClick={() => go(-1)}>‹</button>
         <button type="button" className="min-h-11 px-4 font-medium" onClick={() => setPicked(null)} aria-label={`${dayLabel(day, today)}. Go to today`}>{dayLabel(day, today)}</button>

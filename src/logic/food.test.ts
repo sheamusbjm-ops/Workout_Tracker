@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COMMON_FOODS, loadUsdaFoods, searchFoods } from './commonFoods'
 import { addDays, dayKey, dayLabel, dayRange } from './day'
-import { fmtAmount, GRAMS, parseAmount, portion, servingChoices, sumMacros } from './macros'
+import { fmtAmount, GRAMS, parseAmount, perServing, portion, servingChoices, sumMacros } from './macros'
 import { parseOffProduct, rateLimiter } from './openFoodFacts'
 
 describe('days', () => {
@@ -25,6 +25,10 @@ describe('portions', () => {
     expect(portion(bar, bar.servings[0], 1.5).kcal).toBe(300)
     expect(servingChoices(bar)).toHaveLength(1)
     expect(servingChoices(chicken).at(-1)).toBe(GRAMS)
+  })
+  it('shows any food per serving, like a label', () => {
+    expect(perServing(chicken)).toMatchObject({ serving: { grams: 86 }, macros: { kcal: 141.9 } })
+    expect(perServing({ ...chicken, servings: [] })).toMatchObject({ serving: { label: '100 g', grams: 100 }, macros: { kcal: 165 } })
   })
   it('adds up without floating point crumbs', () => {
     expect(sumMacros(Array(3).fill({ kcal: 0.1, protein_g: 0.1, carbs_g: 0.1, fat_g: 0.1 })).kcal).toBe(0.3)

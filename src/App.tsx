@@ -1,5 +1,6 @@
 import { BottomNav } from './components/BottomNav'
 import { Food } from './pages/Food'
+import { EditFood, MyFoods } from './pages/MyFoods'
 import { FoodTargets } from './pages/FoodTargets'
 import { DayEdit } from './pages/DayEdit'
 import { HistoryDetail } from './pages/HistoryDetail'
@@ -52,7 +53,12 @@ function Screen({ route }: { route: string }) {
     case 'workout': return num ? <Workout id={num} /> : <Train />
     case 'import': return <Import />
     case 'profile': return <Profile />
-    case 'food': return param === 'targets' ? <FoodTargets /> : <Food />
+    case 'food':
+      if (param === 'targets') return <FoodTargets />
+      if (param === 'mine') return <MyFoods />
+      if (param === 'new') return <EditFood id={null} />
+      if (param === 'edit' && extra && /^\d+$/.test(extra)) return <EditFood id={Number(extra)} />
+      return <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
     case 'coach': return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
