@@ -8,9 +8,9 @@ const ctx = (p: Partial<Profile> = {}, rest: Partial<InterviewContext> = {}): In
   ({ profile: { ...withProfileDefaults({ id: 1, name: 'Me', unit: 'lb', split_id: 1 }), ...p }, weight: null, workouts: 0, now, ...rest })
 
 describe('interview', () => {
-  it('starts with the name and reaches the end', () => {
+  it('starts with designing the coach and reaches the end', () => {
     const c = ctx({ age: 30, age_at: now, goal: 'muscle' })
-    expect(currentStep(c).id).toBe('name')
+    expect(currentStep(c).id).toBe('coach')
     let id = currentStep(c).id
     const seen = [id]
     while (id !== 'done') { id = stepAfter(id, c); seen.push(id) }
@@ -21,12 +21,12 @@ describe('interview', () => {
   it('resumes where it stopped and shows skipped answers', () => {
     const c = ctx({ name: 'Alex', interview_step: 'sex', height_cm: 180 }, { weight: { weight: 175, unit: 'lb' } })
     expect(currentStep(c).id).toBe('sex')
-    expect(transcript(c).map((t) => t.answer)).toEqual(['Alex', 'Skipped', '5′11″, 175 lb'])
+    expect(transcript(c).map((t) => t.answer)).toEqual(['Skipped', 'Alex', 'Skipped', '5′11″, 175 lb'])
     expect(progress(c)).toBeGreaterThan(0)
   })
 
   it('starts over when the saved question is unknown', () => {
-    expect(currentStep(ctx({ interview_step: 'gone' })).id).toBe('name')
+    expect(currentStep(ctx({ interview_step: 'gone' })).id).toBe('coach')
   })
 
   it('asks for a goal weight only for adults with a weight goal', () => {
@@ -36,7 +36,7 @@ describe('interview', () => {
     expect(stepAfter('goal', ctx({ age: 16, age_at: now, goal: 'fat_loss' }))).toBe('experience')
     expect(stepAfter('goal', ctx({ goal: 'fat_loss' }))).toBe('experience')
     expect(stepBefore('experience', ctx({ ...adult, goal: 'strength' }))).toBe('goal')
-    expect(stepBefore('name', ctx())).toBeNull()
+    expect(stepBefore('coach', ctx())).toBeNull()
   })
 
   it('tells "none" apart from "not answered"', () => {

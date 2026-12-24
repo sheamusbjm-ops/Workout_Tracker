@@ -14,8 +14,9 @@ import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
 import { Coach } from './pages/Coach'
 import { CoachWeek } from './pages/CoachWeek'
+import { CoachLook } from './pages/CoachLook'
 import { WorkoutDone } from './pages/WorkoutDone'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
 const Progress = lazy(() => import('./pages/Progress').then((m) => ({ default: m.Progress })))
@@ -30,7 +31,9 @@ import { Workout } from './pages/Workout'
 import { RestBar, RestTimerProvider } from './components/RestTimer'
 import { useSettings } from './db/settings'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { getActiveProfile } from './db/profile'
+import { getActiveProfile, useActiveProfile } from './db/profile'
+import { CoachLookContext } from './components/coachLookContext'
+import { readLook } from './logic/coachLook'
 import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
 
@@ -63,7 +66,9 @@ function Screen({ route }: { route: string }) {
       return <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
-    case 'coach': return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
+    case 'coach':
+      if (param === 'look') return <CoachLook />
+      return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
     case 'done': return num ? <WorkoutDone id={num} /> : <Train />
     default: return <Train />
   }
@@ -81,6 +86,14 @@ function useInterviewDue(): boolean | undefined {
 }
 
 export default function App() {
+  const profile = useActiveProfile()
+  // Keyed by its text, so other profile changes don't redraw every coach picture.
+  const saved = profile && JSON.stringify(profile.coach_look)
+  const look = useMemo(() => (saved === undefined ? null : readLook(JSON.parse(saved))), [saved])
+  return <CoachLookContext value={look}><Screens /></CoachLookContext>
+}
+
+function Screens() {
   const route = useHashRoute()
   const settings = useSettings()
   const interviewDue = useInterviewDue()
