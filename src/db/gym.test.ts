@@ -1,0 +1,124 @@
+import Dexie from 'dexie'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { exportBackup, restoreBackup } from './backup'
+import { WorkoutDB } from './db'
+import { buyUpgrade, loadGym, syncGym } from './gym'
+import { ensureSeeded } from './seed'
+import * as s from './session'
+
+const DAY = 86_400_000
+const NOW = new Date(2026, 11, 23, 18).getTime()
+let db: WorkoutDB
+let me: number
+let dumbbell: number
+let barbell: number
+const open: Dexie[] = []
+beforeEach(async () => {
+  db = new WorkoutDB(`gym-${Math.random()}`); open.push(db)
+  await ensureSeeded(db)
+  me = (await db.profiles.toCollection().first())!.id
+  dumbbell = (await db.exercises.where('name_key').equals('bench press (dumbbell)').first())!.id
+  barbell = (await db.exercises.where('name_key').equals('squat (barbell)').first())!.id
+})
+afterEach(async () => { for (const d of open.splice(0)) await d.delete() })
+
+async function log(daysAgo: number, exercise = dumbbell, change: Parameters<typeof s.updateSet>[1] = {}, sourceKey: string | null = null) {
+  const at = NOW - daysAgo * DAY
+  const id = await s.startWorkout(me, null, { startedAt: at }, db)
+  await s.addExerciseToWorkout(id, exercise, db)
+  const we = (await db.workout_exercises.where('workout_id').equals(id).first())!
+  for (const x of await db.sets.where('workout_exercise_id').equals(we.id).toArray()) await s.updateSet(x.id, { weight: 50, reps: 10, completed: true, ...change }, db)
+  await db.workouts.update(id, { ended_at: at + 3600_000, source_key: sourceKey })
+  return id
+}
+const rack = async () => (await loadGym(me, db)).items.find((i) => i.id === 'dumbbell-rack')!
+
+it('unlocks the rack on the third dumbbell workout and pays each workout once', async () => {
+  await log(9); await log(7); await log(6, barbell)
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 75, workouts: 3, unlocked: [] })
+  expect(await rack()).toMatchObject({ level: 0, count: 2 })
+  await log(5)
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 25, workouts: 1, unlocked: ['dumbbell-rack'] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [] })
+  expect(await loadGym(me, db)).toMatchObject({ coins: 100, workouts: 4, stage: 0 })
+})
+
+it('gives nothing for imports, warm-ups, unsaved sets or a workout still going', async () => {
+  for (let i = 1; i < 6; i++) await log(i, dumbbell, {}, `hevy-${i}`)
+  await log(10, dumbbell, { type: 'warmup' }); await log(11, dumbbell, { completed: false })
+  await db.workouts.update(await log(0), { ended_at: null })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [] })
+  expect(await rack()).toMatchObject({ level: 0, count: 0 })
+})
+
+it('charges an upgrade once, however often and from wherever it is asked', async () => {
+  for (const d of [9, 7, 5, 3, 2, 1]) await log(d) // 150 coins: enough to pay twice by mistake
+  await syncGym(me, NOW, db)
+  const tab2 = new WorkoutDB(db.name); open.push(tab2)
+  const answers = await Promise.all([buyUpgrade(me, 'dumbbell-rack', 2, NOW, db), buyUpgrade(me, 'dumbbell-rack', 2, NOW, tab2), buyUpgrade(me, 'dumbbell-rack', 2, NOW, db)])
+  expect(answers.filter((a) => a.ok)).toHaveLength(1)
+  expect(await loadGym(me, db)).toMatchObject({ coins: 90 })
+  expect(await buyUpgrade(me, 'dumbbell-rack', 3, NOW, db)).toEqual({ ok: false, why: 'short' })
+  // even a direct write is refused by storage
+  await expect(db.gym_entries.add({ profile_id: me, key: 'upgrade:dumbbell-rack:2', kind: 'upgrade', amount: -60, item: 'dumbbell-rack', level: 2, workout_id: null, created_at: NOW })).rejects.toThrow()
+  tab2.close()
+})
+
+it('pays once when two tabs collect at the same moment', async () => {
+  for (const d of [9, 7, 5]) await log(d)
+  const tab2 = new WorkoutDB(db.name); open.push(tab2)
+  const got = await Promise.all([syncGym(me, NOW, db), syncGym(me, NOW, tab2)])
+  expect(got.reduce((n, g) => n + g.coins, 0)).toBe(75)
+  expect((await loadGym(me, db)).coins).toBe(75)
+  tab2.close()
+})
+
+it('keeps what was earned when a workout is deleted or moved', async () => {
+  const ids = [await log(9), await log(7), await log(5)]
+  await syncGym(me, NOW, db)
+  await s.deleteWorkout(ids[0], db)
+  await s.setWorkoutTimes(ids[1], NOW - 20 * DAY, 3600_000, db)
+  expect((await syncGym(me, NOW, db)).coins).toBe(0)
+  expect(await loadGym(me, db)).toMatchObject({ coins: 75, workouts: 3 })
+  expect(await rack()).toMatchObject({ level: 1, count: 2 })
+})
+
+it('comes back from a backup with the same coins, equipment and no second charge', async () => {
+  for (const d of [9, 7, 5]) await log(d)
+  await syncGym(me, NOW, db)
+  const early = await exportBackup(db)
+  await buyUpgrade(me, 'dumbbell-rack', 2, NOW, db)
+  const late = await exportBackup(db)
+
+  const phone = new WorkoutDB(`gym-${Math.random()}`); open.push(phone)
+  await restoreBackup(JSON.parse(JSON.stringify(late)), phone)
+  expect((await syncGym(me, NOW + DAY, phone)).coins).toBe(0)
+  expect(await loadGym(me, phone)).toMatchObject({ coins: 15 })
+  expect(await buyUpgrade(me, 'dumbbell-rack', 2, NOW, phone)).toEqual({ ok: false, why: 'owned' })
+  // a backup from before the upgrade: the coins are back and so is the old rack
+  await restoreBackup(JSON.parse(JSON.stringify(early)), phone)
+  expect(await loadGym(me, phone)).toMatchObject({ coins: 75, items: [{ level: 1 }, {}, {}] })
+  // a backup from before My Gym existed
+  const { gym_entries: _, ...old } = JSON.parse(JSON.stringify(late.tables))
+  await restoreBackup({ ...late, tables: old }, phone)
+  expect(await loadGym(me, phone)).toMatchObject({ coins: 0 })
+  expect((await syncGym(me, NOW, phone)).coins).toBe(75)
+})
+
+it('still pays a new workout that gets a deleted one’s number on a restored phone', async () => {
+  const id = await log(5)
+  await syncGym(me, NOW, db)
+  await s.deleteWorkout(id, db)
+  await db.workouts.add({ id, profile_id: me, split_day_id: null, started_at: NOW + DAY, ended_at: NOW + DAY + 1, notes: '', title: '', source_key: null })
+  const we = await db.workout_exercises.add({ workout_id: id, exercise_id: dumbbell, position: 0, notes: '', variant: null, superset_id: null })
+  await db.sets.add({ workout_exercise_id: we, set_index: 0, weight: 50, unit: 'lb', reps: 8, type: 'normal', completed: true, rpe: null, distance: null, duration_seconds: null })
+  expect((await syncGym(me, NOW + 2 * DAY, db)).coins).toBe(25)
+})
+
+it('never changes training data', async () => {
+  for (const d of [9, 7, 5]) await log(d)
+  const training = async () => { const { tables } = await exportBackup(db); return JSON.stringify({ ...tables, gym_entries: [] }) }
+  const before = await training()
+  await syncGym(me, NOW, db); await buyUpgrade(me, 'dumbbell-rack', 2, NOW, db); await loadGym(me, db)
+  expect(await training()).toBe(before)
+})

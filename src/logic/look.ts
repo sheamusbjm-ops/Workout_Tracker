@@ -1,19 +1,19 @@
-// How each person's SHEA looks: the choices, their colors, and turning a look into a picture.
+// How the player looks: the choices, their colors, and turning a look into a picture.
 import { COACH_PARTS } from '../components/coachParts'
-import type { CoachLook } from '../db/types'
+import type { Look, ProfileDetails } from '../db/types'
 import type { Option } from './profile'
 
 /** `colors` follow the role letters in coachParts: skin b c d, hair e f g, shirt i j k. `dot` is what the picker shows. */
 export interface Swatch<T extends string> { value: T; label: string; dot: string; colors: readonly [string, string, string] }
 
-const tone = (n: 1 | 2 | 3 | 4 | 5 | 6, light: string, base: string, shade: string): Swatch<CoachLook['skin']> =>
+const tone = (n: 1 | 2 | 3 | 4 | 5 | 6, light: string, base: string, shade: string): Swatch<Look['skin']> =>
   ({ value: `tone${n}`, label: `Skin tone ${n} of 6`, dot: base, colors: [light, base, shade] })
-export const SKINS: readonly Swatch<CoachLook['skin']>[] = [
+export const SKINS: readonly Swatch<Look['skin']>[] = [
   tone(1, '#ffe3cc', '#fbc39f', '#cf835c'), tone(2, '#fdcda0', '#f8a070', '#c46840'), tone(3, '#f0bd8a', '#cf925a', '#97602f'),
   tone(4, '#d09a68', '#a76a3c', '#734322'), tone(5, '#9c6a44', '#74452a', '#4a2917'), tone(6, '#744c36', '#503023', '#301a12'),
 ]
 
-export const HAIR_COLORS: readonly Swatch<CoachLook['hair_color']>[] = [
+export const HAIR_COLORS: readonly Swatch<Look['hair_color']>[] = [
   { value: 'black', label: 'Black', dot: '#29242d', colors: ['#4c4450', '#29242d', '#121013'] },
   { value: 'brown', label: 'Brown', dot: '#743a1c', colors: ['#aa5c28', '#743a1c', '#301410'] },
   { value: 'blond', label: 'Blond', dot: '#dba43c', colors: ['#ffe08c', '#dba43c', '#93601f'] },
@@ -24,7 +24,7 @@ export const HAIR_COLORS: readonly Swatch<CoachLook['hair_color']>[] = [
 
 const PALE = '#fff4e6'
 const DARK = '#1a1416'
-export const SHIRTS: readonly Swatch<CoachLook['shirt']>[] = [
+export const SHIRTS: readonly Swatch<Look['shirt']>[] = [
   { value: 'white', label: 'White', dot: '#ececf0', colors: ['#ececf0', '#b0b0bc', DARK] },
   { value: 'black', label: 'Black', dot: '#36363f', colors: ['#36363f', '#1c1c22', PALE] },
   { value: 'red', label: 'Red', dot: '#b03030', colors: ['#b03030', '#661a1e', PALE] },
@@ -34,38 +34,45 @@ export const SHIRTS: readonly Swatch<CoachLook['shirt']>[] = [
   { value: 'green', label: 'Green', dot: '#2c5434', colors: ['#2c5434', '#142a1c', PALE] },
 ]
 
-export const BUILDS: readonly Option<CoachLook['build']>[] = [
+export const BUILDS: readonly Option<Look['build']>[] = [
   { value: 'lean', label: 'Lean' }, { value: 'jacked', label: 'Jacked' },
 ]
-export const FACES: readonly Option<CoachLook['face']>[] = [
+export const FACES: readonly Option<Look['face']>[] = [
   { value: 'strong', label: 'Strong' }, { value: 'soft', label: 'Soft' },
 ]
-export const HAIRS: readonly Option<CoachLook['hair']>[] = [
+export const HAIRS: readonly Option<Look['hair']>[] = [
   { value: 'short', label: 'Short' }, { value: 'messy', label: 'Messy' }, { value: 'curly', label: 'Curly' }, { value: 'afro', label: 'Afro' },
   { value: 'long', label: 'Long' }, { value: 'braids', label: 'Braids' }, { value: 'bun', label: 'Bun' }, { value: 'bald', label: 'Bald' },
 ]
-export const BEARDS: readonly Option<CoachLook['beard']>[] = [
+export const BEARDS: readonly Option<Look['beard']>[] = [
   { value: 'none', label: 'None' }, { value: 'stubble', label: 'Stubble' }, { value: 'mustache', label: 'Mustache' }, { value: 'full', label: 'Beard' },
 ]
 
-/** What people see until they design their own. */
-export const DEFAULT_LOOK: CoachLook = {
+/** The player until someone creates their own. */
+export const DEFAULT_LOOK: Look = {
   build: 'jacked', face: 'strong', skin: 'tone3', hair: 'short', hair_color: 'black', beard: 'none', glasses: false, shirt: 'white',
 }
 
 const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: SHIRTS } as const
 
 /** A saved look, with the default for anything missing or unknown (old backups, removed options). */
-export function readLook(saved: Partial<CoachLook> | null | undefined): CoachLook {
+export function readLook(saved: Partial<Look> | null | undefined): Look {
   const look: Record<string, unknown> = { ...DEFAULT_LOOK, glasses: saved?.glasses === true }
   for (const [key, options] of Object.entries(CHOICES)) {
-    const v = saved?.[key as keyof CoachLook]
+    const v = saved?.[key as keyof Look]
     if (options.some((o) => o.value === v)) look[key] = v
   }
-  return look as unknown as CoachLook
+  return look as unknown as Look
 }
 
-export function randomLook(random: () => number = Math.random): CoachLook {
+/** The design saved for the coach in an older version, when it can still give the player something new. */
+export function earlierLook(p: Pick<ProfileDetails, 'player_look' | 'coach_look'>): Look | null {
+  if (!p.coach_look) return null
+  const earlier = readLook(p.coach_look)
+  return JSON.stringify(earlier) === JSON.stringify(readLook(p.player_look)) ? null : earlier
+}
+
+export function randomLook(random: () => number = Math.random): Look {
   const pick = <T,>(options: readonly { value: T }[]) => options[Math.floor(random() * options.length)].value
   return {
     build: pick(BUILDS), face: pick(FACES), skin: pick(SKINS), hair: pick(HAIRS), hair_color: pick(HAIR_COLORS),
@@ -76,7 +83,7 @@ export function randomLook(random: () => number = Math.random): CoachLook {
 const colorsOf = <T extends string>(options: readonly Swatch<T>[], value: T) => options.find((o) => o.value === value)!.colors
 
 /** Color for each role letter used in coachParts. */
-export function coachColors(look: CoachLook): Record<string, string> {
+export function lookColors(look: Look): Record<string, string> {
   const [b, c, d] = colorsOf(SKINS, look.skin)
   const [e, f, g] = colorsOf(HAIR_COLORS, look.hair_color)
   const [i, j, k] = colorsOf(SHIRTS, look.shirt)
@@ -84,12 +91,12 @@ export function coachColors(look: CoachLook): Record<string, string> {
 }
 
 /** Parts to draw, back to front. */
-export function coachLayers(look: CoachLook): string[] {
+export function lookLayers(look: Look): string[] {
   return [`body_${look.build}`, `back_${look.hair}`, `face_${look.face}`, `beard_${look.beard}`, `hair_${look.hair}`, look.glasses ? 'glasses' : '']
     .filter((name) => name in COACH_PARTS)
 }
 
-/** The cream behind the coach, so dark hair and dark shirts stand out on the app's black screens. */
+/** The cream behind a character, so dark hair and dark shirts stand out on the app's black screens. */
 const BACKDROP = '#fef0e0'
 
 const pathCache = new Map<string, [role: string, d: string][]>()
@@ -107,13 +114,14 @@ function partPaths(name: string) {
   return paths
 }
 
-export type CoachView = 'face' | 'full'
-const CROP: Record<CoachView, string> = { face: '16 3 37 37', full: '0 0 79 79' }
+/** `cutout` is the whole character with nothing behind them, to stand in a scene. */
+export type LookView = 'face' | 'full' | 'cutout'
+const CROP: Record<LookView, string> = { face: '16 3 37 37', full: '0 0 79 79', cutout: '0 0 79 79' }
 
-/** The whole coach as one image address, so a long chat repeats a picture and not hundreds of shapes. */
-export function coachImage(look: CoachLook, view: CoachView): string {
-  const colors = coachColors(look)
-  const shapes = coachLayers(look).flatMap((name) => partPaths(name).map(([role, d]) => `<path fill="${colors[role]}" d="${d}"/>`))
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges"><path fill="${BACKDROP}" d="M0 0h79v79H0z"/>${shapes.join('')}</svg>`
+/** A whole character as one image address, so a long chat repeats a picture and not hundreds of shapes. */
+export function lookImage(look: Look, view: LookView): string {
+  const colors = lookColors(look)
+  const shapes = lookLayers(look).flatMap((name) => partPaths(name).map(([role, d]) => `<path fill="${colors[role]}" d="${d}"/>`))
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges">${view === 'cutout' ? '' : `<path fill="${BACKDROP}" d="M0 0h79v79H0z"/>`}${shapes.join('')}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

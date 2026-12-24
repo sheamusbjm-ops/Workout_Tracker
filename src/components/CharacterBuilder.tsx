@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import type { CoachLook } from '../db/types'
-import { BEARDS, BUILDS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/coachLook'
+import type { Look } from '../db/types'
+import { BEARDS, BUILDS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/look'
 import type { Option } from '../logic/profile'
-import { CoachAvatar } from './CoachAvatar'
+import { PlayerAvatar } from './PlayerAvatar'
 
 const TABS = ['Body', 'Hair', 'Face', 'Shirt'] as const
 
-/** Pick how SHEA looks. Every tap saves, so the coach on screen changes right away. */
-export function CoachBuilder({ start, onChange }: { start: CoachLook; onChange: (look: CoachLook) => void }) {
+/** Pick how the player looks. Every tap saves, so the character on screen changes right away. */
+export function CharacterBuilder({ start, onChange }: { start: Look; onChange: (look: Look) => void }) {
   const [look, setLook] = useState(start)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Body')
-  function apply(next: CoachLook) { setLook(next); onChange(next) }
-  const set = (changes: Partial<CoachLook>) => apply({ ...look, ...changes })
+  function apply(next: Look) { setLook(next); onChange(next) }
+  const set = (changes: Partial<Look>) => apply({ ...look, ...changes })
 
   return (
     <div className="space-y-4">
@@ -48,16 +48,16 @@ export function CoachBuilder({ start, onChange }: { start: CoachLook; onChange: 
   )
 }
 
-/** Choices shown as small pictures of your coach with that option on. */
+/** Choices shown as small pictures of the player with that option on. */
 function Pictures<T extends string>({ label, options, value, preview, onPick, view = 'face' }: {
-  label: string; options: readonly Option<T>[]; value: T; preview: (v: T) => CoachLook; onPick: (v: T) => void; view?: 'face' | 'full'
+  label: string; options: readonly Option<T>[]; value: T; preview: (v: T) => Look; onPick: (v: T) => void; view?: 'face' | 'full'
 }) {
   return (
     <div role="group" aria-label={label} className="grid grid-cols-4 gap-2">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)}
           className={`flex flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-xs ${value === o.value ? 'bg-zinc-700 font-semibold ring-2 ring-zinc-100' : 'bg-zinc-800 text-zinc-300 active:bg-zinc-700'}`}>
-          <CoachAvatar size={view === 'face' ? 44 : 72} view={view} look={preview(o.value)} alt="" className="!rounded-lg" />
+          <PlayerAvatar size={view === 'face' ? 44 : 72} view={view} look={preview(o.value)} alt="" className="!rounded-lg" />
           {o.label}
         </button>
       ))}

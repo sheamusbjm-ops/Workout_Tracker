@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { HealthDayRow } from './types'
+import type { GymEntry, HealthDayRow } from './types'
 import type {
   BodyWeight, CoachChange, CoachMessage, CoachWeek, Exercise, Food, FoodEntry, NutritionTarget, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
@@ -25,6 +25,7 @@ export class WorkoutDB extends Dexie {
   coach_changes!: EntityTable<CoachChange, 'id'>
   coach_weeks!: EntityTable<CoachWeek, 'id'>
   health_days!: EntityTable<HealthDayRow, 'id'>
+  gym_entries!: EntityTable<GymEntry, 'id'>
 
   constructor(name = 'workout-tracker') {
     super(name)
@@ -66,6 +67,15 @@ export class WorkoutDB extends Dexie {
     this.version(7).stores({
       health_days: '++id, profile_id, &[profile_id+day]',
     })
+    // v8: My Gym coins and equipment. A new table only; training data is untouched.
+    this.version(8).stores({
+      gym_entries: '++id, profile_id, &[profile_id+key]',
+    })
+
+    // source_key is unique. Safari (every iPhone browser and the iPhone app) counts null as a value and refuses the
+    // second one, so a second workout could not be started. A missing field is fine everywhere: never store null.
+    // This covers every way in, restored backups included.
+    this.workouts.hook('creating', (_key, w) => { if (w.source_key == null) delete w.source_key })
   }
 }
 

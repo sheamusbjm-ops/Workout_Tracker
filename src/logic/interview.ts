@@ -7,7 +7,7 @@ import {
 } from './profile'
 
 export type StepId =
-  | 'coach' | 'name' | 'age' | 'body' | 'sex' | 'goal' | 'goal_weight' | 'experience' | 'training_days'
+  | 'player' | 'name' | 'age' | 'body' | 'sex' | 'goal' | 'goal_weight' | 'experience' | 'training_days'
   | 'equipment' | 'activity' | 'injuries' | 'diet' | 'allergies' | 'contact' | 'done'
 
 export interface InterviewContext {
@@ -39,15 +39,15 @@ const list = (items: string[] | null, notes: string, none: string) => {
 
 export const STEPS: readonly Step[] = [
   {
-    id: 'coach',
-    ask: () => 'Hey, I’m SHEA, your coach. First, make me look how you want. You can change it any time.',
-    answer: ({ profile: p }) => (p.coach_look === null ? null : 'That’s my coach'),
+    id: 'player',
+    ask: () => 'Hey, I’m SHEA, your coach. First, create your character. That’s you in My Gym, and you can change it any time.',
+    answer: ({ profile: p }) => (p.player_look === null ? null : 'That’s me'),
   },
   {
     id: 'name', required: true,
     ask: ({ workouts }) => (workouts > 0
-      ? `Now you. Your ${workouts} ${workouts === 1 ? 'workout is' : 'workouts are'} all still here. I just want to know the person behind them. What should I call you?`
-      : 'Now you. A few quick questions so I can coach you and not some average person. What should I call you?'),
+      ? `Now the real you. Your ${workouts} ${workouts === 1 ? 'workout is' : 'workouts are'} all still here. I just want to know the person behind them. What should I call you?`
+      : 'Now the real you. A few quick questions so I can coach you and not some average person. What should I call you?'),
     answer: ({ profile: p }) => (p.name === DEFAULT_NAME ? null : p.name),
   },
   {

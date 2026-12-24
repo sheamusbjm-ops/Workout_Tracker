@@ -11,7 +11,7 @@ export function BottomNav({ route }: { route: string }) {
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-900 bg-zinc-950/95 backdrop-blur pb-safe">
       <ul className="mx-auto flex max-w-xl">
         {tabs.map((t) => {
-          const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done')
+          const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done') || route.startsWith('/gym')
             : route.startsWith(t.path) || (t.path === '/progress' && /^\/(lift|muscles|history|log-past)/.test(route))
               || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profile|health)/.test(route))
           return (

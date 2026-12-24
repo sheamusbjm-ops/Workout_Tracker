@@ -4,6 +4,7 @@ import { backupFileName, exportBackup, exportCsv, restoreBackup, workoutsSinceBa
 import { setSetting, useSettings } from '../db/settings'
 import { saveFile } from '../download'
 import { fmtDate, plural } from '../format'
+import { QuietButton } from './kit'
 import { Button } from './ui'
 
 export async function backupNow(): Promise<boolean> {
@@ -55,11 +56,11 @@ export function BackupPrompt() {
   const since = useLiveQuery(() => workoutsSinceBackup(settings.lastBackupAt), [settings.lastBackupAt])
   if (since === undefined || since < settings.backupEvery) return null
   return (
-    <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
-      <p className="text-amber-200">
+    <div className="border-y border-line py-4">
+      <p>
         {plural(since, 'workout')} since your last backup. Your data is saved on this phone, not in the cloud, so save a copy.
       </p>
-      <Button variant="primary" className="mt-3 w-full" onClick={backupNow}>Back up now</Button>
+      <QuietButton className="mt-3 w-full" onClick={backupNow}>Back up now</QuietButton>
     </div>
   )
 }
