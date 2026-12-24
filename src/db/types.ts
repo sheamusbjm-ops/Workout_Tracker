@@ -41,12 +41,26 @@ export interface ProfileDetails {
   /** foods to avoid; [] = asked, none */
   allergies: string[] | null
   food_notes: string
+  /** null = hasn't designed their coach; read it through readLook() */
+  coach_look: CoachLook | null
   /** epoch ms; null = the coach interview hasn't been finished */
   interview_done_at: number | null
   /** id of the interview question to resume at */
   interview_step: string | null
   /** epoch ms when they chose "finish later": the home screen shows a reminder card instead */
   interview_later_at: number | null
+}
+
+/** How this person designed SHEA. The choices and their drawings are in src/logic/coachLook.ts. */
+export interface CoachLook {
+  build: 'lean' | 'jacked'
+  face: 'strong' | 'soft'
+  skin: 'tone1' | 'tone2' | 'tone3' | 'tone4' | 'tone5' | 'tone6'
+  hair: 'short' | 'messy' | 'curly' | 'afro' | 'long' | 'braids' | 'bun' | 'bald'
+  hair_color: 'black' | 'brown' | 'blond' | 'red' | 'gray' | 'pink'
+  beard: 'none' | 'stubble' | 'mustache' | 'full'
+  glasses: boolean
+  shirt: 'white' | 'black' | 'red' | 'blue' | 'purple' | 'gold' | 'green'
 }
 
 /** The app's one user. Bodyweight is not here: it lives in body_weights, one entry per day. */

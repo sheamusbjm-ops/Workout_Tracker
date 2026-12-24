@@ -9,8 +9,10 @@ import { DEFAULT_SPLIT_NAME } from '../db/seed'
 import { setActiveSplit, updateProfile } from '../db/repo'
 import type { Profile, Unit } from '../db/types'
 import { CoachAvatar } from '../components/CoachAvatar'
+import { CoachBuilder } from '../components/CoachBuilder'
 import { ChoiceList, HeightInput, MultiChips, NumberChips, UnitToggle } from '../components/ProfileFields'
 import { Button, TextInput } from '../components/ui'
+import { readLook } from '../logic/coachLook'
 import {
   currentStep, goalChange, picksProgram, progress, stepAfter, stepBefore, suggestedProgram, transcript,
   type InterviewContext, type StepId,
@@ -69,7 +71,7 @@ export function Interview() {
       </header>
 
       <div className="flex flex-1 flex-col justify-end gap-3 py-4">
-        {transcript(ctx).length === 0 && <CoachAvatar size={240} view="full" className="mx-auto mb-2" />}
+        {transcript(ctx).length === 0 && <CoachAvatar size={180} view="full" className="mx-auto" />}
         {transcript(ctx).map((t) => (
           <div key={t.id} className="space-y-3">
             <Bubble>{t.ask}</Bubble>
@@ -109,6 +111,12 @@ type Save = (changes?: Partial<Omit<Profile, 'id'>>) => Promise<void>
 function Answer({ id, ctx, save }: { id: StepId; ctx: InterviewContext; save: Save }) {
   const { profile: p } = ctx
   switch (id) {
+    case 'coach': return (
+      <div className="space-y-3">
+        <CoachBuilder start={readLook(p.coach_look)} onChange={(coach_look) => void updateProfile(p.id, { coach_look })} />
+        <Button variant="primary" className="w-full" onClick={() => save()}>{p.coach_look === null ? 'Looks good' : 'That’s my coach'}</Button>
+      </div>
+    )
     case 'name': return <NameAnswer p={p} save={save} />
     case 'age': return <AgeAnswer ctx={ctx} save={save} />
     case 'body': return <BodyAnswer ctx={ctx} save={save} />
