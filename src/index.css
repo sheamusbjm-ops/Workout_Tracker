@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./theme.css";
 
+html { color-scheme: dark; } /* date pickers, checkboxes and scrollbars */
 html, body, #root { height: 100%; }
 body {
   margin: 0;

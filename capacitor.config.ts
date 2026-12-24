@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   ios: {
     // Content runs under the notch/home bar like the installed web app does.
     contentInset: 'never',
-    backgroundColor: '#09090b',
+    backgroundColor: '#0e0e10',
     // Lets the user long-press links etc. like Safari; no remote debugging in release builds.
     webContentsDebuggingEnabled: false,
   },

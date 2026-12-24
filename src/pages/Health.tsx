@@ -25,6 +25,7 @@ const KIND_LABELS: Record<HealthKind, [title: string, one: string]> = {
 }
 
 export function Health() {
+  const { showCoach } = useSettings()
   const [today] = useState(() => dayKey(Date.now()))
   const [progress, setProgress] = useState<number | null>(null)
   const [data, setData] = useState<AppleHealthData | null>(null)
@@ -74,19 +75,20 @@ export function Health() {
 
   return (
     <Page title="Health data" back={<BackLink href="#/more">More</BackLink>}>
-      <p className="mb-4 text-sm text-zinc-400">
-        SHEA uses this in your weekly summary. It stays on this phone and is never sent to AI chat.
+      <p className="mb-4 text-sm text-dim">
+        {showCoach ? 'SHEA uses this in your weekly summary. It stays on this phone and is never sent to AI chat.'
+          : 'Coach SHEA is turned off, so nothing uses this right now. It stays on this phone.'}
       </p>
 
-      {error && <p role="alert" className="mb-4 rounded-xl bg-zinc-900 p-4 text-red-400">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-xl bg-raised p-4 text-mark">{error}</p>}
       {result && (
-        <div role="status" className="mb-4 rounded-xl bg-zinc-900 p-4">
+        <div role="status" className="mb-4 rounded-xl bg-raised p-4">
           <p className="font-semibold">{!native ? 'Import finished' : result.days + result.weights + result.keptWeights > 0 ? 'Up to date with Apple Health' : 'Nothing to bring in yet'}</p>
           {native && result.days + result.weights + result.keptWeights === 0 ? (
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-soft">
               Either Apple Health is empty or SHEA isn’t allowed to read it. To check, open Health, tap your picture, then Apps, then SHEA.
             </p>
-          ) : <p className="text-sm text-zinc-300">
+          ) : <p className="text-sm text-soft">
             {plural(result.days, 'day')} of health data and {plural(result.weights, 'weigh-in')} saved.
             {result.keptWeights > 0 && ` On ${plural(result.keptWeights, 'day')} you had already logged a weight yourself, so I kept yours.`}
           </p>}
@@ -94,17 +96,17 @@ export function Health() {
       )}
 
       {data && (
-        <section className="mb-4 space-y-3 rounded-xl bg-zinc-900 p-4">
+        <section className="mb-4 space-y-3 rounded-xl bg-raised p-4">
           <h2 className="text-lg font-semibold">What should I bring in?</h2>
           {HEALTH_KINDS.map((k) => {
             const days = found(data, k)
             const [title, one] = KIND_LABELS[k]
             return (
               <label key={k} className={`flex min-h-12 items-center gap-3 ${days.length === 0 ? 'opacity-50' : ''}`}>
-                <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={kinds.has(k)} disabled={days.length === 0} onChange={() => toggle(k)} />
+                <input type="checkbox" className="h-6 w-6 accent-accent" checked={kinds.has(k)} disabled={days.length === 0} onChange={() => toggle(k)} />
                 <span>
                   <span className="block">{title}</span>
-                  <span className="block text-sm text-zinc-400">
+                  <span className="block text-sm text-dim">
                     {days.length === 0 ? 'None in this file' : `${plural(days.length, one)}, ${fmtDay(days[0])} to ${fmtDay(days[days.length - 1])}`}
                   </span>
                 </span>
@@ -128,11 +130,11 @@ export function Health() {
             </>}
             {weight && (
               <Card title={native ? 'Latest synced weight' : 'Latest imported weight'} value={`${fmtWeight(weight.weight)} ${weight.unit}`}
-                note={<a className="text-amber-200" href="#/progress/body">See trend ›</a>} />
+                note={<a className="text-soft" href="#/progress/body">See trend ›</a>} />
             )}
           </div>
           {last && (
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-xs text-dim">
               Averages for the 7 days up to {fmtDay(last)}, compared with the 4 weeks before.
               {!native && last < addDays(today, -7) && ' Import a new export to catch up.'}
             </p>
@@ -141,42 +143,42 @@ export function Health() {
       )}
 
       {progress !== null ? (
-        <section role="status" className="rounded-xl bg-zinc-900 p-4">
+        <section role="status" className="rounded-xl bg-raised p-4">
           <p className="font-semibold">{native ? 'Reading Apple Health…' : 'Reading your export…'}</p>
-          <p className="text-sm text-zinc-400">{native ? 'The first time can take a minute.' : 'Years of watch data can take a minute.'} Keep this screen open.</p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
-            <div className="h-full rounded-full bg-zinc-100" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <p className="text-sm text-dim">{native ? 'The first time can take a minute.' : 'Years of watch data can take a minute.'} Keep this screen open.</p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-control">
+            <div className="h-full rounded-full bg-soft" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
         </section>
       ) : native ? (
-        <section className="rounded-xl bg-zinc-900 p-4">
+        <section className="rounded-xl bg-raised p-4">
           <h2 className="text-lg font-semibold">{healthSyncAt === null ? 'Connect Apple Health' : 'Connected to Apple Health'}</h2>
-          <p className="mt-2 text-sm text-zinc-300">
+          <p className="mt-2 text-sm text-soft">
             {healthSyncAt === null
               ? 'I’ll bring in up to 10 years of history, then catch up each time you open SHEA. iOS asks what you want to share.'
               : `Last synced ${new Date(healthSyncAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. I catch up each time you open SHEA.`}
           </p>
           <Button variant="primary" className="mt-4 w-full" onClick={sync}>{healthSyncAt === null ? 'Connect Apple Health' : 'Sync now'}</Button>
           {healthSyncAt !== null && <Button variant="ghost" className="mt-2 w-full" onClick={() => { setResult(null); void stopHealthSync() }}>Stop syncing</Button>}
-          <p className="mt-3 text-xs text-zinc-400">
+          <p className="mt-3 text-xs text-dim">
             I only read weight, body fat, sleep, steps and resting heart rate, and I never write to Apple Health.
             Watches and rings show up if they share with Apple Health.
           </p>
         </section>
       ) : !data && (
-        <section className="rounded-xl bg-zinc-900 p-4">
+        <section className="rounded-xl bg-raised p-4">
           <h2 className="text-lg font-semibold">{has ? 'Import a newer export' : 'Import from Apple Health'}</h2>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-zinc-300">
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-soft">
             <li>On your iPhone, open <strong>Health</strong> and tap your picture at the top.</li>
             <li>Tap <strong>Export All Health Data</strong>. It can take a few minutes.</li>
             <li>Choose <strong>Save to Files</strong>, then pick that file here.</li>
           </ol>
-          <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-zinc-100 font-semibold text-zinc-950">
+          <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center rounded-xl bg-accent font-semibold text-on-accent">
             Choose export.zip
             <input type="file" accept=".zip,.xml,application/zip,text/xml" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void open(f) }} />
           </label>
-          <p className="mt-3 text-xs text-zinc-400">
+          <p className="mt-3 text-xs text-dim">
             I only read weight, body fat, sleep, steps and resting heart rate. Medical records and everything else in the file are skipped.
             Watches and rings show up if they share with Apple Health. Afterward you can delete the file from Files.
           </p>
@@ -184,7 +186,7 @@ export function Health() {
       )}
 
       {has && !data && progress === null && (
-        <Button variant="ghost" className="mt-4 w-full !text-red-400" onClick={async () => {
+        <Button variant="ghost" className="mt-4 w-full !text-mark" onClick={async () => {
           if (!confirm(`Remove everything from Apple Health${healthSyncAt === null ? '' : ' and stop syncing'}? Weights you logged yourself stay.`)) return
           await removeHealthData(profile.id); setResult(null)
         }}>{native ? 'Remove health data from SHEA' : 'Remove imported health data'}</Button>
@@ -195,10 +197,10 @@ export function Health() {
 
 function Card({ title, value, note }: { title: string; value: string; note: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-zinc-900 px-4 py-3">
-      <p className="text-xs text-zinc-400">{title}</p>
+    <div className="rounded-2xl bg-raised px-4 py-3">
+      <p className="text-xs text-dim">{title}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs text-zinc-400">{note}</p>
+      <p className="mt-0.5 text-xs text-dim">{note}</p>
     </div>
   )
 }

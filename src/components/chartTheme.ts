@@ -1,8 +1,8 @@
-/** Dark-mode chart tokens. Series colours validated (dataviz validator) against #18181b. */
+/** Chart colors, from the picked theme. The second series is a fixed blue (validated against the dark cards). */
 export const CHART = {
-  series: ['#d97706', '#0284c7'],
-  grid: '#3f3f46',
+  series: ['var(--color-mark)', '#3987e5'],
+  grid: 'var(--color-line)',
   axis: '#52525b',
-  text: '#d4d4d8',
-  tooltip: { background: '#27272a', border: '1px solid #52525b', borderRadius: 8, color: '#f4f4f5' },
+  text: 'var(--color-dim)',
+  tooltip: { background: 'var(--color-control)', border: '1px solid #52525b', borderRadius: 8, color: 'var(--color-soft)' },
 } as const

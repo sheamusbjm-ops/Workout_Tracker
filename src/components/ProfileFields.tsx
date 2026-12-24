@@ -4,7 +4,7 @@ import type { Unit } from '../db/types'
 import { cmToFtIn, ftInToCm, validHeight, type Option } from '../logic/profile'
 import { TextInput } from './ui'
 
-const picked = 'bg-zinc-100 text-zinc-950'
+const picked = 'bg-soft text-ink'
 
 export function ChoiceList<T extends string | number>({ options, value, onPick, label }: {
   options: readonly Option<T>[]; value: T | null; onPick: (v: T) => void; label: string
@@ -13,9 +13,9 @@ export function ChoiceList<T extends string | number>({ options, value, onPick, 
     <div role="group" aria-label={label} className="space-y-2">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)}
-          className={`block min-h-12 w-full rounded-xl px-4 py-2.5 text-left ${value === o.value ? picked : 'bg-zinc-800 active:bg-zinc-700'}`}>
+          className={`block min-h-12 w-full rounded-xl px-4 py-2.5 text-left ${value === o.value ? picked : 'bg-control active:bg-line'}`}>
           <span className="block font-medium">{o.label}</span>
-          {o.note && <span className={`block text-sm ${value === o.value ? 'text-zinc-600' : 'text-zinc-400'}`}>{o.note}</span>}
+          {o.note && <span className={`block text-sm ${value === o.value ? 'text-ink/70' : 'text-dim'}`}>{o.note}</span>}
         </button>
       ))}
     </div>
@@ -29,7 +29,7 @@ export function NumberChips({ options, value, onPick, label }: {
     <div role="group" aria-label={label} className="grid grid-cols-7 gap-1.5">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)}
-          className={`h-12 rounded-xl text-lg tabular-nums ${value === o.value ? picked : 'bg-zinc-800 active:bg-zinc-700'}`}>{o.label}</button>
+          className={`h-12 rounded-xl text-lg tabular-nums ${value === o.value ? picked : 'bg-control active:bg-line'}`}>{o.label}</button>
       ))}
     </div>
   )
@@ -44,7 +44,7 @@ export function MultiChips({ options, value, onChange, label }: {
         const on = value.includes(o)
         return (
           <button key={o} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((v) => v !== o) : [...value, o])}
-            className={`min-h-11 rounded-full px-4 text-sm ${on ? picked : 'bg-zinc-800 active:bg-zinc-700'}`}>{o}</button>
+            className={`min-h-11 rounded-full px-4 text-sm ${on ? picked : 'bg-control active:bg-line'}`}>{o}</button>
         )
       })}
     </div>
@@ -53,10 +53,10 @@ export function MultiChips({ options, value, onChange, label }: {
 
 export function UnitToggle({ unit, onChange, labels }: { unit: Unit; onChange: (u: Unit) => void; labels: Record<Unit, string> }) {
   return (
-    <div role="group" aria-label="Units" className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-950 p-1 text-sm">
+    <div role="group" aria-label="Units" className="grid grid-cols-2 gap-1 rounded-xl bg-ink p-1 text-sm">
       {(['lb', 'kg'] as const).map((u) => (
         <button key={u} type="button" aria-pressed={unit === u} onClick={() => onChange(u)}
-          className={`h-10 rounded-lg ${unit === u ? 'bg-zinc-700 font-semibold' : 'text-zinc-400'}`}>{labels[u]}</button>
+          className={`h-11 rounded-lg ${unit === u ? 'bg-line font-semibold' : 'text-dim'}`}>{labels[u]}</button>
       ))}
     </div>
   )
@@ -79,13 +79,13 @@ export function HeightInput({ cm, unit, onChange }: { cm: number | null; unit: U
   }
 
   if (unit === 'kg') {
-    return <TextInput inputMode="numeric" aria-label="Height in centimeters" placeholder="Height, cm" value={metric} className="!bg-zinc-800"
+    return <TextInput inputMode="numeric" aria-label="Height in centimeters" placeholder="Height, cm" value={metric} className="!bg-control"
       onChange={(e) => { setMetric(e.target.value); report(e.target.value.trim() ? int(e.target.value) : null) }} />
   }
   return (
     <div className="grid grid-cols-2 gap-2">
-      <TextInput inputMode="numeric" aria-label="Height, feet" placeholder="Feet" value={ft} className="!bg-zinc-800" onChange={(e) => imperial(e.target.value, inch)} />
-      <TextInput inputMode="numeric" aria-label="Height, inches" placeholder="Inches" value={inch} className="!bg-zinc-800" onChange={(e) => imperial(ft, e.target.value)} />
+      <TextInput inputMode="numeric" aria-label="Height, feet" placeholder="Feet" value={ft} className="!bg-control" onChange={(e) => imperial(e.target.value, inch)} />
+      <TextInput inputMode="numeric" aria-label="Height, inches" placeholder="Inches" value={inch} className="!bg-control" onChange={(e) => imperial(ft, e.target.value)} />
     </div>
   )
 }

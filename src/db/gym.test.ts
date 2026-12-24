@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { exportBackup, restoreBackup } from './backup'
 import { WorkoutDB } from './db'
-import { buyUpgrade, loadGym, syncGym } from './gym'
+import { buyUpgrade, loadGym, placeItem, syncGym, wearKit } from './gym'
 import { ensureSeeded } from './seed'
 import * as s from './session'
 
@@ -155,4 +155,47 @@ it('acts out only what was logged in SHEA today', async () => {
   await db.food_entries.add({ profile_id: me, day: '2026-12-23', logged_at: NOW - 9 * 3600_000 } as never)
   expect((await loadGym(me, db, NOW)).today).toEqual(['eat', 'train', 'check-in'])
   expect((await loadGym(me, db, NOW + DAY)).today).toEqual([])
+})
+
+it('compares with imported workouts for badges, and still pays only for the ones done here', async () => {
+  await log(9, dumbbell, { weight: 60 }, 'hevy:1')
+  expect(await syncGym(me, NOW, db)).toMatchObject({ coins: 0, workouts: 0, badges: [] })
+  await log(3, dumbbell, { weight: 55 })
+  expect((await syncGym(me, NOW, db)).badges).toEqual([]) // not better than the imported 60
+  await log(2, dumbbell, { weight: 65 })
+  expect(await syncGym(me, NOW, db)).toMatchObject({ coins: 25, workouts: 1, badges: ['pr'] })
+  expect(await loadGym(me, db, NOW)).toMatchObject({ workouts: 2, coins: 50 })
+})
+
+const press = async (from: number, n = 5) => { const bench = (await db.exercises.where('name_key').equals('bench press (barbell)').first())!.id; for (let i = 0; i < n; i++) await log(from + i, bench) }
+
+it('swaps equipment in and out of storage without losing any of it, and a backup keeps the room', async () => {
+  for (const d of [9, 7, 5]) await log(d)
+  await press(10)
+  await syncGym(me, NOW, db)
+  expect((await loadGym(me, db)).room).toEqual({ front: 'dumbbell-rack', back: null })
+  expect(await placeItem(me, 'power-rack', true, db)).toBe(false) // still locked
+  expect(await placeItem(me, 'bench', false, db)).toBe(true) // already stored: the rack stays
+  expect((await loadGym(me, db)).room.front).toBe('dumbbell-rack')
+  await buyUpgrade(me, 'dumbbell-rack', 2, NOW, db)
+  await placeItem(me, 'bench', true, db)
+  const gym = await loadGym(me, db)
+  expect(gym.room.front).toBe('bench')
+  expect(gym.items.find((i) => i.id === 'dumbbell-rack')!.level).toBe(2)
+  await placeItem(me, 'bench', false, db)
+  expect((await loadGym(me, db)).room.front).toBeNull()
+  await placeItem(me, 'dumbbell-rack', true, db)
+
+  const file = JSON.parse(JSON.stringify(await exportBackup(db)))
+  await restoreBackup(file, db)
+  expect((await loadGym(me, db)).room).toEqual({ front: 'dumbbell-rack', back: null })
+})
+
+it('lets the player wear only outfits that are earned', async () => {
+  await log(9); await log(7)
+  await syncGym(me, NOW, db)
+  expect(await wearKit(me, 'beast', db)).toBe(false)
+  expect((await db.profiles.get(me))!.player_look).toBeNull()
+  expect(await wearKit(me, 'court', db)).toBe(true)
+  expect((await db.profiles.get(me))!.player_look).toMatchObject({ shirt: 'blue', band: 'white', hair: 'short' })
 })

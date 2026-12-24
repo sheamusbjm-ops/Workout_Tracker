@@ -166,7 +166,7 @@ export function BodyFigure({ side, level, selected, onSelect, label, compact = f
         {layer(sideShapes, 't', texture)}
         {center.map((s, i) => texture(s, `tc${i}`))}
       </svg>
-      {!compact && <figcaption className="mt-1 text-xs uppercase tracking-wide text-zinc-500">{side}</figcaption>}
+      {!compact && <figcaption className="mt-1 text-xs uppercase tracking-wide text-dim">{side}</figcaption>}
     </figure>
   )
 }

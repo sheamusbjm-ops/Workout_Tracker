@@ -4,7 +4,7 @@ import { logBodyWeight } from './bodyweight'
 import { WorkoutDB } from './db'
 import { lookupBarcode } from './foodLookup'
 import {
-  addEntry, autoTargetIsStale, archiveFood, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, ownFoods, repeatEntries, resolveFood,
+  addEntry, autoTargetIsStale, archiveFood, deleteEntries, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, ownFoods, repeatEntries, resolveFood,
   saveAutoTarget, saveFood, saveTarget, summarizeNutrition, updateFood, usualFoods,
 } from './nutrition'
 import { EMPTY_DETAILS } from './profileDefaults'
@@ -83,6 +83,18 @@ describe('quick repeat', () => {
     await repeatEntries(last.entries, '2026-12-23', 'breakfast', db)
     expect((await getNutritionDay(me, '2026-12-23', db)).totals.kcal).toBe(255)
     expect(await lastMeal(me, 'dinner', '2026-12-23', db)).toBeNull()
+  })
+  it('repeats only into an empty meal, and undo removes just those entries', async () => {
+    await eat('2026-12-22', 'dinner', 'rice', 200); await eat('2026-12-22', 'dinner', 'chicken', 300)
+    await eat('2026-12-23', 'lunch', 'soup', 150)
+    const last = (await lastMeal(me, 'dinner', '2026-12-23', db))!
+    const both = await Promise.all([repeatEntries(last.entries, '2026-12-23', 'dinner', db), repeatEntries(last.entries, '2026-12-23', 'dinner', db)])
+    const ids = both.flat()
+    expect(ids).toHaveLength(2)
+    expect((await getNutritionDay(me, '2026-12-23', db)).entry_count).toBe(3)
+    await deleteEntries(ids, db)
+    expect((await entriesForDay(me, '2026-12-23', db)).map((e) => e.name)).toEqual(['soup'])
+    expect((await entriesForDay(me, '2026-12-22', db))).toHaveLength(2)
   })
   it('ranks usual foods for the meal and keeps the last amount', async () => {
     await eat('2026-12-20', 'breakfast', 'oats', 150); await eat('2026-12-21', 'breakfast', 'oats', 300, { quantity: 2 })

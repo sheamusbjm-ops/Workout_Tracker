@@ -10,6 +10,10 @@ import {
   muscleName, recentFeels, swapProposal, WEEKLY_SETS_GOAL,
 } from './coachChanges'
 import type { CoachEngine, CoachReply, CoachRequest } from './coachEngine'
+import { liftGoal, lightWeekPlan, nextLifts, nextTarget, onTrack, planAnswer, reviewRoutine, targetText, timeOff, weekAhead, whenUp, whyPlan, whyWeight } from './coachPlanChat'
+import { brag, bulkOrCut, findTerm, joke, roast, termReply } from './coachKnowledge'
+import { hash, withVoice } from './coachVoice'
+import { runningPlan } from './coachPlan'
 import { alternatives, comparableSessions, lastSessionFor, liftPoints, muscleWeeks, stall, workingSets, workoutsPerWeek } from './coachLifts'
 import { localDay, nutritionRead, weightTrend, weekSummary } from './coachWeek'
 import { fatigueAt, hoursUntilRecovered, recoveryPct } from './muscleStats'
@@ -23,8 +27,8 @@ type Out = Partial<CoachReply> & { text: string }
 
 const ALIASES: [RegExp, string][] = [
   [/\bohp\b|\bmilitary press\b/g, 'overhead press'], [/\brdls?\b/g, 'romanian deadlift'], [/\bpull ?downs?\b/g, 'pulldown'],
-  [/\bbenching\b/g, 'bench press'], [/\bbench\b(?! press)/g, 'bench press'], [/\bsquats\b|\bsquatting\b/g, 'squat'],
-  [/\bdeadlifts\b|\bdeadlifting\b/g, 'deadlift'], [/\bpull ?-?ups?\b/g, 'pull up'], [/\bchin ?-?ups?\b/g, 'chin up'],
+  [/\bbench(ing|ed)\b/g, 'bench press'], [/\bbench\b(?! press)/g, 'bench press'], [/\bsquats\b|\bsquatt(ing|ed)\b/g, 'squat'],
+  [/\bdeadlifts\b|\bdeadlift(ing|ed)\b/g, 'deadlift'], [/\bpull ?-?ups?\b/g, 'pull up'], [/\bchin ?-?ups?\b/g, 'chin up'],
   [/\bpush ?-?ups?\b/g, 'push up'], [/\bdb\b/g, 'dumbbell'], [/\bbb\b/g, 'barbell'], [/\blat raises?\b/g, 'lateral raise'],
   [/\bcurls\b/g, 'curl'], [/\brows\b/g, 'row'], [/\bdips\b/g, 'dip'], [/\blunges\b/g, 'lunge'], [/\bbiceps curl\b/g, 'bicep curl'],
   [/\braises\b/g, 'raise'], [/\bflys\b|\bflies\b|\bflyes\b/g, 'fly'], [/\bshrugs\b/g, 'shrug'], [/\bpush ?downs?\b/g, 'pushdown'], [/\bextensions\b/g, 'extension'], [/\bpresses\b/g, 'press'], [/\bskull ?crushers?\b/g, 'skullcrusher'],
@@ -111,15 +115,43 @@ type Handler = (r: CoachRequest, lift: CoachExercise | null, muscles: Muscle[]) 
 const HANDLERS = {
   hello: ({ snapshot: s }) => ({
     text: s.workouts.length === 0
-      ? "Hey, I'm SHEA. Once you log a workout I can talk about your numbers. Until then, ask me about sets, reps, rest or how to start."
-      : `Hey${s.profile.name && s.profile.name !== 'Me' ? ` ${s.profile.name}` : ''}. ${plural(s.workouts.length, 'workout')} in your log, so I have something to work with. What's on your mind?`,
+      ? "I'm SHEA, your coach. Nothing in your log yet, which means nobody's better than you and nobody's worse. Do one workout and I'll have real numbers to talk about. Until then, ask me anything about training."
+      : `${s.profile.name && s.profile.name !== 'Me' ? `${s.profile.name}! ` : 'There you are. '}${plural(s.workouts.length, 'workout')} in the book. What are we working on?`,
     chips: ['What should I do today?', 'How was my week?', 'What am I ready to go up on?'],
   }),
-  thanks: () => ({ text: 'Any time. Go get it.' }),
+  thanks: () => ({ text: 'That\'s the job. Now go do yours.' }),
   help: () => ({
-    text: 'I read your log. Ask me what to train today, whether a lift is moving, what weight to use, if a muscle gets enough work, how recovered you are, or what to swap when something hurts or a machine is taken. I also cover sleep, protein, rest times and light weeks.',
-    chips: ['What should I do today?', "How's my bench?", 'Do I train back enough?'],
+    text: 'I read your log. Ask me for a plan, what to train today, whether a lift is moving, what weight to use, if a muscle gets enough work, how recovered you are, what some gym word means, or what to swap when something hurts or a machine is taken. I also cover sleep, protein, rest times and light weeks.',
+    chips: ['Make me a plan', 'What should I do today?', "How's my bench?"],
   }),
+
+  plan: (r, _lift, muscles) => planAnswer(r, muscles),
+  plan_why: (r) => whyPlan(r),
+  on_track: (r) => onTrack(r),
+  next_lifts: (r) => nextLifts(r),
+  weight_why: (r, lift) => whyWeight(r, lift),
+  week_n: (r) => weekAhead(r),
+  when_up: (r, lift) => whenUp(r, lift),
+  time_off: (r) => timeOff(r),
+  routine_check: (r) => reviewRoutine(r),
+  goal_lift: (r, lift): Out => (lift && liftGoal(r, lift)) || HANDLERS.progress(r, lift),
+
+  bulk_or_cut: ({ snapshot: s }) => bulkOrCut(s),
+  brag: ({ snapshot: s, text }, lift) => brag(s, text.toLowerCase(), lift),
+  my_max: ({ snapshot: s }, lift) => {
+    const best = (id: number) => { const p = liftPoints(s, id).filter((x) => x.date > s.now - 84 * DAY_MS); return p.length > 0 ? Math.max(...p.map((x) => x.e1rm)) : null }
+    const say = (n: number) => `about ${Math.round(n)} ${s.profile.unit}`
+    if (lift) {
+      const b = best(lift.id)
+      return b === null ? { text: `I need a weighted set of ${lift.name} from the last 12 weeks to estimate your max.` }
+        : { text: `Your sets put your ${lift.name} max at ${say(b)}. That's an estimate, so don't load it cold. Nobody needs a hero on a Tuesday.`, links: [{ label: `See ${lift.name}`, href: `#/lift/${lift.id}` }] }
+    }
+    const top = [...s.sessions.keys()].flatMap((id) => { const b = best(id), e = s.exercises.get(id); return b !== null && e?.equipment === 'barbell' && e.secondary.length > 0 ? [{ e, b }] : [] }).sort((a, b) => b.b - a.b).slice(0, 3)
+    return top.length === 0 ? { text: 'Log a few weighted sets on a barbell lift and I can estimate your max.' }
+      : { text: `Going by your sets, your estimated maxes are ${listWords(top.map((x) => `${x.e.name} ${say(x.b)}`))}. They're estimates, so treat them as a guide.` }
+  },
+  roast: ({ snapshot: s }) => roast(s),
+  joke: ({ text, history }) => joke(hash(text) + history.length),
 
   today: ({ snapshot: s }) => {
     const day = s.routine.find((d) => d.id === s.nextDayId)
@@ -231,7 +263,9 @@ const HANDLERS = {
     chips: lift ? [] : ['Bench hurts', 'Squats hurt'],
   }),
 
-  light_week: ({ snapshot: s }) => {
+  light_week: ({ snapshot: s, text }) => {
+    const planned = /\b(when|next|until|how (long|many)|planned)\b/i.test(text) ? lightWeekPlan(s) : null
+    if (planned) return planned
     const active = s.lightWeeks.find((w) => s.now >= w.from && s.now < w.to)
     if (active) return { text: `You're in a light week now, until ${new Date(active.to).toLocaleDateString(undefined, { weekday: 'long' })}. Leave reps in the tank and let it work.` }
     const signs = [...new Set([...fatigueSigns(s, weekStart(s.now)), ...fatigueSigns(s, lastFullWeek(s.now))])]
@@ -342,17 +376,36 @@ const HANDLERS = {
     : 'Creatine is the one with solid evidence: 3 to 5 g a day, any time. Protein powder is just convenient food, and caffeine can help a hard session. Skip the rest. If you take medicine or have kidney problems, check with a doctor first.' }),
   motivation: ({ snapshot: s }) => {
     const last = s.workouts.at(-1)
-    return { text: `${last ? `You've logged ${plural(s.workouts.length, 'workout')}, the last one ${daysAgoLabel(last.date, s.now)}. ` : ''}You don't need to feel like it. Go and do the first two sets. If you still want to leave after that, leave. If low mood is hanging around outside the gym too, it's worth telling someone you trust.`, chips: ['What should I do today?', 'What if I only have 30 minutes?'] }
+    if (last && daysAgoLabel(last.date, s.now) === 'today') return { text: 'You already trained today. That\'s not lazy, that\'s your body asking for the recovery it earned. Eat, sleep, and come back ready. If low mood is hanging around outside the gym too, it\'s worth telling someone you trust.', chips: ['What do I lift next?', 'Am I recovered?'] }
+    return { text: `${last ? `You've logged ${plural(s.workouts.length, 'workout')}, the last one ${daysAgoLabel(last.date, s.now)}. ` : ''}You don't need to feel like it. Champions have plenty of days they'd rather be on the couch. They just lose that argument on purpose. Do the first two sets. If you still want to leave after that, you have my blessing. If low mood is hanging around outside the gym too, it's worth telling someone you trust.`, chips: ['What should I do today?', 'What if I only have 30 minutes?'] }
   },
 } satisfies Record<string, Handler>
 type Intent = keyof typeof HANDLERS
 
 /** First match wins, so the more specific questions come first. */
 const INTENTS: [Intent, RegExp][] = [
+  ['bulk_or_cut', /\b(bulk\w*|cut(ting)?|gain|lose)\b.{0,20}\b(or|vs|versus)\b.{0,20}\b(bulk\w*|cut(ting)?|gain|lose|recomp)\b|\bshould i (be )?(bulk\w*|cut(ting)?)\b(?! (out|back|down))/],
+  ['my_max', /\b(what('?s| is| are)|estimate|calculate|guess)\b.*\bmy\b.*\b(1 ?rm|max(es)?|one[- ]rep max)\b/],
+  ['roast', /\broast\b/],
+  ['joke', /\b(joke|make me laugh|say something funny)\b/],
+  ['brag', /\b(just|finally|today i|i) (hit|got|pulled|pushed|benched|squatted|deadlifted|pressed|repped|pr'?d)\b.*(\d|\bpr\b|\bpb\b|plates?)|\b(new|hit a|got a) (pr|pb|personal (record|best))\b(?!.*\?)/],
+  ['week_n', /\b(lift|do|happens?|train\w*|weights?|sets|what'?s) (in|on|for|during) week \d/],
+  ['calories', /\b((how much|what) should i (eat|be eating)|(lose|gain|drop) (\d+|a few|some) ?(lbs?|pounds?|kgs?|kilos?))\b/],
+  ['plan_why', /\bwhy (this|that|the|my) (plan|program)\b/],
+  ['weight_why', /\bwhy\b.*\b(weights?|lighter|heavier|less|more|same|go(ing)? (up|down)|drop\w*|lower|numbers?|targets?)\b/],
   ['pain', /\b(hurts?|hurting|pain(ful)?|ache[sd]?|aching|injur\w*|tweak\w*|strain\w*|pinch\w*)\b/],
   ['swap', /\b(swap|replace\w*|alternatives?|substitut\w*|instead of|other than|(machine|rack|bench|station) (is )?(busy|taken|broken))\b/],
+  ['plan', /\bonly (have|got|do) (\d|one|two|three|four|five) (days?|workouts?) (a|per|each|every) week\b/],
   ['short_time', /\b(\d+ min\w*|short on time|no time|quick workout|only have|in a hurry)\b/],
-  ['light_week', /\b(de-?load\w*|light(er)? week|week off|burn(ed|t) out|overtrain\w*|exhausted|run down|so tired|worn out)\b/],
+  ['motivation', /\b(don'?t|do not) (really )?(want to|feel like) (go(ing)?|train(ing)?|lift(ing)?|work(ing)? ?out|the gym|it)\b/],
+  ['light_week', /\b(de-?load\w*|light(er)? week|week off|burn(ed|t) out|overtrain\w*|exhausted|run down|so tired|worn out|(i'?m|im|i am|feel(ing)?) (so |really |totally )?(cooked|gassed|fried|smoked|beat up|wiped))\b/],
+  ['when_up', /\bwhen\b.*\b(add|increase|go up|raise|move up|heavier)\b/],
+  ['time_off', /\b((missed|skipped|took|had|been) (a |an |the |my )?(whole |few |couple (of )?|\d+ |two |three |last )?(weeks?|days? off|months?|time off)|(was|been|got|am|i'm) (really |so )?(sick|ill)|(back|return\w*) (from|after|to (the gym|training|lifting))|(week|weeks|time|month) (off|away)|(going|leaving) (on|for) (vacation|holiday|a trip)|travel\w*|haven'?t (trained|lifted|been|worked out))\b/],
+  ['goal_lift', /\b(how long|when (will|can)|(get|hit|reach|take) .*\bto\b|want to (hit|reach|bench|squat|deadlift|press)|goal|how do i (get|hit|reach))\b.*\d/],
+  ['on_track', /\b(on track|how('?s| is) (my|the) (plan|program) going|what week|which week|behind schedule)\b/],
+  ['routine_check', /\b(is|are|does|rate|judge|review|check)\b.*\b(my |the )?(program|routine|split)\b.*\b(good|ok|okay|enough|work|bad|any|balanced|right)\b|\b(rate|review|check|judge) my (program|routine|split)\b/],
+  ['next_lifts', /\b(what|which)\b.*\b(lift|weights?)\b.*\b(next|today|tomorrow|tonight)\b/],
+  ['plan', /\b((make|build|create|give|write|design|start|set up|need|want|get|new|different|\d+[- ]?weeks?|(one|two|three|four|six|eight|ten|twelve)[- ]weeks?|training|workout) .*\b(plan|program|programme|block)|plan (my|the|out|for)\b(?! today| tonight| tomorrow| this week| next week)|my plan\b|make it .*(weeks?|days?)|(want to|gonna|going to|gotta|trying to|how (do|can) i) (get|be|look) (much |a lot |way |more )?(strong|big|lean|jack|fit|swole|yoked|buff|shred|ripped|huge)\w*|get me ready|get ready for|look (my best|good|better|great|jacked|bigger)|(in|within|next) (about )?(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|a few) (weeks|months)|before (summer|my (wedding|trip|vacation))|(can|could) only (train|lift|work ?out|go|do) (\d|one|two|three|four|five) (days?|times|x)|((get|grow|build|want) .*\b(big(ger)?|huge)\b))\b/],
   ['ready_up', /\b(ready to (go up|increase|add)|(go|move) up on|add (more )?weight|increase (the )?weight|earned)\b/],
   ['warmup', /\bwarm(ing)?[- ]?ups?\b/],
   ['form', /\b(form|technique|cues?|how (do|to|should) (i |you )?(do|perform))\b/],
@@ -369,18 +422,20 @@ const INTENTS: [Intent, RegExp][] = [
   ['supplements', /\b(creatine|supplements?|pre-?workout|bcaas?|caffeine|vitamins?)\b/],
   ['cardio', /\b(cardio|running|run|treadmill|bike|cycling|conditioning|hiit)\b/],
   ['today', /\b(today|tonight|tomorrow|next workout|what should i (do|train|hit)|what'?s next|which day)\b/],
-  ['volume', /\b(volume|how many sets|enough (sets|work|volume)|(train|work|hit)\w* .*enough|enough\b.*\b(chest|back|legs?|arms?|shoulders?)|weak point|neglect\w*|lagging)\b/],
+  ['volume', /\b(volume|(add|do) (more|extra) sets|how many sets|enough (sets|work|volume)|(train|work|hit)\w* .*enough|enough\b.*\b(chest|back|legs?|arms?|shoulders?)|weak point|neglect\w*|lagging)\b/],
   ['rest', /\b(rest (time|between|period|for)|how long .*rest|rest\b.*\bsets)\b/],
   ['reps', /\b(reps?|rep range|sets)\b/],
   ['consistency', /\b(missed|skipped|skip|consisten\w*|how often|days (a|per) week|streak)\b/],
-  ['motivation', /\b(motivat\w*|lazy|don'?t (want|feel like)|can'?t be bothered|give up|quit)\b/],
-  ['progress', /\b(progress\w*|pr|prs|stronger|improv\w*|going up|how('?s| is| are| am)|best|record|max|1rm)\b/],
+  ['motivation', /\b(motivat\w*|hype me|pep talk|fire me up|pump me up|lazy|don'?t (want|feel like)|can'?t be bothered|give up|quit)\b/],
+  ['progress', /\b(gain[sz]|progress\w*|pr|prs|stronger|improv\w*|going up|how('?s| is| are| am)|best|record|max|1rm)\b/],
   ['help', /\b(help|what can you|who are you|what do you do|are you (an? )?(ai|real|human|bot))\b/],
   ['thanks', /\b(thanks?|thank you|thx|cheers|appreciate)\b/],
   ['hello', /^\W*(hi|hey|hello|yo|sup|good (morning|evening|afternoon))\b/],
 ]
 
 const WHY: Partial<Record<Intent, string>> = {
+  when_up: 'Reaching the top on every set shows the weight has become easy enough to add to. One good set could be luck.',
+  time_off: 'Studies of people who lift find that strength mostly holds for about four weeks without training. The lighter start is there to limit soreness and let your joints catch up.',
   ready_up: 'Reaching the top of the range on every set shows the weight has become easy enough to add to. A small jump puts you back at the bottom of the range with room to grow.',
   weight: 'Small steps you can finish beat big jumps you can’t. Adding reps first, then weight, keeps your form steady while you get stronger.',
   volume: 'Research points to about 10 hard sets per muscle a week as a good amount for growth. One extra set at a time shows whether it helps before you spend more effort.',
@@ -403,10 +458,18 @@ export function ruleReply(r: CoachRequest): CoachReply {
   const known = lastIntent && lastIntent in HANDLERS ? (lastIntent as Intent) : null
 
   if (/^\W*(but )?(why|how come)\b.{0,25}$/.test(t) && known) {
+    if (known === 'plan' || known === 'on_track') return finish(HANDLERS.plan_why(r), 'plan_why')
+    if (known === 'next_lifts' || known === 'weight') return finish(HANDLERS.weight_why(r, lastId ? r.snapshot.exercises.get(Number(lastId)) ?? null : null), 'weight_why', lastId)
     const why = WHY[known]
     if (why) return finish({ text: why }, known, lastId)
   }
-  let intent = INTENTS.find(([, re]) => re.test(t))?.[0] ?? null
+  const pain = INTENTS.find(([i]) => i === 'pain')![1].test(t)
+  const term = pain ? null : findTerm(t)
+  if (term) {
+    const o = termReply(term, r.snapshot)
+    return { text: o.text, links: [], chips: o.chips ?? [], proposal: null, topic: `term:${term.id}` }
+  }
+  let intent = pain ? 'pain' as const : INTENTS.find(([, re]) => re.test(t))?.[0] ?? null
   // "what about squats?" keeps the last question and changes the lift or muscle
   if (known && (lift || muscles.length > 0) && (intent === null || /^\W*(and|what about|how about)\b/.test(t)) && !(intent && intent !== 'progress')) intent = known
   // "swap it" keeps the lift and changes the question
@@ -420,12 +483,25 @@ export function ruleReply(r: CoachRequest): CoachReply {
 
   if (intent === null) {
     return finish({
-      text: "I don't have a good answer for that one. I'm best with your lifts, routine, recovery, sleep and protein.",
+      text: "That one's outside my playbook. I'm best with your lifts, routine, recovery, sleep and protein.",
       chips: ['What should I do today?', 'How was my week?', 'What can you do?'],
     }, null)
   }
-  const out = HANDLERS[intent](r, lift, muscles)
+  const out = withPlan(HANDLERS[intent](r, lift, muscles), r.snapshot)
   return finish(out, intent, lift ? String(lift.id) : muscles.length === 1 ? muscles[0] : undefined)
+}
+
+/** While a plan runs it already sets the weights, so a separate card for one would compete with it. */
+function withPlan(o: Out, s: CoachSnapshot): Out {
+  const c = o.proposal?.change
+  if (c?.kind !== 'load' || !runningPlan(s)) return o
+  const t = nextTarget(s, c.exerciseId)
+  if (!t) return { ...o, proposal: null }
+  const name = s.exercises.get(c.exerciseId)!.name
+  return {
+    ...o, proposal: null,
+    text: `${o.text.replace(/ (Here is the first|Start with one)\.$/, '')} ${t.from !== t.to ? `Your plan takes ${name} from ${targetText(t)} and fills it in for you.` : `Your plan keeps ${name} at ${targetText(t)} for now. ${t.reason}`}`,
+  }
 }
 
 function finish(o: Out, intent: Intent | null, id?: string): CoachReply {
@@ -435,4 +511,4 @@ function finish(o: Out, intent: Intent | null, id?: string): CoachReply {
   }
 }
 
-export const builtInEngine: CoachEngine = { id: 'built-in', reply: async (r) => ruleReply(r) }
+export const builtInEngine: CoachEngine = { id: 'built-in', reply: async (r) => withVoice(ruleReply(r), r.text, r.history.length >> 1) }

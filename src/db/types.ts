@@ -1,6 +1,8 @@
 // Data model. Weights are stored exactly as entered, together with their unit,
 // so plate and cable values like 22.5 or 42.5 lb never pick up conversion noise.
 
+import type { RoomPlan } from '../logic/gym'
+
 export type Unit = 'lb' | 'kg'
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
 export type Equipment =
@@ -45,6 +47,8 @@ export interface ProfileDetails {
   player_look: Look | null
   /** Older versions let people design the coach. Never changed or drawn as SHEA now: kept as a starting point for the player. */
   coach_look: Look | null
+  /** what stands in each spot of My Gym; null = never changed. Read it through roomOf(). */
+  gym_room: RoomPlan | null
   /** epoch ms; null = the coach interview hasn't been finished */
   interview_done_at: number | null
   /** id of the interview question to resume at */
@@ -62,7 +66,9 @@ export interface Look {
   hair_color: 'black' | 'brown' | 'blond' | 'red' | 'gray' | 'pink'
   beard: 'none' | 'stubble' | 'mustache' | 'full'
   glasses: boolean
+  /** the second row is only in the wardrobe, as part of an earned outfit */
   shirt: 'white' | 'black' | 'red' | 'blue' | 'purple' | 'gold' | 'green'
+    | 'sky' | 'crimson' | 'orange' | 'navy' | 'ash' | 'onyx'
   /** headband and shoes of the moving player */
   band: 'red' | 'blue' | 'black' | 'white' | 'gold'
 }
@@ -269,6 +275,29 @@ export type RoutineChange =
   | { kind: 'add'; dayId: number; exerciseId: number; sets: number; repMin: number; repMax: number }
   /** a week of fewer sets and lighter weights; `from` and `until` are stamped on accept */
   | { kind: 'light-week'; days: number; from: number | null; until: number | null }
+  | PlanChange
+  /** an adjustment to the running plan, each with the value it had, so it can be undone */
+  | { kind: 'plan-edit'; planId: number; light?: { from: number[]; to: number[] }; perWeek?: { from: number; to: number } }
+
+/** A training plan of several weeks. It is one accepted change, so it needs no table of its own. */
+export interface PlanChange {
+  kind: 'plan'
+  goal: Goal
+  weeks: number
+  /** workouts a week it is built around */
+  perWeek: number
+  /** planned light weeks, counted from 1 */
+  light: number[]
+  /** muscles that get extra work */
+  focus: string[]
+  /** one more working set of a lift, from the start of `week` */
+  adds: { rowId: number; dayId: number; exerciseId: number; muscle: string; week: number; from: number; to: number }[]
+  /** rep ranges changed in the routine while the plan runs */
+  ranges: { rowId: number; exerciseId: number; from: [number, number]; to: [number, number] }[]
+  /** local midnight of the day it starts, and the instant it ends; stamped on accept */
+  from: number | null
+  until: number | null
+}
 
 export interface ChangeProposal {
   /** same subject = same key, so a skipped idea isn't repeated straight away */

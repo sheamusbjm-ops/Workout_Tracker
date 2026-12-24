@@ -23,7 +23,7 @@ export function HistoryDetail({ id }: { id: number }) {
   if (!data) return null
   const { w, items } = data
   if (!w) return <Page title="Not found" back={<BackLink href="#/history">History</BackLink>}><p>This workout was deleted.</p></Page>
-  if (w.ended_at === null) return <Page title={w.title} back={<BackLink href="#/history">History</BackLink>}><a className="text-amber-200" href={`#/workout/${id}`}>This workout is still in progress. Open it.</a></Page>
+  if (w.ended_at === null) return <Page title={w.title} back={<BackLink href="#/history">History</BackLink>}><a className="underline underline-offset-2" href={`#/workout/${id}`}>This workout is still in progress. Open it.</a></Page>
   const all = summarize(items.flatMap((i) => i.sets))
   const durationMs = w.ended_at - w.started_at
 
@@ -36,27 +36,27 @@ export function HistoryDetail({ id }: { id: number }) {
   return (
     <Page title={w.title} back={<BackLink href="#/history">History</BackLink>}
       action={<span className="flex gap-2">
-        <a href={`#/done/${id}`} className="rounded-xl bg-zinc-900 px-4 py-3">Check-in</a>
-        <a href={`#/workout/${id}`} className="rounded-xl bg-zinc-800 px-4 py-3">Edit</a>
+        <a href={`#/done/${id}`} className="rounded-xl bg-raised px-4 py-3">Check-in</a>
+        <a href={`#/workout/${id}`} className="rounded-xl bg-control px-4 py-3">Edit</a>
       </span>}>
-      <p className="-mt-2 mb-4 text-zinc-400">
+      <p className="-mt-2 mb-4 text-dim">
         {new Date(w.started_at).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}
         {' · '}{fmtDuration(durationMs)} · {plural(all.workingSets, 'set')}
       </p>
-      {w.notes && <p className="mb-4 rounded-xl bg-zinc-900 p-3 text-zinc-300">{w.notes}</p>}
+      {w.notes && <p className="mb-4 rounded-xl bg-raised p-3 text-soft">{w.notes}</p>}
       <ul className="space-y-3">
         {items.map(({ we, exercise, sets }) => (
-          <li key={we.id} className="rounded-xl bg-zinc-900 p-3">
+          <li key={we.id} className="rounded-xl bg-raised p-3">
             <h2 className="font-semibold">{exercise?.name ?? 'Unknown exercise'}</h2>
-            {(we.variant || we.notes) && <p className="text-xs text-zinc-400">{[we.variant, we.notes].filter(Boolean).join(' · ')}</p>}
+            {(we.variant || we.notes) && <p className="text-xs text-dim">{[we.variant, we.notes].filter(Boolean).join(' · ')}</p>}
             <ol className="mt-1 space-y-0.5 text-sm tabular-nums">
               {sets.map((s) => (
                 <li key={s.id} className="flex gap-3">
-                  <span className="w-5 text-zinc-500">{TYPE_TAG[s.type] || s.set_index + 1}</span>
+                  <span className="w-5 text-dim">{TYPE_TAG[s.type] || s.set_index + 1}</span>
                   <span>{exercise?.cardio
                     ? `${s.duration_seconds !== null ? `${Math.round(s.duration_seconds / 6) / 10} min` : '–'}${s.distance !== null ? ` · ${fmtWeight(s.distance)} ${s.unit === 'kg' ? 'km' : 'mi'}` : ''}`
                     : <>{fmtWeight(s.weight)}{s.weight !== null && ` ${s.unit}`}{exercise?.is_assisted && s.weight !== null && ' assist'} × {s.reps ?? '–'}</>}</span>
-                  {s.rpe !== null && <span className="text-zinc-400">RPE {s.rpe}</span>}
+                  {s.rpe !== null && <span className="text-dim">RPE {s.rpe}</span>}
                 </li>
               ))}
             </ol>
@@ -64,7 +64,7 @@ export function HistoryDetail({ id }: { id: number }) {
         ))}
       </ul>
 
-      <section className="mt-6 space-y-3 rounded-xl bg-zinc-900 p-4">
+      <section className="mt-6 space-y-3 rounded-xl bg-raised p-4">
         <h2 className="font-semibold">Date and time</h2>
         <label className="block"><Label>Started</Label>
           <TextInput type="datetime-local" defaultValue={toLocalInput(w.started_at)} key={`s${w.started_at}`}

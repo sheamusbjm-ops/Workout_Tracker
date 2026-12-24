@@ -31,3 +31,10 @@ export function dayLabel(day: string, today: string): string {
   if (day === addDays(today, 1)) return 'Tomorrow'
   return dayToDate(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
+
+/** An earlier meal, named by its day: "yesterday’s dinner", "Monday’s dinner", "dinner from Dec 12". */
+export function mealFrom(meal: string, day: string, today: string): string {
+  if (day === addDays(today, -1)) return `yesterday’s ${meal}`
+  if (day > addDays(today, -7) && day < today) return `${dayToDate(day).toLocaleDateString(undefined, { weekday: 'long' })}’s ${meal}`
+  return `${meal} from ${dayToDate(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+}

@@ -10,7 +10,7 @@ export const EMPTY_DETAILS: ProfileDetails = {
   experience: null, training_days: null, activity: null, equipment: null,
   injuries: null, injury_notes: '',
   diet: null, allergies: null, food_notes: '',
-  player_look: null, coach_look: null,
+  player_look: null, coach_look: null, gym_room: null,
   interview_done_at: null, interview_step: null, interview_later_at: null,
 }
 

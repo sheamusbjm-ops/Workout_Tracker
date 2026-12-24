@@ -1,5 +1,6 @@
 // Read-side queries that feed the pure stats functions.
 import { db as defaultDb, type WorkoutDB } from './db'
+import { readMany } from './readMany'
 import type { ProgressSession } from '../logic/progress'
 import type { VolumeSet } from '../logic/volume'
 import type { MuscleSet } from '../logic/muscleStats'
@@ -24,7 +25,7 @@ export async function exerciseSessions(exerciseId: number, profileId: number, db
 /** Exercises the profile has logged, most recently done first. */
 export async function loggedExercises(profileId: number, db: WorkoutDB = defaultDb) {
   const workouts = await finishedWorkouts(profileId, db)
-  const wes = await db.workout_exercises.where('workout_id').anyOf([...workouts.keys()]).toArray()
+  const wes = await readMany(db.workout_exercises, 'workout_id', [...workouts.keys()])
   const last = new Map<number, { date: number; count: number }>()
   for (const we of wes) {
     const date = workouts.get(we.workout_id)!.started_at
@@ -41,9 +42,9 @@ export async function loggedExercises(profileId: number, db: WorkoutDB = default
 /** All sets since `since`, tagged with their exercise's muscles, for weekly volume. */
 export async function volumeSets(profileId: number, since: number, db: WorkoutDB = defaultDb): Promise<(VolumeSet & MuscleSet)[]> {
   const workouts = await finishedWorkouts(profileId, db, since)
-  const wes = await db.workout_exercises.where('workout_id').anyOf([...workouts.keys()]).toArray()
+  const wes = await readMany(db.workout_exercises, 'workout_id', [...workouts.keys()])
   const exercises = new Map((await db.exercises.bulkGet([...new Set(wes.map((w) => w.exercise_id))])).filter(Boolean).map((e) => [e!.id, e!]))
-  const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((w) => w.id)).toArray()
+  const sets = await readMany(db.sets, 'workout_exercise_id', wes.map((w) => w.id))
   const weById = new Map(wes.map((w) => [w.id, w]))
   return sets.flatMap((s) => {
     const we = weById.get(s.workout_exercise_id)!

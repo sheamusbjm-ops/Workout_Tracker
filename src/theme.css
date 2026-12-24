@@ -1,15 +1,64 @@
-/* The look of the redesigned screens (Train, workout, recap, My Gym). Change a value here and every one of them follows. */
+/* The look of SHEA. Iron red is the default. Change a value here and every screen that uses it follows. */
 @theme static {
   /* Font: put a family in front of the list to try it. Nothing is downloaded. */
   --font-app: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The SHEA heading and the quote. */
+  --font-title: ui-serif, Georgia, "Times New Roman", serif;
 
-  /* Key actions. Provisional: #E50932. Other option: #FF1742. */
-  --color-accent: #E50932;
+  /* Key actions. */
+  --color-accent: #DC1238;
   --color-on-accent: #FFFFFF;
+  /* Small marks only: the two slashes, the open tab. */
+  --color-mark: #FF5A72;
+  /* A day you trained. */
+  --color-done: #8CC4AA;
 
-  --color-ink: #0F0F11;     /* page */
-  --color-raised: #1B1B1F;  /* fields, buttons, the current set */
-  --color-line: #2B2B30;    /* separators */
-  --color-soft: #F3F3F5;    /* text */
-  --color-dim: #A6A6AE;     /* secondary text */
+  --color-ink: #0E0E10;     /* page */
+  --color-hero: #242427;    /* top corner of the main card */
+  --color-raised: #1A1A1D;  /* cards, fields, buttons, the current set */
+  --color-control: #2A2A2E; /* buttons and fields on a card */
+  --color-line: #323236;    /* separators */
+  --color-soft: #FBF9F6;    /* text */
+  --color-dim: #B5B5BA;     /* secondary text */
+}
+
+/* The other themes people can pick in Settings. Each one sets every color. Names and order: src/logic/theme.ts. */
+[data-theme="chalk"] {
+  --color-accent: #F4F6F8;
+  --color-on-accent: #121519;
+  --color-mark: #FF4D66;
+  --color-done: #A4C8BC;
+  --color-ink: #08090B;
+  --color-hero: #21252B;
+  --color-raised: #14161A;
+  --color-control: #24272E;
+  --color-line: #2B2E35;
+  --color-soft: #F3F6FC;
+  --color-dim: #AAB2BE;
+}
+[data-theme="fieldhouse"] {
+  --color-accent: #B92A38;
+  --color-on-accent: #FFFAF1;
+  --color-mark: #FF807B;
+  --color-done: #97CAB0;
+  --color-ink: #0E100F;
+  --color-hero: #232C26;
+  --color-raised: #191D1B;
+  --color-control: #28302B;
+  --color-line: #313A34;
+  --color-soft: #FFF8EC;
+  --color-dim: #BCBFB5;
+}
+[data-theme="iron"] {
+  --color-accent: #DC1238;
+  --color-on-accent: #FFFFFF;
+  --color-mark: #FF5A72;
+  --color-done: #8CC4AA;
+  --color-ink: #0E0E10;
+  --color-hero: #242427;
+  --color-raised: #1A1A1D;
+  --color-control: #2A2A2E;
+  --color-line: #323236;
+  --color-soft: #FBF9F6;
+  --color-dim: #B5B5BA;
 }

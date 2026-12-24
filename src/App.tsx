@@ -13,25 +13,33 @@ import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
 import { MyGym } from './pages/MyGym'
+import { Wardrobe } from './pages/Wardrobe'
 import { GymItemPage } from './pages/GymItemPage'
 import { Coach } from './pages/Coach'
+import { CoachPlan } from './pages/CoachPlan'
 import { CoachWeek } from './pages/CoachWeek'
 import { Character } from './pages/Character'
 import { WorkoutDone } from './pages/WorkoutDone'
-import { lazy, Suspense, useMemo } from 'react'
+import { Progress } from './pages/Progress'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { lazyPage } from './lazyPage'
+import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
-const Progress = lazy(() => import('./pages/Progress').then((m) => ({ default: m.Progress })))
-const LiftProgress = lazy(() => import('./pages/LiftProgress').then((m) => ({ default: m.LiftProgress })))
+const LiftProgress = lazyPage(() => import('./pages/LiftProgress').then((m) => m.LiftProgress))
 import { ExerciseEdit } from './pages/ExerciseEdit'
 import { Exercises } from './pages/Exercises'
 import { Settings } from './pages/Settings'
 import { SplitEdit } from './pages/SplitEdit'
 import { Splits } from './pages/Splits'
 import { Train } from './pages/Train'
+import { TrainList } from './pages/TrainList'
+import { TurnedOff } from './pages/TurnedOff'
 import { Workout } from './pages/Workout'
 import { RestBar, RestTimerProvider } from './components/RestTimer'
-import { useSettings } from './db/settings'
+import { rememberLook, useLoadedSettings, useSettings } from './db/settings'
+import { layoutOf } from './logic/theme'
+import { showTheme } from './showTheme'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getActiveProfile, useActiveProfile } from './db/profile'
 import { PlayerLookContext } from './components/playerLookContext'
@@ -39,8 +47,13 @@ import { readLook } from './logic/look'
 import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
 
+function Home() {
+  return layoutOf(useSettings().trainLayout).id === 'list' ? <TrainList /> : <Train />
+}
+
 function Screen({ route }: { route: string }) {
   const [, section, param, extra] = route.split('/')
+  const { showGym, showCoach } = useSettings()
   const num = param && /^\d+$/.test(param) ? Number(param) : null
   switch (section) {
     case 'history': return num ? <HistoryDetail id={num} /> : <Progress tab="history" />
@@ -56,7 +69,7 @@ function Screen({ route }: { route: string }) {
       return <Exercises />
     case 'splits': return num ? <SplitEdit id={num} /> : <Splits />
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
-    case 'workout': return num ? <Workout id={num} /> : <Train />
+    case 'workout': return num ? <Workout id={num} /> : <Home />
     case 'import': return <Import />
     case 'health': return <Health />
     case 'profile': return <Profile />
@@ -69,24 +82,29 @@ function Screen({ route }: { route: string }) {
     case 'settings': return <Settings />
     case 'more': return <More />
     case 'gym':
+      if (!showGym) return <TurnedOff what="My Gym" />
       if (param === 'character') return <Character />
+      if (param === 'wardrobe') return <Wardrobe />
       return param ? <GymItemPage id={param} /> : <MyGym />
     case 'coach':
+      if (!showCoach) return <TurnedOff what="Coach SHEA" />
+      if (param === 'plan') return <CoachPlan />
       return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
-    case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Train />
-    default: return <Train />
+    case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Home />
+    default: return <Home />
   }
 }
 
 /** Should the coach's interview take over the home screen? undefined while loading. */
-function useInterviewDue(): boolean | undefined {
+function useInterviewDue(showCoach: boolean): boolean | undefined {
   return useLiveQuery(async () => {
     const p = await getActiveProfile()
     if (!p) return undefined
+    if (!showCoach) return false
     if (p.interview_done_at !== null || p.interview_later_at !== null) return false
     // Never interrupt a workout, e.g. when the app updates itself mid-session.
     return !(await activeWorkout(p.id))
-  }, [])
+  }, [showCoach])
 }
 
 export default function App() {
@@ -100,16 +118,19 @@ export default function App() {
 function Screens() {
   const route = useHashRoute()
   const settings = useSettings()
-  const interviewDue = useInterviewDue()
-  const interview = route === '/interview' || (route === '/' && interviewDue === true)
-  if (route === '/' && interviewDue === undefined) return <div className="min-h-full bg-zinc-950" />
-  if (interview) return <div className="min-h-full bg-zinc-950 text-zinc-100"><Interview /></div>
+  const loaded = useLoadedSettings()
+  useEffect(() => { if (loaded) rememberLook(loaded) }, [loaded])
+  useLayoutEffect(() => showTheme(route, settings.theme), [route, settings.theme])
+  const interviewDue = useInterviewDue(settings.showCoach)
+  const interview = settings.showCoach && (route === '/interview' || (route === '/' && interviewDue === true))
+  if (route === '/' && interviewDue === undefined) return <div className="min-h-full bg-ink" />
+  if (interview) return <div className="min-h-full bg-ink text-soft"><Interview /></div>
   return (
     <RestTimerProvider sound={settings.restSound}>
-      <div className="min-h-full bg-zinc-950 text-zinc-100">
-        <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
+      <div className="min-h-full bg-ink text-soft">
+        <ErrorBoundary key={route}><Suspense fallback={null}><Screen route={route} /></Suspense></ErrorBoundary>
         {/* The workout screen is full height and has its own rest timer. Minimizing it brings the tabs back. */}
-        {!/^\/workout\/\d+$/.test(route) && <><RestBar /><BottomNav route={route} /></>}
+        {!/^\/workout\/\d+$/.test(route) && <><RestBar /><BottomNav route={route} coach={settings.showCoach} /></>}
       </div>
     </RestTimerProvider>
   )

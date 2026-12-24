@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { db as defaultDb, type WorkoutDB } from './db'
+import type { ThemeId, TrainLayout } from '../logic/theme'
 
 export interface AppSettings {
   /** seconds */
@@ -31,6 +33,12 @@ export interface AppSettings {
   healthSyncAt: number | null
   /** synced weights the user deleted (start of day), so syncing doesn't bring them back */
   healthDeletedWeights: number[]
+  theme: ThemeId
+  trainLayout: TrainLayout
+  /** false = "Strictly business": no My Gym anywhere. Nothing is deleted, and workouts still earn. */
+  showGym: boolean
+  /** false = no Coach SHEA anywhere, and nothing is sent to AI chat. Nothing is deleted. */
+  showCoach: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -51,6 +59,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   aiChat: null,
   healthSyncAt: null,
   healthDeletedWeights: [],
+  theme: 'iron',
+  trainLayout: 'overview',
+  showGym: true,
+  showCoach: true,
 }
 
 export async function getSettings(db: WorkoutDB = defaultDb): Promise<AppSettings> {
@@ -63,6 +75,28 @@ export async function setSetting<K extends keyof AppSettings>(key: K, value: App
   await db.settings.put({ key, value })
 }
 
+// The database answers a moment after a screen opens. These four decide what is on it, so the last known
+// values are kept where they can be read at once: no flash of another theme or of something turned off.
+const FIRST_PAINT = ['theme', 'trainLayout', 'showGym', 'showCoach'] as const
+const CACHE_KEY = 'shea-look'
+
+export function rememberLook(s: AppSettings) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(FIRST_PAINT.map((k) => [k, s[k]])))) } catch { /* only a cache */ }
+}
+
+export function firstSettings(): AppSettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Partial<AppSettings>
+    return { ...DEFAULT_SETTINGS, ...Object.fromEntries(FIRST_PAINT.filter((k) => typeof saved[k] === typeof DEFAULT_SETTINGS[k]).map((k) => [k, saved[k]])) }
+  } catch { return DEFAULT_SETTINGS }
+}
+
+/** undefined until the database has answered. */
+export function useLoadedSettings(): AppSettings | undefined {
+  return useLiveQuery(() => getSettings(), [])
+}
+
 export function useSettings(): AppSettings {
-  return useLiveQuery(() => getSettings(), [], DEFAULT_SETTINGS)
+  const [first] = useState(firstSettings)
+  return useLoadedSettings() ?? first
 }

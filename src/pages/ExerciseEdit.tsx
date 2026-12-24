@@ -53,7 +53,7 @@ function ExerciseForm({ id, initial }: { id: number | null; initial: ExerciseInp
           <div className="flex flex-wrap gap-2">
             {MUSCLES.map((m) => (
               <button key={m} type="button" onClick={() => setForm((f) => ({ ...f, primary_muscle: m, secondary_muscles: f.secondary_muscles.filter((x) => x !== m) }))}
-                className={`rounded-full px-3 py-2 text-sm ${form.primary_muscle === m ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-900'}`}>
+                className={`min-h-11 rounded-full px-4 text-sm ${form.primary_muscle === m ? 'bg-soft text-ink' : 'bg-raised'}`}>
                 {MUSCLE_LABELS[m]}
               </button>
             ))}
@@ -63,7 +63,7 @@ function ExerciseForm({ id, initial }: { id: number | null; initial: ExerciseInp
           <div className="flex flex-wrap gap-2">
             {MUSCLES.filter((m) => m !== form.primary_muscle).map((m) => (
               <button key={m} type="button" onClick={() => toggleSecondary(m)}
-                className={`rounded-full px-3 py-2 text-sm ${form.secondary_muscles.includes(m) ? 'bg-zinc-500 text-white' : 'bg-zinc-900'}`}>
+                className={`min-h-11 rounded-full px-4 text-sm ${form.secondary_muscles.includes(m) ? 'bg-dim text-ink' : 'bg-raised'}`}>
                 {MUSCLE_LABELS[m]}
               </button>
             ))}
@@ -71,29 +71,29 @@ function ExerciseForm({ id, initial }: { id: number | null; initial: ExerciseInp
         </div>
         <label className="block"><Label>Equipment</Label>
           <select value={form.equipment} onChange={(e) => set('equipment', e.target.value as Equipment)}
-            className="min-h-12 w-full rounded-xl bg-zinc-900 px-4 capitalize">
+            className="min-h-12 w-full rounded-xl bg-raised px-4 capitalize">
             {EQUIPMENT.map((q) => <option key={q} value={q}>{q}</option>)}
           </select>
         </label>
         <label className="block"><Label>What you log</Label>
           <select value={form.cardio ?? 'lift'}
             onChange={(e) => set('cardio', e.target.value === 'lift' ? undefined : e.target.value as 'distance' | 'time')}
-            className="min-h-12 w-full rounded-xl bg-zinc-900 px-4">
+            className="min-h-12 w-full rounded-xl bg-raised px-4">
             <option value="lift">Weight and reps</option>
             <option value="distance">Time and distance (cardio)</option>
             <option value="time">Time only (yoga, stretching)</option>
           </select>
         </label>
         <label className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="h-6 w-6 accent-zinc-100" checked={form.is_assisted}
+          <input type="checkbox" className="h-6 w-6 accent-accent" checked={form.is_assisted}
             onChange={(e) => set('is_assisted', e.target.checked)} />
-          <span>Assisted lift <span className="text-sm text-zinc-400">(weight is assistance, not load)</span></span>
+          <span>Assisted lift <span className="text-sm text-dim">(weight is assistance, not load)</span></span>
         </label>
         <label className="block"><Label>Rest timer (seconds, blank = default)</Label>
           <TextInput inputMode="numeric" value={form.rest_seconds ?? ''}
             onChange={(e) => { const n = parseInt(e.target.value, 10); set('rest_seconds', Number.isFinite(n) ? n : null) }} />
         </label>
-        {error && <p className="text-red-400">{error}</p>}
+        {error && <p className="text-mark">{error}</p>}
         <div className="flex gap-3">
           <Button variant="primary" className="flex-1" onClick={save}>Save</Button>
           {id && <Button variant="danger" onClick={remove}>Delete</Button>}

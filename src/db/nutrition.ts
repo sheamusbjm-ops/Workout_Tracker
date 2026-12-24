@@ -121,6 +121,10 @@ export async function deleteEntry(id: number, db: WorkoutDB = defaultDb) {
   await db.food_entries.delete(id)
 }
 
+export async function deleteEntries(ids: readonly number[], db: WorkoutDB = defaultDb) {
+  await db.food_entries.bulkDelete([...ids])
+}
+
 /** The latest earlier day (within two weeks) with this meal logged, to repeat in one tap. */
 export async function lastMeal(profileId: number, meal: Meal, beforeDay: string, db: WorkoutDB = defaultDb) {
   const rows = await db.food_entries.where('[profile_id+day]')
@@ -131,9 +135,16 @@ export async function lastMeal(profileId: number, meal: Meal, beforeDay: string,
   return { day, entries: mine.filter((e) => e.day === day).sort((a, b) => a.id - b.id) }
 }
 
-export async function repeatEntries(entries: readonly FoodEntry[], day: string, meal: Meal, db: WorkoutDB = defaultDb) {
+/** Copy an earlier meal into an empty one. Returns the new entries' ids for undo, or none if the meal already has food,
+ *  so a double tap can't log it twice. */
+export async function repeatEntries(entries: readonly FoodEntry[], day: string, meal: Meal, db: WorkoutDB = defaultDb): Promise<number[]> {
+  if (entries.length === 0) return []
   const logged_at = Date.now()
-  await db.food_entries.bulkAdd(entries.map(({ id: _id, ...e }) => ({ ...e, day, meal, logged_at })))
+  return db.transaction('rw', db.food_entries, async () => {
+    const there = await db.food_entries.where('[profile_id+day]').equals([entries[0].profile_id, day]).filter((e) => e.meal === meal).count()
+    if (there > 0) return []
+    return db.food_entries.bulkAdd(entries.map(({ id: _id, ...e }) => ({ ...e, day, meal, logged_at })), { allKeys: true })
+  })
 }
 
 /** What this person usually eats: most logged for this meal first, then overall. Keeps the last amount used. */

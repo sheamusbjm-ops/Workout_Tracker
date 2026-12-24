@@ -1,17 +1,26 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { FoodPicker } from '../components/FoodPicker'
+import { ActionButton, Eyebrow, Hero } from '../components/kit'
 import { Page } from '../components/Page'
 import { Button, Label, TextInput } from '../components/ui'
+import { useOnce } from '../components/useOnce'
 import { useToday } from '../components/useToday'
 import {
-  autoTargetIsStale, deleteEntry, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, repeatEntries, summarizeNutrition, updateEntry, type NutritionDay,
+  autoTargetIsStale, deleteEntries, deleteEntry, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, repeatEntries, summarizeNutrition, updateEntry, type NutritionDay,
 } from '../db/nutrition'
 import { getActiveProfile } from '../db/profile'
 import type { FoodEntry, Meal } from '../db/types'
-import { addDays, dayLabel, dayToDate } from '../logic/day'
+import { addDays, dayLabel, dayToDate, mealFrom } from '../logic/day'
 import { fmtAmount, mealForHour, MEALS, mealLabel, parseAmount, scaleMacros, sumMacros } from '../logic/macros'
 import { plural } from '../format'
+
+const ICONS: Record<Meal, string> = {
+  breakfast: 'M3 18h18M6 14.5a6 6 0 0 1 12 0M12 4v2.5M4.5 7.5 6 9M19.5 7.5 18 9M7 21h10',
+  lunch: 'M3 12h18a9 9 0 0 1-5 7.5H8A9 9 0 0 1 3 12zM9 8.5c-1-1.5 1-2.5 0-4M13 8.5c-1-1.5 1-2.5 0-4',
+  dinner: 'M3 17h18M5 17a7 7 0 0 1 14 0M12 10V8M10.5 7.5h3M6 20h12',
+  snack: 'M12 8c-1.5-1.5-6.5-1.5-6.5 4 0 4.5 3 8.5 5 8.5.7 0 1-.4 1.5-.4s.8.4 1.5.4c2 0 5-4 5-8.5 0-5.5-5-5.5-6.5-4zM12 8c0-2 1-3.5 3-4',
+}
 
 export function Food() {
   const today = useToday()
@@ -19,6 +28,8 @@ export function Food() {
   const day = picked ?? today
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
+  const [repeated, setRepeated] = useState<{ day: string; meal: Meal; ids: number[] } | null>(null)
+  const once = useOnce()
   const data = useLiveQuery(async () => {
     const profile = await getActiveProfile()
     if (!profile) return null
@@ -29,57 +40,77 @@ export function Food() {
     ])
     return { profile, info, entries, week, stale, repeats }
   }, [day, today])
-  if (!data) return <Page title="Food"><p className="text-zinc-400">Loading…</p></Page>
+  if (!data) return <Page title="Food"><p className="text-dim">Loading…</p></Page>
   const { profile, info, entries, week, stale, repeats } = data
   const go = (n: number) => { const d = addDays(day, n); setPicked(d === today ? null : d) }
+  const arrow = 'h-11 w-11 rounded-xl bg-raised text-xl active:bg-control disabled:opacity-30'
 
   return (
     <Page title="Food" action={
       <nav aria-label="Food pages" className="flex gap-5">
-        <a href="#/food/mine" className="flex min-h-11 items-center text-amber-200">My foods</a>
-        <a href="#/food/targets" className="flex min-h-11 items-center text-amber-200">Targets</a>
+        <a href="#/food/mine" className="flex min-h-11 items-center">My foods</a>
+        <a href="#/food/targets" className="flex min-h-11 items-center">Targets</a>
       </nav>}>
-      <div className="mb-3 flex items-center justify-between">
-        <button type="button" aria-label="Day before" className="h-11 w-11 rounded-xl bg-zinc-900 text-xl active:bg-zinc-800" onClick={() => go(-1)}>‹</button>
-        <button type="button" className="min-h-11 px-4 font-medium" onClick={() => setPicked(null)} aria-label={`${dayLabel(day, today)}. Go to today`}>{dayLabel(day, today)}</button>
-        <button type="button" aria-label="Day after" className="h-11 w-11 rounded-xl bg-zinc-900 text-xl active:bg-zinc-800 disabled:opacity-30" disabled={day >= today} onClick={() => go(1)}>›</button>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <button type="button" aria-label="Day before" className={arrow} onClick={() => go(-1)}>‹</button>
+        <p className="text-center font-title text-lg italic">{dayToDate(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <button type="button" aria-label="Day after" className={arrow} disabled={day >= today} onClick={() => go(1)}>›</button>
       </div>
 
-      <Summary info={info} />
-      {stale && <a href="#/food/targets" className="mt-2 flex min-h-11 items-center text-sm text-amber-200">Your details changed. Review your target ›</a>}
-      <Button variant="primary" className="mt-3 min-h-14 w-full text-lg" onClick={() => setAdding(mealForHour(new Date().getHours()))}>Add food</Button>
+      <Summary info={info} label={dayLabel(day, today)} onToday={day === today ? undefined : () => setPicked(null)}
+        onAdd={() => setAdding(mealForHour(new Date().getHours()))} />
+      {stale && <a href="#/food/targets" className="mt-2 flex min-h-11 items-center text-sm">Your details changed. Review your target ›</a>}
 
+      <h2 className="mt-7 border-b border-line pb-2 text-xl font-semibold">Meals</h2>
       {MEALS.map((m, i) => {
         const list = entries.filter((e) => e.meal === m.id)
         const before = repeats[i]
+        const undo = repeated?.day === day && repeated.meal === m.id && list.some((e) => repeated.ids.includes(e.id)) ? repeated.ids : null
         return (
-          <section key={m.id} aria-label={m.label} className="mt-3 rounded-2xl bg-zinc-900 p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">{m.label}{list.length > 0 && <span className="ml-2 text-sm font-normal tabular-nums text-zinc-400">{Math.round(sumMacros(list).kcal).toLocaleString()} cal</span>}</h2>
+          <section key={m.id} aria-label={m.label} className="border-b border-line py-3">
+            <div className="flex min-h-12 items-center gap-3">
+              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-raised">
+                <svg viewBox="0 0 24 24" className="h-5.5 w-5.5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[m.id]} /></svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold">{m.label}</h3>
+                {list.length === 0 && <p className="text-sm text-dim">Nothing logged</p>}
+              </div>
+              {list.length > 0 && <p className="font-semibold tabular-nums">{Math.round(sumMacros(list).kcal).toLocaleString()} <span className="text-sm font-normal text-dim">cal</span></p>}
               <button type="button" aria-label={`Add to ${m.label.toLowerCase()}`} onClick={() => setAdding(m.id)}
-                className="-my-2 -mr-1 h-11 w-11 rounded-full bg-zinc-800 text-2xl leading-none active:bg-zinc-700">+</button>
+                className="-mr-1 h-11 w-11 shrink-0 rounded-full bg-raised text-2xl leading-none active:bg-control">+</button>
             </div>
             {list.length > 0 && (
-              <ul className="mt-2">
+              <ul className="mt-1 pl-14">
                 {list.map((e) => (
-                  <li key={e.id} className="border-t border-zinc-800">
-                    <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setEditing(e)}>
+                  <li key={e.id}>
+                    <button type="button" className="flex min-h-13 w-full items-center justify-between gap-3 rounded-lg py-1.5 text-left active:bg-raised" onClick={() => setEditing(e)}>
                       <span className="min-w-0"><span className="block truncate">{e.name}</span>
-                        <span className="block truncate text-sm text-zinc-400">{fmtAmount(e.quantity, e.serving_label)} · {Math.round(e.protein_g)} g protein</span></span>
-                      <span className="tabular-nums">{Math.round(e.kcal)}</span>
+                        <span className="block truncate text-sm text-dim">{fmtAmount(e.quantity, e.serving_label)} · {Math.round(e.protein_g)} g protein</span></span>
+                      <span className="shrink-0 tabular-nums">{Math.round(e.kcal)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
+            {undo && (
+              <p role="status" className="mt-1 flex items-center justify-between gap-3 pl-14 text-sm text-dim">
+                Added {plural(undo.length, 'food')}
+                <button type="button" className="min-h-11 px-3 text-base font-semibold text-soft" onClick={async () => { await deleteEntries(undo); setRepeated(null) }}>Undo</button>
+              </p>
+            )}
             {list.length === 0 && before && (
-              <button type="button" onClick={() => repeatEntries(before.entries, day, m.id)}
-                className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-xl bg-zinc-800/60 px-3 py-2 text-left active:bg-zinc-800">
+              <button type="button" onClick={() => once(`${day} ${m.id}`, async () => {
+                const ids = await repeatEntries(before.entries, day, m.id)
+                if (ids.length > 0) setRepeated({ day, meal: m.id, ids })
+              })}
+                className="mt-2 flex min-h-13 w-full items-center gap-3 rounded-xl bg-raised px-3 py-2 text-left active:bg-control">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5v5h5M4.6 14a8 8 0 1 0 1.3-7.5L4 10" /></svg>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">Repeat {repeatLabel(before.day, day)}</span>
-                  <span className="block truncate text-sm text-zinc-400">{before.entries.map((e) => e.name).join(', ')}</span>
+                  <span className="block font-medium">Repeat {mealFrom(m.label.toLowerCase(), before.day, today)}</span>
+                  <span className="block truncate text-sm text-dim">{before.entries.map((e) => e.name).join(', ')}</span>
                 </span>
-                <span className="text-sm tabular-nums text-zinc-300">{Math.round(sumMacros(before.entries).kcal)}</span>
+                <span className="shrink-0 text-sm tabular-nums text-dim">{Math.round(sumMacros(before.entries).kcal).toLocaleString()} cal</span>
               </button>
             )}
           </section>
@@ -94,46 +125,43 @@ export function Food() {
   )
 }
 
-function repeatLabel(from: string, day: string) {
-  return from === addDays(day, -1) ? 'the day before' : dayToDate(from).toLocaleDateString(undefined, { weekday: 'long' })
-}
-
-function Summary({ info }: { info: NutritionDay }) {
+function Summary({ info, label, onToday, onAdd }: { info: NutritionDay; label: string; onToday?: () => void; onAdd: () => void }) {
   const { totals, target } = info
   const goal = target?.kcal ?? null
-  const left = goal === null ? null : Math.round(goal - totals.kcal)
+  const eaten = Math.round(totals.kcal)
+  const left = goal === null ? null : goal - eaten
   return (
-    <section aria-label="Day total" className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950 p-5">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-amber-500/20 blur-3xl" />
-      <div className="relative">
-        {left !== null ? (
-          <>
-            <p className="text-5xl font-bold tabular-nums tracking-tight">{Math.abs(left).toLocaleString()}</p>
-            <p className="mt-1 text-zinc-300">{left >= 0 ? 'calories left' : 'calories over'} <span className="text-zinc-400">· {Math.round(totals.kcal).toLocaleString()} of {goal!.toLocaleString()} eaten</span></p>
-            <Bar value={totals.kcal} max={goal!} className="mt-4 h-2.5" label="Calories" />
-          </>
-        ) : (
-          <>
-            <p className="text-5xl font-bold tabular-nums tracking-tight">{Math.round(totals.kcal).toLocaleString()}</p>
-            <p className="mt-1 text-zinc-300">calories logged</p>
-          </>
-        )}
-        <div className="mt-5 grid grid-cols-3 gap-3">
+    <Hero>
+      <section aria-label="Day total">
+        <div className="flex min-h-6 items-center justify-between gap-3">
+          <Eyebrow>{label}</Eyebrow>
+          {onToday && <button type="button" onClick={onToday} className="-my-3 min-h-11 text-sm font-medium">Back to today</button>}
+        </div>
+        <p className="mt-1 tabular-nums">
+          <span className="text-4xl font-bold tracking-tight">{eaten.toLocaleString()}</span>
+          <span className="ml-2 text-lg text-dim">{goal !== null ? `/ ${goal.toLocaleString()} cal` : 'calories'}</span>
+        </p>
+        {left !== null && goal !== null && <>
+          <p className="mt-1 text-dim">{left === 0 ? 'Right on your target' : `${Math.abs(left).toLocaleString()} calories ${left > 0 ? 'left' : 'over'}`}</p>
+          <Bar value={totals.kcal} max={goal} className="mt-3 h-2" label="Calories" />
+        </>}
+        <div className="mt-4 grid grid-cols-3 gap-3">
           <Macro name="Protein" value={totals.protein_g} target={target?.protein_g ?? null} />
           <Macro name="Carbs" value={totals.carbs_g} target={target?.carbs_g ?? null} />
           <Macro name="Fat" value={totals.fat_g} target={target?.fat_g ?? null} />
         </div>
-        {!target && <a href="#/food/targets" className="mt-4 flex min-h-11 items-center text-amber-200">Set your daily targets ›</a>}
-      </div>
-    </section>
+        {!target && <a href="#/food/targets" className="mt-2 flex min-h-11 items-center">Set your daily targets ›</a>}
+        <ActionButton className={target ? 'mt-5' : 'mt-2'} onClick={onAdd}><span aria-hidden className="mr-2 text-2xl font-normal leading-none">+</span>Add food</ActionButton>
+      </section>
+    </Hero>
   )
 }
 
 function Macro({ name, value, target }: { name: string; value: number; target: number | null }) {
   return (
     <div>
-      <p className="text-sm text-zinc-400">{name}</p>
-      <p className="whitespace-nowrap tabular-nums"><span className="text-lg font-semibold">{Math.round(value)}</span><span className="text-xs text-zinc-400">{target !== null ? ` / ${target} g` : ' g'}</span></p>
+      <p className="text-sm text-dim">{name}</p>
+      <p className="whitespace-nowrap tabular-nums"><span className="text-lg font-semibold">{Math.round(value)}</span><span className="text-xs text-dim">{target !== null ? ` / ${target} g` : ' g'}</span></p>
       {target !== null && <Bar value={value} max={target} className="mt-1.5 h-1.5" label={name} />}
     </div>
   )
@@ -142,8 +170,8 @@ function Macro({ name, value, target }: { name: string; value: number; target: n
 function Bar({ value, max, className, label }: { value: number; max: number; className: string; label: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(max, Math.round(value))} className={`overflow-hidden rounded-full bg-zinc-700/60 ${className}`}>
-      <div className="h-full rounded-full bg-zinc-100" style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(max, Math.round(value))} className={`overflow-hidden rounded-full bg-line ${className}`}>
+      <div className="h-full rounded-full bg-soft" style={{ width: `${pct}%` }} />
     </div>
   )
 }
@@ -153,9 +181,9 @@ function Week({ days, selected, today, onPick }: { days: NutritionDay[]; selecte
   if (days.every((d) => d.entry_count === 0)) return null
   const top = 1.08 * Math.max(1, ...days.map((d) => Math.max(d.totals.kcal, d.target?.kcal ?? 0)))
   return (
-    <section aria-label="Last 7 days" className="mt-3 rounded-2xl bg-zinc-900 p-4">
+    <section aria-label="Last 7 days" className="mt-6 rounded-2xl bg-raised p-4">
       <h2 className="font-semibold">Last 7 days</h2>
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-dim">
         {s.average ? `Averaging ${s.average.kcal.toLocaleString()} cal and ${s.average.protein_g} g protein over ${plural(s.full_days, 'full day')}` : 'Averages show up after your first full day.'}
       </p>
       <ol className="mt-3 grid grid-cols-7 gap-1.5">
@@ -163,16 +191,16 @@ function Week({ days, selected, today, onPick }: { days: NutritionDay[]; selecte
           <li key={d.day}>
             <button type="button" className="w-full text-center" onClick={() => onPick(d.day)}
               aria-label={`${dayLabel(d.day, today)}: ${d.entry_count ? `${Math.round(d.totals.kcal)} calories` : 'nothing logged'}`}>
-              <span className="relative flex h-20 items-end overflow-hidden rounded-lg bg-zinc-800/60">
-                <span className={`w-full rounded-lg ${d.day === selected ? 'bg-zinc-100' : d.looks_partial ? 'bg-zinc-700' : 'bg-zinc-500'}`} style={{ height: `${(d.totals.kcal / top) * 100}%` }} />
-                {d.target?.kcal ? <span aria-hidden className="absolute inset-x-0 border-t border-dashed border-amber-200/80" style={{ bottom: `calc(${(d.target.kcal / top) * 100}% - 1px)` }} /> : null}
+              <span className="relative flex h-20 items-end overflow-hidden rounded-lg bg-control/60">
+                <span className={`w-full rounded-lg ${d.day === selected ? 'bg-soft' : d.looks_partial ? 'bg-line' : 'bg-dim/50'}`} style={{ height: `${(d.totals.kcal / top) * 100}%` }} />
+                {d.target?.kcal ? <span aria-hidden className="absolute inset-x-0 border-t border-dashed border-dim" style={{ bottom: `calc(${(d.target.kcal / top) * 100}% - 1px)` }} /> : null}
               </span>
-              <span className={`mt-1 block text-xs ${d.day === selected ? 'text-zinc-100' : 'text-zinc-400'}`}>{dayToDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+              <span className={`mt-1 block text-xs ${d.day === selected ? 'text-soft' : 'text-dim'}`}>{dayToDate(d.day).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
             </button>
           </li>
         ))}
       </ol>
-      {days.some((d) => d.target?.kcal) && <p className="mt-2 text-xs text-zinc-400">Dashed line is your target.</p>}
+      {days.some((d) => d.target?.kcal) && <p className="mt-2 text-xs text-dim">Dashed line is your target.</p>}
     </section>
   )
 }
@@ -184,16 +212,16 @@ function EditEntry({ entry, onClose }: { entry: FoodEntry; onClose: () => void }
   const ok = quantity !== null && quantity > 0
   const m = scaleMacros(entry, (quantity ?? 0) / entry.quantity)
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Edit ${entry.name}`} className="fixed inset-0 z-20 flex items-end bg-black/70" onClick={onClose}>
-      <div className="mx-auto w-full max-w-xl rounded-t-3xl bg-zinc-900 p-5 pb-8" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label={`Edit ${entry.name}`} className="fixed inset-0 z-20 flex items-end bg-ink/80" onClick={onClose}>
+      <div className="mx-auto w-full max-w-xl rounded-t-3xl bg-raised p-5 pb-8" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-bold">{entry.name}</h2>
-        <p className="text-sm tabular-nums text-zinc-400">{Math.round(m.kcal)} cal · {Math.round(m.protein_g)} g protein · {Math.round(m.carbs_g)} g carbs · {Math.round(m.fat_g)} g fat</p>
+        <p className="text-sm tabular-nums text-dim">{Math.round(m.kcal)} cal · {Math.round(m.protein_g)} g protein · {Math.round(m.carbs_g)} g carbs · {Math.round(m.fat_g)} g fat</p>
         <label className="mt-4 block"><Label>{entry.serving_label === 'g' ? 'Grams' : `How many (${entry.serving_label})`}</Label>
-          <TextInput inputMode="decimal" className="!bg-zinc-800" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} /></label>
+          <TextInput inputMode="decimal" className="!bg-control" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} /></label>
         <div role="group" aria-label="Meal" className="mt-3 grid grid-cols-4 gap-1.5">
           {MEALS.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === meal} onClick={() => setMeal(x.id)}
-              className={`min-h-11 rounded-lg text-sm ${x.id === meal ? 'bg-zinc-100 font-medium text-zinc-950' : 'bg-zinc-800'}`}>{mealLabel(x.id)}</button>
+              className={`min-h-11 rounded-lg text-sm ${x.id === meal ? 'bg-soft font-medium text-ink' : 'bg-control'}`}>{mealLabel(x.id)}</button>
           ))}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">

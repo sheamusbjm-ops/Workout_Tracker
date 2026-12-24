@@ -35,18 +35,18 @@ export function LiftProgress({ id }: { id: number }) {
   return (
     <Page title={exercise.name} back={<BackLink href="#/progress/lifts">Progress</BackLink>}>
       {exercise.equipment === 'cable' && (
-        <p className="mb-3 rounded-lg bg-zinc-900 p-3 text-sm text-zinc-300">
+        <p className="mb-3 rounded-lg bg-raised p-3 text-sm text-soft">
           Cable weights differ between machines and pulleys. Tag the machine during a workout and filter by it here before reading progress.
         </p>
       )}
       {exercise.is_assisted && (
-        <p className="mb-3 rounded-lg bg-zinc-900 p-3 text-sm text-zinc-300">Assisted lift: the weight is assistance, so progress is shown as reps.</p>
+        <p className="mb-3 rounded-lg bg-raised p-3 text-sm text-soft">Assisted lift: the weight is assistance, so progress is shown as reps.</p>
       )}
       {showVariants && (
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
           {(['all', ...variants] as const).map((v) => (
             <button key={String(v)} type="button" onClick={() => setVariant(v)}
-              className={`shrink-0 rounded-full px-3 py-2 text-sm ${variant === v ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-900'}`}>
+              className={`shrink-0 min-h-11 rounded-full px-4 text-sm ${variant === v ? 'bg-soft text-ink' : 'bg-raised'}`}>
               {v === 'all' ? 'All machines' : v ?? 'Untagged'}
             </button>
           ))}
@@ -55,7 +55,7 @@ export function LiftProgress({ id }: { id: number }) {
 
       {points.length > 0 ? (
         <>
-          <h2 className="mb-1 text-sm text-zinc-400">Estimated 1RM (Epley) and top set, {unit}</h2>
+          <h2 className="mb-1 text-sm text-dim">Estimated 1RM (Epley) and top set, {unit}</h2>
           <div className="h-64">
             <ResponsiveContainer>
               <LineChart data={points} margin={{ left: -8, right: 12, top: 8, bottom: 0 }}>
@@ -67,7 +67,7 @@ export function LiftProgress({ id }: { id: number }) {
                   formatter={(v, name, item) => name === 'Top set'
                     ? [`${fmtWeight(Number(v))} ${unit} × ${(item.payload as { topReps: number }).topReps}`, name]
                     : [`${v} ${unit}`, name]} />
-                <Legend wrapperStyle={{ color: CHART.text, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} formatter={(name) => <span style={{ color: CHART.text }}>{name}</span>} />
                 <Line name="Est. 1RM" dataKey="e1rm" stroke={CHART.series[0]} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} isAnimationActive={false} />
                 <Line name="Top set" dataKey="topWeight" stroke={CHART.series[1]} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} isAnimationActive={false} />
               </LineChart>
@@ -76,7 +76,7 @@ export function LiftProgress({ id }: { id: number }) {
         </>
       ) : reps.length > 0 ? (
         <>
-          <h2 className="mb-1 text-sm text-zinc-400">Best set, reps</h2>
+          <h2 className="mb-1 text-sm text-dim">Best set, reps</h2>
           <div className="h-56">
             <ResponsiveContainer>
               <LineChart data={reps} margin={{ left: -16, right: 12, top: 8, bottom: 0 }}>
@@ -98,9 +98,9 @@ export function LiftProgress({ id }: { id: number }) {
           <ul className="space-y-1">
             {prs.map((p, i) => (
               <li key={i}>
-                <a href={`#/history/${p.workoutId}`} className="flex min-h-11 items-center justify-between rounded-lg bg-zinc-900 px-3">
+                <a href={`#/history/${p.workoutId}`} className="flex min-h-11 items-center justify-between rounded-lg bg-raised px-3">
                   <span>🏆 {p.kind === 'e1rm' ? `Est. 1RM ${fmtWeight(p.value)} ${unit}` : `Heaviest ${fmtWeight(p.value)} ${unit} × ${p.reps}`}</span>
-                  <span className="text-sm text-zinc-400">{fmtDate(p.date)}</span>
+                  <span className="text-sm text-dim">{fmtDate(p.date)}</span>
                 </a>
               </li>
             ))}
@@ -112,12 +112,12 @@ export function LiftProgress({ id }: { id: number }) {
         <section className="mt-6">
           <h2 className="mb-2 text-lg font-semibold">Sessions</h2>
           <table className="w-full text-sm tabular-nums">
-            <thead><tr className="text-left text-zinc-400"><th className="font-normal">Date</th><th className="font-normal">Top set</th><th className="text-right font-normal">Est. 1RM</th></tr></thead>
+            <thead><tr className="text-left text-dim"><th className="font-normal">Date</th><th className="font-normal">Top set</th><th className="text-right font-normal">Est. 1RM</th></tr></thead>
             <tbody>
               {[...points].reverse().map((p) => (
-                <tr key={p.workoutId} className="border-t border-zinc-900">
+                <tr key={p.workoutId} className="border-t border-line">
                   <td className="py-1.5">{fmtDate(p.date)}</td>
-                  <td>{fmtWeight(p.topWeight)} × {p.topReps}{p.variant && <span className="text-zinc-400"> · {p.variant}</span>}</td>
+                  <td>{fmtWeight(p.topWeight)} × {p.topReps}{p.variant && <span className="text-dim"> · {p.variant}</span>}</td>
                   <td className="text-right">{fmtWeight(p.e1rm)}</td>
                 </tr>
               ))}

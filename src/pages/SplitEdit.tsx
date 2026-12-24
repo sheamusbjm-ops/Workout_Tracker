@@ -19,24 +19,24 @@ export function SplitEdit({ id }: { id: number }) {
     <Page title="Edit split" back={<BackLink href="#/splits">Splits</BackLink>}>
       <TextInput defaultValue={split.name} aria-label="Split name" key={split.id}
         onBlur={(e) => renameSplit(id, e.target.value)} />
-      <p className="mt-4 mb-2 text-sm text-zinc-400">
+      <p className="mt-4 mb-2 text-sm text-dim">
         Days run in this order. “Next session” is always the day after the last one you completed.
       </p>
       <ul className="space-y-2">
         {days.map((d, i) => (
-          <li key={d.id} className="flex items-center gap-2 rounded-xl bg-zinc-900 p-2">
+          <li key={d.id} className="flex items-center gap-2 rounded-xl bg-raised p-2">
             <div className="flex flex-col">
-              <button type="button" aria-label="Move up" disabled={i === 0} className="h-8 w-10 disabled:opacity-20"
+              <button type="button" aria-label="Move up" disabled={i === 0} className="h-8 w-11 disabled:opacity-20"
                 onClick={() => saveDayOrder(move(days, i, -1).map((x) => x.id))}>▲</button>
-              <button type="button" aria-label="Move down" disabled={i === days.length - 1} className="h-8 w-10 disabled:opacity-20"
+              <button type="button" aria-label="Move down" disabled={i === days.length - 1} className="h-8 w-11 disabled:opacity-20"
                 onClick={() => saveDayOrder(move(days, i, 1).map((x) => x.id))}>▼</button>
             </div>
             <TextInput defaultValue={d.label} key={`${d.id}-${d.label}`} aria-label="Day name" className="flex-1"
               onBlur={(e) => e.target.value !== d.label && renameSplitDay(d.id, e.target.value)} />
-            <a href={`#/day/${d.id}`} className="flex min-h-12 items-center rounded-xl bg-zinc-800 px-3 text-sm">
+            <a href={`#/day/${d.id}`} className="flex min-h-12 items-center rounded-xl bg-control px-3 text-sm">
               {d.exercises} ex ›
             </a>
-            <button type="button" aria-label={`Delete ${d.label}`} className="h-12 w-10 text-zinc-400"
+            <button type="button" aria-label={`Delete ${d.label}`} className="h-12 w-11 text-dim"
               onClick={async () => { if (confirm(`Delete ${d.label}?`)) await deleteSplitDay(d.id) }}>✕</button>
           </li>
         ))}

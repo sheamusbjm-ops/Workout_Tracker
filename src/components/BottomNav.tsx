@@ -6,11 +6,11 @@ const tabs = [
   { path: '/more', label: 'More', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
 ]
 
-export function BottomNav({ route }: { route: string }) {
+export function BottomNav({ route, coach }: { route: string; coach: boolean }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-900 bg-zinc-950/95 backdrop-blur pb-safe">
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink/95 backdrop-blur pb-safe">
       <ul className="mx-auto flex max-w-xl">
-        {tabs.map((t) => {
+        {tabs.filter((t) => coach || t.path !== '/coach').map((t) => {
           const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done') || route.startsWith('/gym')
             : route.startsWith(t.path) || (t.path === '/progress' && /^\/(lift|muscles|history|log-past)/.test(route))
               || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profile|health)/.test(route))
@@ -19,10 +19,11 @@ export function BottomNav({ route }: { route: string }) {
               <a
                 href={`#${t.path}`}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs ${
-                  active ? 'text-zinc-50' : 'text-zinc-500'
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs ${
+                  active ? 'font-semibold text-soft' : 'text-dim'
                 }`}
               >
+                {active && <span aria-hidden className="absolute -top-px h-[3px] w-7 rounded-full bg-mark" />}
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={t.path === '/more' ? 3 : 1.7}
                   strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
                 {t.label}

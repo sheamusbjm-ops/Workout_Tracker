@@ -14,7 +14,7 @@ export function Character() {
         <Title note="This is you in My Gym. Changes save as you go.">{profile.player_look ? 'Edit character' : 'Create your character'}</Title>
         <CharacterPreview className="mb-3" />
         <p className="mb-5 text-sm text-dim">Hairstyle, build, facial hair and glasses show in your portrait. Your moving player will get them when their art is ready.</p>
-        <CharacterEditor profile={profile} />
+        <CharacterEditor profile={profile} wardrobe />
       </>}
     </Screen>
   )

@@ -1,5 +1,5 @@
 // What the coach knows. Built once from the database (src/db/coachData.ts) and handed to pure logic.
-import type { Equipment, Profile, SetType, Unit, WorkoutReview } from '../db/types'
+import type { Equipment, PlanChange, Profile, SetType, Unit, WorkoutReview } from '../db/types'
 import { weekStart } from './volume'
 
 import type { HealthNumbers } from './health'
@@ -91,7 +91,12 @@ export interface CoachSnapshot {
   healthLeftOut?: boolean
   /** light weeks the user accepted; their numbers never count as a loss of strength */
   lightWeeks: readonly { from: number; to: number }[]
+  /** the plan that is running, or the last one that ran to its end */
+  plan?: CoachPlan | null
 }
+
+/** An accepted plan: its dates are always set. */
+export type CoachPlan = PlanChange & { id: number; from: number; until: number }
 
 /**
  * The snapshot for chat, where answers can be sent to the AI. Leaves out everything imported from Apple Health,
@@ -110,6 +115,13 @@ export function chatSnapshot(s: CoachSnapshot): CoachSnapshot {
 export function addWeeks(monday: number, n: number): number {
   const d = new Date(monday)
   d.setDate(d.getDate() + 7 * n)
+  return d.getTime()
+}
+
+/** Move whole days in local time. */
+export function addDays(ts: number, n: number): number {
+  const d = new Date(ts)
+  d.setDate(d.getDate() + n)
   return d.getTime()
 }
 

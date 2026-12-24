@@ -80,14 +80,14 @@ export function RestBar() {
   const pct = Math.min(100, (left / state.total) * 100)
   return (
     <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-3 pb-2">
-      <div className="mx-auto max-w-xl overflow-hidden rounded-2xl bg-zinc-800 shadow-lg">
-        <div className="h-1 bg-zinc-100 transition-[width]" style={{ width: `${pct}%` }} />
+      <div className="mx-auto max-w-xl overflow-hidden rounded-2xl bg-control shadow-lg">
+        <div className="h-1 bg-soft transition-[width]" style={{ width: `${pct}%` }} />
         <div className="flex items-center gap-2 p-2">
-          <span className="text-sm text-zinc-300">Rest</span>
+          <span className="text-sm text-soft">Rest</span>
           <span className="flex-1 text-2xl font-bold tabular-nums" role="timer">{formatClock(left)}</span>
-          <button type="button" className="h-11 rounded-lg bg-zinc-700 px-3" onClick={() => adjust(-15)}>−15</button>
-          <button type="button" className="h-11 rounded-lg bg-zinc-700 px-3" onClick={() => adjust(15)}>+15</button>
-          <button type="button" className="h-11 rounded-lg bg-zinc-950 px-3" onClick={stop}>Skip</button>
+          <button type="button" className="h-11 rounded-lg bg-line px-3" onClick={() => adjust(-15)}>−15</button>
+          <button type="button" className="h-11 rounded-lg bg-line px-3" onClick={() => adjust(15)}>+15</button>
+          <button type="button" className="h-11 rounded-lg bg-ink px-3" onClick={stop}>Skip</button>
         </div>
       </div>
     </div>

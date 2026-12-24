@@ -22,11 +22,11 @@ export function Splits() {
         {splits.map((s) => {
           const active = s.id === profile.split_id
           return (
-            <li key={s.id} className="rounded-xl bg-zinc-900 p-4">
+            <li key={s.id} className="rounded-xl bg-raised p-4">
               <a href={`#/splits/${s.id}`} className="block">
                 <span className="text-lg font-semibold">{s.name}</span>
-                {active && <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950">active</span>}
-                <span className="block text-sm text-zinc-400">{s.days} day rotation</span>
+                {active && <span className="ml-2 rounded-full bg-soft px-2 py-0.5 text-xs text-ink">active</span>}
+                <span className="block text-sm text-dim">{s.days} day rotation</span>
               </a>
               {!active && (
                 <div className="mt-3 flex gap-2">

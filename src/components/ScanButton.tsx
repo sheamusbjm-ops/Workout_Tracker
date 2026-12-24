@@ -33,7 +33,7 @@ export function ScanButton({ onFound, children, variant, className }: {
       </Button>
       {open && (
         <LoadGuard onClose={close}>
-          <Suspense fallback={<div className="fixed inset-0 z-30 flex items-center justify-center bg-black text-zinc-300">Starting the camera…</div>}>
+          <Suspense fallback={<div className="fixed inset-0 z-30 flex items-center justify-center bg-black text-soft">Starting the camera…</div>}>
             <Scanner onClose={close} onFound={(code) => { close(); onFound(code) }} />
           </Suspense>
         </LoadGuard>

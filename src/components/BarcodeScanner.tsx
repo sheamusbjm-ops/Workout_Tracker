@@ -112,15 +112,15 @@ export function BarcodeScanner({ onFound, onClose }: { onFound: (code: string) =
       <div className="relative mt-3 min-h-0 flex-1 overflow-hidden">
         <video ref={video} playsInline muted aria-hidden className={`absolute inset-0 h-full w-full object-cover ${problem ? 'invisible' : ''}`} />
         {!problem && (
-          <div aria-hidden className="absolute left-1/2 top-1/2 h-40 w-[82%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-zinc-100 shadow-[0_0_0_100vmax_rgba(0,0,0,0.5)]" />
+          <div aria-hidden className="absolute left-1/2 top-1/2 h-40 w-[82%] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-line shadow-[0_0_0_100vmax_rgba(0,0,0,0.5)]" />
         )}
-        {problem && <p role="alert" className="mx-auto mt-10 max-w-md px-6 text-center text-zinc-200">{PROBLEMS[problem]}</p>}
+        {problem && <p role="alert" className="mx-auto mt-10 max-w-md px-6 text-center text-soft">{PROBLEMS[problem]}</p>}
       </div>
       <div className="z-10 mx-auto w-full max-w-xl bg-black px-4 pt-3 pb-safe">
-        <p className="text-center text-sm text-zinc-300" role="status">
+        <p className="text-center text-sm text-soft" role="status">
           {photoMiss ? 'No barcode found in that photo. Get closer, with the whole code in view.' : problem ? '' : 'Hold the barcode inside the box. The picture stays on this phone.'}
         </p>
-        <label className="my-3 flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-zinc-800 px-4 focus-within:ring-2 focus-within:ring-zinc-400">
+        <label className="my-3 flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-control px-4 focus-within:ring-2 focus-within:ring-dim">
           Use a photo instead
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = '' }} />
         </label>

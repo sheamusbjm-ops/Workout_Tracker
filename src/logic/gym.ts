@@ -23,30 +23,31 @@ export interface GymItem {
   matches: (e: GymExercise) => boolean
   /** the first level comes with the unlock */
   levels: readonly Level[]
-  /** false = nothing to draw in the room yet */
-  drawn: boolean
+  /** where it stands. Each spot holds one thing; the rest is in storage. */
+  spot: Spot
 }
+export type Spot = 'front' | 'back'
 
 // Exercises don't store their movement, so pressing and squats go by name.
 // A custom exercise with a name of its own ("Big push") can't be recognized.
 export const GYM_ITEMS: readonly GymItem[] = [
   {
-    id: 'dumbbell-rack', name: 'Dumbbell rack', need: 3, kind: 'dumbbell', drawn: true,
+    id: 'dumbbell-rack', name: 'Dumbbell rack', need: 3, kind: 'dumbbell', spot: 'front',
     how: 'Finish a workout with at least one dumbbell set.',
     matches: (e) => e.equipment === 'dumbbell',
     levels: [{ name: 'Basic', cost: 0 }, { name: 'Steel', cost: 60 }, { name: 'Elite', cost: 120 }],
   },
   {
-    id: 'bench', name: 'Bench', need: 5, kind: 'pressing', drawn: false,
+    id: 'bench', name: 'Bench', need: 5, kind: 'pressing', spot: 'front',
     how: 'Finish a workout with a bench press, chest press or push up.',
     matches: (e) => /\b(bench|chest|floor) press\b|\bpush[ -]?ups?\b/i.test(e.name),
-    levels: [{ name: 'Basic', cost: 0 }],
+    levels: [{ name: 'Basic', cost: 0 }, { name: 'Steel', cost: 60 }, { name: 'Elite', cost: 120 }],
   },
   {
-    id: 'power-rack', name: 'Power rack', need: 5, kind: 'squat', drawn: false,
+    id: 'power-rack', name: 'Power rack', need: 5, kind: 'squat', spot: 'back',
     how: 'Finish a workout with any kind of squat.',
     matches: (e) => /\bsquats?\b/i.test(e.name),
-    levels: [{ name: 'Basic', cost: 0 }],
+    levels: [{ name: 'Basic', cost: 0 }, { name: 'Steel', cost: 60 }, { name: 'Elite', cost: 120 }],
   },
 ]
 export const gymItem = (id: string) => GYM_ITEMS.find((i) => i.id === id)
@@ -89,4 +90,47 @@ export function checkUpgrade(lines: readonly GymLine[], item: GymItem | undefine
   if (level > now + 1) return { ok: false, why: 'skips' }
   if (balanceOf(lines) < target.cost) return { ok: false, why: 'short' }
   return { ok: true, cost: target.cost }
+}
+
+/** What someone put in each spot: an item, or null to keep it empty. A missing spot shows the first thing they own that fits. */
+export type RoomPlan = Partial<Record<Spot, string | null>>
+
+/** What stands in each spot right now, given the items that are unlocked. */
+export function roomOf(plan: RoomPlan | null | undefined, owned: readonly string[]): Record<Spot, string | null> {
+  const fits = (spot: Spot) => GYM_ITEMS.filter((i) => i.spot === spot && owned.includes(i.id)).map((i) => i.id)
+  const stands = (spot: Spot) => {
+    const wanted = plan?.[spot]
+    if (wanted === null) return null
+    return fits(spot).find((id) => id === wanted) ?? fits(spot)[0] ?? null
+  }
+  return { front: stands('front'), back: stands('back') }
+}
+
+export interface NextUp { id: string; title: string; note: string; have: number; need: number; href?: string }
+
+/** The closest things to earn, nearest first: a piece of equipment, the next room, an upgrade. Only ever counts up. */
+export function nextUp(gym: { coins: number; workouts: number; items: readonly { id: string; level: number; count: number }[] }): NextUp[] {
+  const more = (n: number, what: string) => `${n} more ${what}${n === 1 ? '' : 's'}`
+  const list: (NextUp & { away: number })[] = []
+  for (const { id, level, count } of gym.items) {
+    const item = gymItem(id)!
+    if (level > 0) continue
+    const have = Math.min(count, item.need), away = item.need - have
+    list.push({ id, title: item.name, note: more(away, `${item.kind} workout`), have, need: item.need, href: `#/gym/${id}`, away })
+  }
+  const room = STAGES.find((s) => s.at > gym.workouts)
+  if (room) list.push({ id: 'room', title: `${room.name} room`, note: `${room.adds} · ${more(room.at - gym.workouts, 'workout')}`, have: gym.workouts, need: room.at, away: room.at - gym.workouts })
+  // One upgrade is enough here: the cheapest.
+  const upgrade = gym.items.flatMap(({ id, level }) => {
+    const item = gymItem(id)!, next = level > 0 ? item.levels[level] : undefined
+    return next ? [{ item, next }] : []
+  }).sort((a, b) => a.next.cost - b.next.cost)[0]
+  if (upgrade) {
+    const { item, next } = upgrade, short = Math.max(0, next.cost - gym.coins)
+    list.push({
+      id: 'upgrade', title: `${next.name} ${item.name.toLowerCase()}`, note: short === 0 ? 'You have enough coins' : more(short, 'coin'),
+      have: next.cost - short, need: next.cost, href: `#/gym/${item.id}`, away: Math.ceil(short / COINS_PER_WORKOUT),
+    })
+  }
+  return list.sort((a, b) => a.away - b.away).slice(0, 3).map(({ away: _, ...n }) => n)
 }

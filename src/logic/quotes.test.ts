@@ -15,4 +15,11 @@ describe('QUOTES', () => {
     expect(new Set(texts).size).toBe(texts.length)
     for (const t of texts) expect(t.length).toBeLessThanOrEqual(130)
   })
+  it('names a real person and a page to check for each, and never the same person two days in a row', () => {
+    QUOTES.forEach((q, i) => {
+      expect(q.source).toMatch(/^https:\/\/\S+$/)
+      expect(q.by).not.toMatch(/unknown|folklore|sort of|r\//i)
+      expect(q.by).not.toBe(QUOTES[(i + 1) % QUOTES.length].by)
+    })
+  })
 })
