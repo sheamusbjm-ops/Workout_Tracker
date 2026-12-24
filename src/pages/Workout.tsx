@@ -46,6 +46,7 @@ export function Workout({ id }: { id: number }) {
   const now = useNow(15000)
   /** null = closed, 'add' = add an exercise, number = swap that workout exercise */
   const [picking, setPicking] = useState<null | 'add' | number>(null)
+  /** the exercise and set being worked on; null = the first one with something left to do */
   const [weId, setWeId] = useState<number | null>(() => savedFocus(id))
   const [setId, setSetId] = useState<number | null>(null)
   const [undo, setUndo] = useState<{ weId: number; setId: number; n: number } | null>(null)
@@ -117,10 +118,13 @@ export function Workout({ id }: { id: number }) {
     return p
   }
 
+  function stayOn(exerciseId: number) {
+    setWeId(exerciseId)
+    try { localStorage.setItem(FOCUS_KEY, JSON.stringify({ workout: id, exercise: exerciseId })) } catch { /* only a convenience */ }
+  }
   function goTo(exerciseId: number) {
     commitTyping()
-    setWeId(exerciseId); setSetId(null); setOptions(false); setNote(null)
-    try { localStorage.setItem(FOCUS_KEY, JSON.stringify({ workout: id, exercise: exerciseId })) } catch { /* only a convenience */ }
+    stayOn(exerciseId); setSetId(null); setOptions(false); setNote(null)
     window.scrollTo(0, 0)
   }
   function pick(s: number) { commitTyping(); setSetId(s); setNote(null) }
@@ -141,16 +145,12 @@ export function Workout({ id }: { id: number }) {
     setSetId(openSetAfter(sets, s.id)?.id ?? null)
     setUndo({ weId: item.id, setId: s.id, n: s.set_index + 1 })
     setNote({ text: `Set ${s.set_index + 1} saved`, problem: false })
-    goQuietly(item.id)
+    stayOn(item.id)
     if (timed) {
       navigator.vibrate?.(30)
       if (settings.setSound) playDing()
       if (!cardio) rest.start(exercise?.rest_seconds ?? settings.defaultRest)
     }
-  }
-  function goQuietly(exerciseId: number) {
-    setWeId(exerciseId)
-    try { localStorage.setItem(FOCUS_KEY, JSON.stringify({ workout: id, exercise: exerciseId })) } catch { /* only a convenience */ }
   }
   async function unsave(s: { id: number; n: number }) {
     commitTyping()

@@ -9,12 +9,12 @@ export function InstallHint() {
   const [hidden, setHidden] = useState(() => isStandalone() || localStorage.getItem('install-hint-dismissed') === '1')
   if (hidden) return null
   return (
-    <div className="mb-4 rounded-xl bg-zinc-900 p-4 text-sm text-zinc-300">
-      <p className="font-semibold text-zinc-100">Install the app</p>
+    <div className="mt-5 border-y border-line py-4 text-sm text-dim">
+      <p className="text-base text-soft">Install the app</p>
       <p className="mt-1">
         Tap Share, then <strong>Add to Home Screen</strong>. It then opens full-screen, works offline, and your phone is far less likely to clear your data.
       </p>
-      <button type="button" className="mt-2 text-amber-200" onClick={() => { localStorage.setItem('install-hint-dismissed', '1'); setHidden(true) }}>
+      <button type="button" className="-mb-2 min-h-11 text-soft underline underline-offset-4" onClick={() => { localStorage.setItem('install-hint-dismissed', '1'); setHidden(true) }}>
         Dismiss
       </button>
     </div>

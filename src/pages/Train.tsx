@@ -69,7 +69,7 @@ function InProgress({ id, title, startedAt, today }: { id: number; title: string
       <AppHeader />
       <p className="mt-6 text-dim">{fmtToday(today)}</p>
       <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight">{title}</h1>
-      <p className="mt-1.5 text-dim">In progress · started {fmtDuration(now - startedAt)} ago{items && ` · ${saved} of ${plural(total, 'set')} saved`}</p>
+      <p className="mt-1.5 text-dim">In progress · {now - startedAt < 60_000 ? 'just started' : `started ${fmtDuration(now - startedAt)} ago`}{items && ` · ${saved} of ${plural(total, 'set')} saved`}</p>
       {items && items.length > 0 && (
         <Section title="Exercises" aside="Saved sets">
           <Rows>

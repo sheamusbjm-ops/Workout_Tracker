@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { SetType, WorkoutSet } from '../db/types'
 import { fmtWeight } from '../format'
 import type { PastSet } from '../logic/prefill'
@@ -10,7 +11,7 @@ const TYPE_LETTER: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D
 function Lift({ s, unit }: { s: PastSet; unit: string }) {
   if (s.weight === null && s.reps === null) return <Dash />
   return (
-    <span className="grid grid-cols-[1fr_1.25rem_2.5ch] items-baseline text-right tabular-nums">
+    <span className="grid grid-cols-[1fr_1.25rem_minmax(2ch,auto)] items-baseline text-right tabular-nums">
       <span>{s.weight === null ? 'BW' : fmtWeight(s.weight)}{s.weight !== null && s.unit !== unit && <small> {s.unit}</small>}</span>
       <span className="text-center text-dim">×</span>
       <span>{s.reps ?? '–'}</span>
@@ -36,10 +37,13 @@ export function SetTable({ sets, previous, current, cardio, assisted, onPick, on
   onPick: (id: number) => void; onToggle: (s: WorkoutSet) => void
 }) {
   const unit = sets[0]?.unit ?? 'lb'
+  const row = useRef<HTMLLIElement>(null)
+  // On small phones the controls can cover the next set, above all once the rest timer opens.
+  useEffect(() => { row.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [current])
   const head = (t: string) => (cardio ? t : <>{t}<span className="font-normal"> {unit}</span></>)
   return (
     <div>
-      <div aria-hidden className={`${COLS} -mx-2 px-2 pb-2 text-sm text-dim`}>
+      <div aria-hidden className={`${COLS} pb-2 text-sm text-dim`}>
         <span>Set</span><span className="text-right">{head('Previous')}</span><span className="text-right">{head('Current')}</span><span />
       </div>
       <ol aria-label={`Sets${assisted ? ', weight is assistance' : ''}`} className="divide-y divide-line border-y border-line">
@@ -48,7 +52,8 @@ export function SetTable({ sets, previous, current, cardio, assisted, onPick, on
           const on = s.id === current
           const Value = cardio ? Cardio : Lift
           return (
-            <li key={s.id} className={`-mx-2 flex items-center px-2 ${on ? 'rounded-lg bg-raised' : ''}`}>
+            <li key={s.id} ref={on ? row : undefined}
+              className={`relative isolate flex scroll-mt-20 scroll-mb-64 items-center ${on ? 'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-raised' : ''}`}>
               <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onPick(s.id)}
                 className="grid min-h-13 flex-1 grid-cols-[2.25rem_1fr_1fr] items-center gap-x-2 text-left">
                 <span className={on ? 'font-semibold' : ''}>
