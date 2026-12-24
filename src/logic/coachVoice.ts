@@ -4,7 +4,7 @@
 import type { CoachReply } from './coachEngine'
 
 /** Never a joke here: pain and anything about food, weight or how someone is feeling. */
-const STRAIGHT = new Set(['pain', 'calories', 'bodyweight', 'recovered', 'motivation', 'hello', 'thanks', 'help', 'joke', 'roast', 'brag', 'bulk_or_cut', 'term', 'supplements', 'change', 'sleep', 'my_max'])
+const STRAIGHT = new Set(['pain', 'calories', 'food_target', 'bodyweight', 'recovered', 'motivation', 'hello', 'thanks', 'help', 'joke', 'roast', 'brag', 'bulk_or_cut', 'term', 'supplements', 'change', 'sleep', 'my_max'])
 
 type Line = [when: RegExp | null, lines: string[]]
 /** First match wins. null = whatever the answer says. */

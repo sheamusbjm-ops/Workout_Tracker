@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
+import { FoodCheckCard } from '../components/FoodCheckCard'
 import { Page } from '../components/Page'
 import { BackLink, Button, Label, TextInput } from '../components/ui'
 import { useToday } from '../components/useToday'
 import { getNutritionDay, saveAutoTarget, saveTarget, targetInput } from '../db/nutrition'
+import { getChanges } from '../db/coach'
 import { getActiveProfile } from '../db/profile'
 import { setSetting, useSettings } from '../db/settings'
 import type { NutritionTarget, Unit } from '../db/types'
@@ -20,12 +22,16 @@ export function FoodTargets() {
   const data = useLiveQuery(async () => {
     const profile = await getActiveProfile()
     if (!profile) return null
-    return { profile, input: await targetInput(profile.id), current: (await getNutritionDay(profile.id, today)).target }
+    // Read before the target: the editor below starts over with the new numbers when SHEA's suggestion is taken or undone.
+    const swaps = (await getChanges(profile.id)).filter((c) => c.change.kind === 'food').map((c) => `${c.id}${c.status}`).join()
+    return { profile, swaps, input: await targetInput(profile.id), current: (await getNutritionDay(profile.id, today)).target }
   }, [today])
   const settings = useSettings()
+  const { showCoach } = settings
   return (
     <Page title="Food targets" back={<BackLink href="#/food">Food</BackLink>}>
-      {data && <Editor key={data.profile.id} profileId={data.profile.id} unit={data.profile.unit} input={data.input} current={data.current} today={today} />}
+      {showCoach && data?.current?.kcal != null && <FoodCheckCard />}
+      {data && <Editor key={`${data.profile.id}-${data.swaps}`} profileId={data.profile.id} unit={data.profile.unit} input={data.input} current={data.current} today={today} />}
       <Card title="Online barcode lookup">
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" className="h-6 w-6 shrink-0 accent-accent" checked={settings.onlineFoodSearch} onChange={(e) => setSetting('onlineFoodSearch', e.target.checked)} />

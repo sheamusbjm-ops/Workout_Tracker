@@ -11,6 +11,7 @@ import {
 } from './coachChanges'
 import type { CoachEngine, CoachReply, CoachRequest } from './coachEngine'
 import { liftGoal, lightWeekPlan, nextLifts, nextTarget, onTrack, planAnswer, reviewRoutine, targetText, timeOff, weekAhead, whenUp, whyPlan, whyWeight } from './coachPlanChat'
+import { foodCheck } from './coachFood'
 import { brag, bulkOrCut, findTerm, joke, roast, termReply } from './coachKnowledge'
 import { hash, withVoice } from './coachVoice'
 import { runningPlan } from './coachPlan'
@@ -111,6 +112,7 @@ function proteinRange(s: CoachSnapshot): string | null {
 
 // ---- Answers ----
 
+const TARGETS_LINK = { label: 'Open food targets', href: '#/food/targets' }
 type Handler = (r: CoachRequest, lift: CoachExercise | null, muscles: Muscle[]) => Out
 const HANDLERS = {
   hello: ({ snapshot: s }) => ({
@@ -344,7 +346,15 @@ const HANDLERS = {
     return { text: `For building muscle, aim for roughly 1.6–2.2 g per kg of bodyweight a day.${range ? ` For you that's about ${range}.` : ' Log your bodyweight and I can work out your number.'}${n ? ` You averaged ${n.protein} g over ${n.days} logged days this past week.` : ''} Three or four meals with a good protein source gets most people there. If you have kidney disease, ask your doctor first.` }
   },
 
-  calories: ({ snapshot: s, text }) => {
+  food_target: (r): Out => {
+    const c = foodCheck(r.snapshot)
+    if (c.status === 'none') {
+      const o = HANDLERS.calories(r)
+      return isMinor(r.snapshot.profile) ? o : { ...o, text: `${o.text}${r.snapshot.healthLeftOut ? ' I keep imported Apple Health weights out of chat, so for your target look under Food, Targets.' : ''}`, links: o.links ?? [TARGETS_LINK] }
+    }
+    return { text: c.proposal ? `I'd ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}. Here's why, and it's your call.` : c.text, proposal: c.proposal, links: c.status === 'careful' ? [] : [TARGETS_LINK] }
+  },
+  calories: ({ snapshot: s, text }): Out => {
     if (isMinor(s.profile)) return { text: "At your age, eating enough matters more than eating less. Have regular meals with protein, carbs, fruit and vegetables. If you're worried about your weight, talk to a parent and a doctor rather than cutting food." }
     const cut = /\b(cut|cutting|lose|losing|deficit|lean|fat loss|shred\w*)\b/i.test(text) || (!/\b(bulk|gain|surplus)/i.test(text) && s.profile.goal === 'fat_loss')
     if (cut && !knownAdult(s.profile)) return { text: "Add your age to your profile and I can talk about losing fat safely. Until then: keep protein high, keep lifting, and don't skip meals.", links: [{ label: 'Open your profile', href: '#/profile' }] }
@@ -390,6 +400,7 @@ const INTENTS: [Intent, RegExp][] = [
   ['joke', /\b(joke|make me laugh|say something funny)\b/],
   ['brag', /\b(just|finally|today i|i) (hit|got|pulled|pushed|benched|squatted|deadlifted|pressed|repped|pr'?d)\b.*(\d|\bpr\b|\bpb\b|plates?)|\b(new|hit a|got a) (pr|pb|personal (record|best))\b(?!.*\?)/],
   ['week_n', /\b(lift|do|happens?|train\w*|weights?|sets|what'?s) (in|on|for|during) week \d/],
+  ['food_target', /^(?!.*\bprotein\b).*\b(am i eating (enough|too (much|little))|should i (eat|be eating) (more|less)|(change|adjust|raise|increase|up|lower|drop|cut|update|check|right|good|ok|okay|enough|too (high|low)) .{0,12}\b(calories|calorie target|food target|macros)|(calorie|food) targets?|(calories|macros) (right|ok|okay|good|enough|too (high|low))|(not|stopped|aren'?t|isn'?t|can'?t|why).{0,14}(losing|gaining|lose|gain) (any |much )?(weight|fat))\b/],
   ['calories', /\b((how much|what) should i (eat|be eating)|(lose|gain|drop) (\d+|a few|some) ?(lbs?|pounds?|kgs?|kilos?))\b/],
   ['plan_why', /\bwhy (this|that|the|my) (plan|program)\b/],
   ['weight_why', /\bwhy\b.*\b(weights?|lighter|heavier|less|more|same|go(ing)? (up|down)|drop\w*|lower|numbers?|targets?)\b/],
@@ -442,6 +453,7 @@ const WHY: Partial<Record<Intent, string>> = {
   light_week: 'Fatigue builds faster than strength shows. A week of less work lets it drop, and coaches widely use one when a lifter feels run down.',
   stuck: 'Repeating a weight you keep missing mostly trains the miss. Going about 10% lighter lets you get clean reps and build momentum back past it.',
   progress: 'I compare your best set each session using an estimated one-rep max, so 5 reps at a heavy weight and 10 at a lighter one can be judged together.',
+  food_target: 'Weight jumps around day to day, so I judge it over at least two weeks. Studies of lifters point to gaining about 0.25 to 0.5% of your bodyweight a week, or losing 0.5 to 1%. Faster gains mostly add fat, and faster losses cost muscle. Small steps let us see what each one did.',
   protein: 'Muscle is built from protein. Studies show gains level off for most people at around 1.6 g per kg a day.',
   recovered: 'I estimate it from the sets you logged and how long ago. More sets take longer to fade, from about two days up to five.',
   focus: 'I pick these from your weekly summary: what held you back most last week, in the order it matters. Showing up comes first, then sleep and food, then the routine.',
@@ -488,6 +500,7 @@ export function ruleReply(r: CoachRequest): CoachReply {
     }, null)
   }
   const out = withPlan(HANDLERS[intent](r, lift, muscles), r.snapshot)
+  if (intent === 'food_target') return finish(out, intent) // "raise my calories" isn't about lateral raises
   return finish(out, intent, lift ? String(lift.id) : muscles.length === 1 ? muscles[0] : undefined)
 }
 

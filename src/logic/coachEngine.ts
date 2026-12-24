@@ -1,7 +1,7 @@
 // One interface for whatever writes SHEA's replies. The built-in rules implement it; so does the AI.
 import type { ChangeProposal, CoachLink } from '../db/types'
 import type { CoachSnapshot } from './coachData'
-import { safetyReply } from './coachSafety'
+import { carefulFoodReply, safetyReply } from './coachSafety'
 
 export interface CoachReply {
   text: string
@@ -39,7 +39,7 @@ export interface CoachAnswer { reply: CoachReply; engine: string; failure: Engin
 
 /** Safety first, then the preferred engine, then the fallback if that one can't answer. */
 export async function answer(req: CoachRequest, preferred: CoachEngine, fallback: CoachEngine): Promise<CoachAnswer> {
-  const safe = safetyReply(req.text)
+  const safe = safetyReply(req.text) ?? carefulFoodReply(req.text, req.snapshot.food?.careful ?? false)
   if (safe) return { reply: safe, engine: 'safety', failure: null }
   try {
     return { reply: await preferred.reply(req), engine: preferred.id, failure: null }

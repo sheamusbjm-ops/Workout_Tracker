@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { FoodIdeaLink } from '../components/FoodCheckCard'
 import { FoodPicker } from '../components/FoodPicker'
 import { ActionButton, Eyebrow, Hero } from '../components/kit'
 import { Page } from '../components/Page'
 import { Button, Label, TextInput } from '../components/ui'
 import { useOnce } from '../components/useOnce'
+import { useSettings } from '../db/settings'
 import { useToday } from '../components/useToday'
 import {
   autoTargetIsStale, deleteEntries, deleteEntry, entriesForDay, getNutritionDay, getNutritionRange, lastMeal, repeatEntries, summarizeNutrition, updateEntry, type NutritionDay,
@@ -24,6 +26,7 @@ const ICONS: Record<Meal, string> = {
 
 export function Food() {
   const today = useToday()
+  const { showCoach } = useSettings()
   const [picked, setPicked] = useState<string | null>(null)
   const day = picked ?? today
   const [adding, setAdding] = useState<Meal | null>(null)
@@ -59,6 +62,7 @@ export function Food() {
 
       <Summary info={info} label={dayLabel(day, today)} onToday={day === today ? undefined : () => setPicked(null)}
         onAdd={() => setAdding(mealForHour(new Date().getHours()))} />
+      {showCoach && day === today && <FoodIdeaLink />}
       {stale && <a href="#/food/targets" className="mt-2 flex min-h-11 items-center text-sm">Your details changed. Review your target ›</a>}
 
       <h2 className="mt-7 border-b border-line pb-2 text-xl font-semibold">Meals</h2>

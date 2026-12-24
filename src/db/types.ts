@@ -261,6 +261,8 @@ export interface NutritionTarget {
   protein_g: number | null
   carbs_g: number | null
   fat_g: number | null
+  /** SHEA worked it out with weights imported from Apple Health, so it never goes to AI chat */
+  from_import?: boolean
 }
 
 // ---- Coach (Dexie v6) ----
@@ -275,9 +277,13 @@ export type RoutineChange =
   | { kind: 'add'; dayId: number; exerciseId: number; sets: number; repMin: number; repMax: number }
   /** a week of fewer sets and lighter weights; `from` and `until` are stamped on accept */
   | { kind: 'light-week'; days: number; from: number | null; until: number | null }
+  /** a new daily food target; `mode` is the old target's, for undo */
+  | { kind: 'food'; from: TargetNumbers; to: TargetNumbers; mode: 'auto' | 'manual'; imported: boolean }
   | PlanChange
   /** an adjustment to the running plan, each with the value it had, so it can be undone */
   | { kind: 'plan-edit'; planId: number; light?: { from: number[]; to: number[] }; perWeek?: { from: number; to: number } }
+
+export type TargetNumbers = Record<keyof Macros, number | null>
 
 /** A training plan of several weeks. It is one accepted change, so it needs no table of its own. */
 export interface PlanChange {

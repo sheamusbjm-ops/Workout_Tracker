@@ -3,7 +3,7 @@ import { db as defaultDb, type WorkoutDB } from './db'
 import { getChanges, latestPlan, lightWeeks } from './coach'
 import { readMany } from './readMany'
 import { getHealthDays } from './health'
-import { getNutritionRange } from './nutrition'
+import { getNutritionRange, targetInput } from './nutrition'
 import { getActiveProfile } from './profile'
 import { recentReviews } from './review'
 import { getSettings } from './settings'
@@ -11,6 +11,7 @@ import type { Profile } from './types'
 import { DAY_MS, type CoachProfile, type CoachSession, type CoachSnapshot } from '../logic/coachData'
 import { localDay } from '../logic/coachWeek'
 import { currentAge } from '../logic/profile'
+import { foodLimits } from '../logic/targets'
 import { nextSplitDay } from '../logic/nextSession'
 
 function coachProfile(p: Profile, now: number): CoachProfile {
@@ -18,15 +19,21 @@ function coachProfile(p: Profile, now: number): CoachProfile {
   return { name, unit, age: currentAge(p, now), goal, experience, training_days, equipment, injuries, diet, allergies }
 }
 
+/** Trouble with eating or a pregnancy came up in chat, so SHEA leaves food numbers alone for the next nine months. */
+async function foodCareful(profileId: number, now: number, db: WorkoutDB): Promise<boolean> {
+  return (await db.coach_messages.where('profile_id').equals(profileId)
+    .filter((m) => (m.topic === 'safety:eating' || m.topic === 'safety:pregnancy') && m.created_at > now - 270 * DAY_MS).count()) > 0
+}
+
 /**
- * `forWorkout` reads only what filling in a workout needs: about seven months of training, and no food or health data.
+ * Scope 'food' leaves training out. Scope 'workout' reads only what filling in a workout needs: about seven months of training, and no food or health data.
  * It runs each time Train opens while a plan is on, so it must stay quick for someone with years of history.
  */
-export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb, forWorkout = false): Promise<{ profileId: number; snapshot: CoachSnapshot } | null> {
+export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb, scope: 'all' | 'workout' | 'food' = 'all'): Promise<{ profileId: number; snapshot: CoachSnapshot } | null> {
   const profile = await getActiveProfile(db)
   if (!profile) return null
   const settings = await getSettings(db)
-  const workouts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, forWorkout ? now - 210 * DAY_MS : -Infinity], [profile.id, forWorkout ? now : Infinity]).toArray())
+  const workouts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, scope === 'all' ? -Infinity : scope === 'workout' ? now - 210 * DAY_MS : now], [profile.id, scope === 'all' ? Infinity : now]).toArray())
     .filter((w) => w.ended_at !== null)
   const byId = new Map(workouts.map((w) => [w.id, w]))
   const wes = await readMany(db.workout_exercises, 'workout_id', [...byId.keys()])
@@ -74,8 +81,9 @@ export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb, 
     nextDayId: nextSplitDay(days, lastDay?.split_day_id)?.id ?? null,
     reviews: await recentReviews(profile.id, 200, db),
     bodyweights: (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).map(({ date, weight, unit, source }) => ({ date, weight, unit, imported: source === 'apple_health' })),
-    nutrition: forWorkout ? [] : await getNutritionRange(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db),
-    health: forWorkout ? [] : (await getHealthDays(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db))
+    nutrition: scope === 'workout' ? [] : await getNutritionRange(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db),
+    food: scope === 'workout' ? null : { ...foodLimits(await targetInput(profile.id, now, db)), careful: await foodCareful(profile.id, now, db) },
+    health: scope === 'workout' ? [] : (await getHealthDays(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db))
       .map(({ day, steps, sleep_min, resting_hr }) => ({ day, steps, sleep_min, resting_hr })),
     lightWeeks: await lightWeeks(profile.id, db),
     plan: latestPlan(await getChanges(profile.id, db)),

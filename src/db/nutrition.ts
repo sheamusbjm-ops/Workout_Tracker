@@ -1,13 +1,13 @@
 // Food log and targets. Other screens and the coach read days through getNutritionDay / getNutritionRange.
 import { db as defaultDb, type WorkoutDB } from './db'
-import type { Food, FoodEntry, Macros, Meal, NutritionTarget } from './types'
+import type { Food, FoodEntry, Macros, Meal, NutritionTarget, TargetNumbers } from './types'
 import { EMPTY_DETAILS, withProfileDefaults } from './profileDefaults'
 import { addDays, dayRange } from '../logic/day'
 import { normalizeBarcode } from '../logic/barcode'
 import { sumMacros } from '../logic/macros'
 import { commonFood, loadUsdaFoods, type FoodItem } from '../logic/commonFoods'
 import { currentAge, toKg } from '../logic/profile'
-import { computeTarget, mayHaveCalorieTarget, type TargetInput } from '../logic/targets'
+import { checkManual, computeTarget, mayHaveCalorieTarget, type TargetInput } from '../logic/targets'
 
 // ── What targets are based on ────────────────────────────────────────────────
 
@@ -25,13 +25,26 @@ export async function targetInput(profileId: number, now = Date.now(), db: Worko
 
 export type TargetValues = Pick<NutritionTarget, 'mode' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g'>
 
-export async function saveTarget(profileId: number, fromDay: string, t: TargetValues, db: WorkoutDB = defaultDb) {
+export async function saveTarget(profileId: number, fromDay: string, t: TargetValues & Pick<NutritionTarget, 'from_import'>, db: WorkoutDB = defaultDb) {
   await db.transaction('rw', db.nutrition_targets, async () => {
     const same = await db.nutrition_targets.where('[profile_id+from_day]').equals([profileId, fromDay]).first()
-    const row = { profile_id: profileId, from_day: fromDay, mode: t.mode, kcal: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g }
+    const row = { profile_id: profileId, from_day: fromDay, mode: t.mode, kcal: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, from_import: t.from_import }
     if (same) await db.nutrition_targets.update(same.id, row)
     else await db.nutrition_targets.add(row)
   })
+}
+
+const same = (a: TargetNumbers, b: TargetNumbers) => a.kcal === b.kcal && a.protein_g === b.protein_g && a.carbs_g === b.carbs_g && a.fat_g === b.fat_g
+
+/** Change the target in force to `to`, if it still is `from`. False if it moved on, or `to` isn't allowed for this person. */
+export async function swapTarget(profileId: number, day: string, from: TargetNumbers, to: TargetValues & Pick<NutritionTarget, 'from_import'>, now: number, db: WorkoutDB = defaultDb): Promise<boolean> {
+  const current = (await db.nutrition_targets.where('profile_id').equals(profileId).sortBy('from_day')).findLast((t) => t.from_day <= day)
+  if (!current || current.mode === 'off' || !same(current, from)) return false
+  const { age, sex } = await targetInput(profileId, now, db)
+  const problem = checkManual(to, age, sex)
+  if (problem !== null && problem !== 'macros-exceed') return false
+  await saveTarget(profileId, day, to, db)
+  return true
 }
 
 /** Never hand out a calorie target to someone who shouldn't have one, whatever was stored. */

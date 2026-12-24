@@ -298,7 +298,7 @@ export function Workout({ id }: { id: number }) {
         )}
 
         {sets.length > 0 && (
-          <SetTable sets={sets} previous={prev?.sets} current={set?.id} cardio={cardio} assisted={assisted}
+          <SetTable sets={sets} previous={prev?.sets} current={set?.id} over={!live} cardio={cardio} assisted={assisted}
             onPick={pick} onToggle={toggle} />
         )}
         {!prev && <p className="pt-3 text-sm text-dim">First time logging this, so there is nothing to compare yet.</p>}
