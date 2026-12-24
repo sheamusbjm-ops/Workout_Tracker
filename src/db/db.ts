@@ -4,6 +4,7 @@ import type {
   BodyWeight, CoachChange, CoachMessage, CoachWeek, Exercise, Food, FoodEntry, NutritionTarget, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
 } from './types'
+import { letGoWhenLeaving } from './letGo'
 import { withProfileDefaults } from './profileDefaults'
 
 export class WorkoutDB extends Dexie {
@@ -80,6 +81,7 @@ export class WorkoutDB extends Dexie {
 }
 
 export const db = new WorkoutDB()
+letGoWhenLeaving(db)
 
 export function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase()

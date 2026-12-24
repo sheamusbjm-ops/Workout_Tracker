@@ -1,11 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Suspense } from 'react'
+import { lazyPage } from '../lazyPage'
 import { MuscleMap } from './Muscles'
 import { getActiveProfile } from '../db/profile'
 import { loggedExercises } from '../db/queries'
 import { Empty, Page } from '../components/Page'
 import { fmtDate, plural } from '../format'
-import { Body } from './Body'
 import { History } from './History'
+
+// The weight chart needs the chart library, which is most of the size of this tab.
+const Body = lazyPage(() => import('./Body').then((m) => m.Body))
 
 export type ProgressTab = 'muscles' | 'history' | 'lifts' | 'body'
 const TAB_LABELS: Record<ProgressTab, string> = { muscles: 'Muscles', history: 'History', lifts: 'Lifts', body: 'Weight' }
@@ -21,7 +25,7 @@ export function Progress({ tab }: { tab: ProgressTab }) {
           </a>
         ))}
       </div>
-      {tab === 'muscles' ? <MuscleMap /> : tab === 'lifts' ? <Lifts /> : tab === 'history' ? <History /> : <Body />}
+      {tab === 'muscles' ? <MuscleMap /> : tab === 'lifts' ? <Lifts /> : tab === 'history' ? <History /> : <Suspense fallback={null}><Body /></Suspense>}
     </Page>
   )
 }

@@ -36,7 +36,7 @@ export function PlayerFigure({ look, act, close = false, onLoop, className = '' 
       const step = () => {
         if (frame === CELL.frames - 1) latest.current.onLoop?.()
         frame = (frame + 1) % CELL.frames
-        draw()
+        if (!sheet.still[frame]) draw()
       }
       const run = () => {
         clearInterval(timer)

@@ -18,11 +18,13 @@ import { Coach } from './pages/Coach'
 import { CoachWeek } from './pages/CoachWeek'
 import { Character } from './pages/Character'
 import { WorkoutDone } from './pages/WorkoutDone'
-import { lazy, Suspense, useMemo } from 'react'
+import { Progress } from './pages/Progress'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { lazyPage } from './lazyPage'
+import { Suspense, useMemo } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
-const Progress = lazy(() => import('./pages/Progress').then((m) => ({ default: m.Progress })))
-const LiftProgress = lazy(() => import('./pages/LiftProgress').then((m) => ({ default: m.LiftProgress })))
+const LiftProgress = lazyPage(() => import('./pages/LiftProgress').then((m) => m.LiftProgress))
 import { ExerciseEdit } from './pages/ExerciseEdit'
 import { Exercises } from './pages/Exercises'
 import { Settings } from './pages/Settings'
@@ -107,7 +109,7 @@ function Screens() {
   return (
     <RestTimerProvider sound={settings.restSound}>
       <div className="min-h-full bg-ink text-soft">
-        <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
+        <ErrorBoundary key={route}><Suspense fallback={null}><Screen route={route} /></Suspense></ErrorBoundary>
         {/* The workout screen is full height and has its own rest timer. Minimizing it brings the tabs back. */}
         {!/^\/workout\/\d+$/.test(route) && <><RestBar /><BottomNav route={route} /></>}
       </div>

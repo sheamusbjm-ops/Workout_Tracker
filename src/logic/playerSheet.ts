@@ -53,6 +53,17 @@ export const rolePixels = (): Map<number, number> => new Map(ROLES.map(([c], i) 
 export const paintFor = (look: Look): number[] => ROLES.map(([, to]) => pixel(to(look)))
 export const paintKey = (l: Look) => [l.skin, l.hair_color, l.shirt, l.band].join()
 
+/** For each frame of a sheet: does it look exactly like the one before it? Those need no drawing, which saves battery. */
+export function sameAsBefore(sheet: Uint32Array): boolean[] {
+  const wide = CELL.w * CELL.columns
+  const start = (frame: number) => Math.floor(frame / CELL.columns) * CELL.h * wide + (frame % CELL.columns) * CELL.w
+  return Array.from({ length: CELL.frames }, (_, frame) => {
+    const a = start(frame), b = start((frame + CELL.frames - 1) % CELL.frames)
+    for (let y = 0; y < CELL.h; y++) for (let x = 0; x < CELL.w; x++) if (sheet[a + y * wide + x] !== sheet[b + y * wide + x]) return false
+    return true
+  })
+}
+
 const sum = (v: number) => (v & 255) + ((v >> 8) & 255) + ((v >> 16) & 255)
 const toward = (v: number, to: number, t: number) => {
   let out = 0xff000000

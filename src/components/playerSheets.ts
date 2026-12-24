@@ -4,11 +4,11 @@ import eat from '../assets/player/eat.png'
 import idle from '../assets/player/idle.png'
 import train from '../assets/player/train.png'
 import type { Look } from '../db/types'
-import { CELL, paintFor, paintKey, refine, rolePixels, wholePixels, type Act } from '../logic/playerSheet'
+import { CELL, paintFor, paintKey, refine, rolePixels, sameAsBefore, wholePixels, type Act } from '../logic/playerSheet'
 
 const FILES: Record<Act, string> = { train, eat, 'check-in': checkIn, idle }
 
-interface Sheet { canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D; data: ImageData; at: Uint32Array; role: Uint8Array; painted: string }
+interface Sheet { canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D; data: ImageData; at: Uint32Array; role: Uint8Array; painted: string; still: readonly boolean[] }
 const loaded = new Map<Act, Promise<Sheet>>()
 
 async function load(act: Act): Promise<Sheet> {
@@ -20,9 +20,10 @@ async function load(act: Act): Promise<Sheet> {
   const pen = canvas.getContext('2d', { willReadFrequently: true })!
   pen.drawImage(img, 0, 0)
   const data = pen.getImageData(0, 0, img.width, img.height)
-  const roles = rolePixels(), at: number[] = [], role: number[] = []
-  new Uint32Array(data.data.buffer).forEach((v, i) => { const r = roles.get(v); if (r !== undefined) { at.push(i); role.push(r) } })
-  return { canvas, pen, data, at: Uint32Array.from(at), role: Uint8Array.from(role), painted: '' }
+  const pixels = new Uint32Array(data.data.buffer), roles = rolePixels(), at: number[] = [], role: number[] = []
+  const still = sameAsBefore(pixels)
+  pixels.forEach((v, i) => { const r = roles.get(v); if (r !== undefined) { at.push(i); role.push(r) } })
+  return { canvas, pen, data, at: Uint32Array.from(at), role: Uint8Array.from(role), painted: '', still }
 }
 
 export function sheetFor(act: Act): Promise<Sheet> {

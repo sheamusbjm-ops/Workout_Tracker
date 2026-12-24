@@ -1,5 +1,6 @@
 // Gathers everything the coach reads into one snapshot.
 import { db as defaultDb, type WorkoutDB } from './db'
+import { readMany } from './readMany'
 import { lightWeeks } from './coach'
 import { getHealthDays } from './health'
 import { getNutritionRange } from './nutrition'
@@ -24,8 +25,8 @@ export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb):
   const workouts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity]).toArray())
     .filter((w) => w.ended_at !== null)
   const byId = new Map(workouts.map((w) => [w.id, w]))
-  const wes = await db.workout_exercises.where('workout_id').anyOf([...byId.keys()]).toArray()
-  const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((w) => w.id)).toArray()
+  const wes = await readMany(db.workout_exercises, 'workout_id', [...byId.keys()])
+  const sets = await readMany(db.sets, 'workout_exercise_id', wes.map((w) => w.id))
   const setsByWe = new Map<number, typeof sets>()
   for (const s of sets.sort((a, b) => a.set_index - b.set_index)) {
     const list = setsByWe.get(s.workout_exercise_id)

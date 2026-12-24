@@ -35,6 +35,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,wasm,ico,webmanifest}'],
         navigateFallback: 'index.html',
+        // Lets a page left open across a release keep working.
+        importScripts: ['keep-old-files.js'],
+        globIgnores: ['**/node_modules/**/*', 'keep-old-files.js'],
       },
     }),
   ],

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { BANDS, DEFAULT_LOOK, HAIR_COLORS, SHIRTS, SKINS } from './look'
-import { paintFor, paintKey, refine, rolePixels, wholePixels } from './playerSheet'
+import { CELL, paintFor, paintKey, refine, rolePixels, sameAsBefore, wholePixels } from './playerSheet'
 
 it('has one opaque color for every role and every choice', () => {
   const roles = rolePixels()
@@ -35,4 +35,11 @@ it('lights the top left edge of a shape, shades the bottom right and leaves the 
 it('uses whole screen pixels', () => {
   expect([wholePixels(1573, 320), wholePixels(1049, 320), wholePixels(90, 320)]).toEqual([5, 3, 1])
   expect([wholePixels(495, 136), wholePixels(495, 136, true)]).toEqual([4, 3])
+})
+
+it('finds the frames that look like the one before them', () => {
+  const sheet = new Uint32Array(CELL.w * CELL.columns * CELL.h * (CELL.frames / CELL.columns))
+  // one pixel in frame 9, so frames 9 and 10 differ from the one before
+  sheet[CELL.h * CELL.w * CELL.columns + CELL.w + 5] = 1
+  expect(sameAsBefore(sheet).flatMap((same, i) => (same ? [] : [i]))).toEqual([9, 10])
 })

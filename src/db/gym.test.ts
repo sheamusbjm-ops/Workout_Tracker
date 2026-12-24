@@ -156,3 +156,13 @@ it('acts out only what was logged in SHEA today', async () => {
   expect((await loadGym(me, db, NOW)).today).toEqual(['eat', 'train', 'check-in'])
   expect((await loadGym(me, db, NOW + DAY)).today).toEqual([])
 })
+
+it('compares with imported workouts for badges, and still pays only for the ones done here', async () => {
+  await log(9, dumbbell, { weight: 60 }, 'hevy:1')
+  expect(await syncGym(me, NOW, db)).toMatchObject({ coins: 0, workouts: 0, badges: [] })
+  await log(3, dumbbell, { weight: 55 })
+  expect((await syncGym(me, NOW, db)).badges).toEqual([]) // not better than the imported 60
+  await log(2, dumbbell, { weight: 65 })
+  expect(await syncGym(me, NOW, db)).toMatchObject({ coins: 25, workouts: 1, badges: ['pr'] })
+  expect(await loadGym(me, db, NOW)).toMatchObject({ workouts: 2, coins: 50 })
+})
