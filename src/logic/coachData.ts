@@ -60,10 +60,20 @@ export interface CoachNutritionDay {
   /** local YYYY-MM-DD */
   day: string
   totals: CoachMacros
-  target: { kcal: number | null; protein_g: number | null; mode?: string } | null
+  target: { kcal: number | null; protein_g: number | null; carbs_g?: number | null; fat_g?: number | null; mode?: string; from_import?: boolean } | null
   entry_count: number
   /** too little logged to read anything into */
   looks_partial: boolean
+}
+
+/** What the food target check needs, worked out on the phone. Height and sex themselves are left out. */
+export interface FoodLimits {
+  /** lowest calorie target to offer: resting energy or the app's floor, whichever is higher; null = height or weight missing */
+  floor: number | null
+  /** light for their height, so never suggest eating less */
+  light: boolean
+  /** they mentioned trouble with eating, or a pregnancy: no food numbers from SHEA */
+  careful: boolean
 }
 
 export interface CoachSnapshot {
@@ -85,6 +95,8 @@ export interface CoachSnapshot {
   bodyweights: readonly { date: number; weight: number; unit: Unit; imported?: boolean }[]
   /** one row per day, empty days included */
   nutrition: readonly CoachNutritionDay[]
+  /** for the food target check; missing = can't check here */
+  food?: FoodLimits | null
   /** imported from Apple Health, last 60 days */
   health: readonly HealthNumbers[]
   /** set by chatSnapshot when there was imported data to leave out */
@@ -107,7 +119,9 @@ export function chatSnapshot(s: CoachSnapshot): CoachSnapshot {
   return {
     ...s, health: [], bodyweights: s.bodyweights.filter((b) => !b.imported),
     healthLeftOut: s.healthLeftOut || imported || s.health.length > 0,
-    nutrition: imported ? s.nutrition.map((d) => (d.target?.mode === 'auto' ? { ...d, target: null } : d)) : s.nutrition,
+    nutrition: s.nutrition.map((d) => (d.target?.from_import || (imported && d.target?.mode === 'auto') ? { ...d, target: null } : d)),
+    // The floor comes from the latest weight, which may be an imported one.
+    food: imported && !s.food?.careful ? null : s.food,
   }
 }
 

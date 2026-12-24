@@ -23,7 +23,7 @@ export function targetsNow(s: CoachSnapshot, p: CoachPlan, dayId: number): LiftT
 
 async function load(profileId: number, dayId: number | null, at: number, db: WorkoutDB) {
   if (dayId === null || !(await planAt(profileId, at, db))) return null
-  const loaded = await loadSnapshot(at, db, true)
+  const loaded = await loadSnapshot(at, db, 'workout')
   if (!loaded?.snapshot.plan || loaded.profileId !== profileId) return null
   return { snapshot: loaded.snapshot, targets: targetsNow(loaded.snapshot, loaded.snapshot.plan, dayId) }
 }

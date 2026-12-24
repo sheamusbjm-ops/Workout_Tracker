@@ -101,6 +101,15 @@ export function computeTarget(p: TargetInput): TargetResult {
   return { kcal, protein_g: protein, carbs_g: carbs, fat_g: fat, maintenance: round(maintenance, 10), missing: [], notes }
 }
 
+/** Limits for the coach's food target check. Under 20 BMI counts as light: close enough to low that eating less isn't his call. */
+export function foodLimits(p: TargetInput): { floor: number | null; light: boolean } {
+  if (p.age === null || p.weight_kg === null || p.height_cm === null) return { floor: null, light: false }
+  return {
+    floor: Math.max(calorieFloor(p.sex), Math.ceil(restingEnergy(p.weight_kg, p.height_cm, p.age, p.sex) / 10) * 10),
+    light: p.weight_kg / (p.height_cm / 100) ** 2 < 20,
+  }
+}
+
 export type ManualProblem = 'needs-adult' | 'below-floor' | 'too-high' | 'macros-exceed'
 
 /** Checks numbers a person typed in. The floor can't be overridden in the app. */

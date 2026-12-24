@@ -266,6 +266,7 @@ export function changeEffect(c: RoutineChange): string {
     case 'swap': return 'Your routine now has the new lift.'
     case 'add': return 'It is in your routine now.'
     case 'light-week': return 'New workouts will fill in lighter for the next 7 days.'
+    case 'food': return `Your target is now ${c.to.kcal?.toLocaleString('en-US')} calories. Give it two weeks and I'll check again.`
     case 'plan': return 'Your plan is running. Your next workout is filled in for you.'
     case 'plan-edit': return 'Your plan is updated.'
   }

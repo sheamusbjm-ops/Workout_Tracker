@@ -193,7 +193,7 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
         points.push({ tone: ok ? 'good' : 'heads-up', text: `Protein averaged ${n.protein} g a day over ${n.days} logged days. Your target is ${n.proteinTarget} g.` })
         if (!ok) focus.push(`Add about ${Math.round((n.proteinTarget - n.protein) / 5) * 5} g of protein a day, for example with one more serving at breakfast.`)
       } else points.push({ tone: 'info', text: `Protein averaged ${n.protein} g a day over ${n.days} logged days.` })
-      if (n.kcalTarget && !isMinor(s.profile)) {
+      if (n.kcalTarget && !isMinor(s.profile) && !s.food?.careful) {
         const off = n.kcal - n.kcalTarget
         points.push({ tone: 'info', text: Math.abs(off) <= n.kcalTarget * 0.07 ? `Calories were on target at about ${n.kcal} a day.`
           : `Calories averaged ${n.kcal} a day, ${Math.abs(off)} ${off > 0 ? 'over' : 'under'} your target.` })

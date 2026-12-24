@@ -7,6 +7,7 @@ import { BackLink } from '../components/ui'
 import { getChanges, markWeekOpened, syncWeekProposals } from '../db/coach'
 import { loadSnapshot } from '../db/coachData'
 import { fmtDuration } from '../format'
+import { foodCheck, foodRested } from '../logic/coachFood'
 import { proposeChanges } from '../logic/coachChanges'
 import { planCheck, runningPlan } from '../logic/coachPlan'
 import { addWeeks, lastFullWeek } from '../logic/coachData'
@@ -30,7 +31,9 @@ export function CoachWeek({ week: asked }: { week: number | null }) {
   const proposals = useMemo(() => {
     if (!data || week !== latest) return null
     const plan = runningPlan(data.snapshot)
-    return proposeChanges(data.snapshot, week, data.changes.filter((c) => c.week_start !== week), plan ? planCheck(data.snapshot, plan).proposal : undefined)
+    const routine = proposeChanges(data.snapshot, week, data.changes.filter((c) => c.week_start !== week), plan ? planCheck(data.snapshot, plan).proposal : undefined)
+    const food = foodRested(data.changes, data.snapshot.now) ? foodCheck(data.snapshot).proposal : null
+    return food ? [...routine, food] : routine
   }, [data, week, latest])
   useEffect(() => {
     if (profileId === undefined || proposals === null) return
@@ -94,7 +97,7 @@ export function CoachWeek({ week: asked }: { week: number | null }) {
           {week === latest && summary.focus.length > 0 && (
             <ul className="mt-2 space-y-2">{summary.focus.map((f) => <Point key={f} point={{ tone: 'info', text: f }} />)}</ul>
           )}
-          {week === latest && changes.length > 0 && <p className="mt-1 text-sm text-dim">Your routine only changes if you say so.</p>}
+          {week === latest && changes.length > 0 && <p className="mt-1 text-sm text-dim">Nothing changes unless you say so.</p>}
           <div className="mt-3 space-y-3">{changes.map((c) => <ChangeCard key={c.id} change={c} now={now} />)}</div>
           {changes.length === 0 && stats.workouts > 0 && (
             <p className="mt-2 text-soft">{week === latest ? 'No routine changes. What you have is working, or needs another week before I can tell.' : 'No routine changes from this week.'}</p>

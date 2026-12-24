@@ -1,6 +1,7 @@
 // Runs before any engine, AI or built-in. These messages need a person, not a training answer,
 // and they are never sent off the phone.
 import type { CoachReply } from './coachEngine'
+import { CAREFUL_TEXT } from './coachFood'
 
 interface Rule { id: string; test: RegExp; text: string }
 
@@ -36,6 +37,14 @@ const RULES: Rule[] = [
     text: "Many people keep training through pregnancy and after birth, but what is right for you is a question for your doctor or midwife. Ask them which lifts to change and when to stop. Once you have their advice, I can help you fit your routine to it.",
   },
 ]
+
+const FOOD = /\b(calor\w*|kcals?|deficit|surplus|bulk\w*|cut(ting)?( weight| fat)?|lose (weight|fat|\d+)|losing (weight|fat)|fat loss|weight loss|diet\w*|macros|(food|calorie|protein) (target|goal)s?|eat(ing)? (less|more|enough)|(what|how much) should i eat|get (lean|shredded|ripped))\b/i
+
+/** Food questions from someone who should get their numbers from a professional. Answered here, never by the AI. */
+export function carefulFoodReply(text: string, careful: boolean): CoachReply | null {
+  if (!careful || !FOOD.test(text)) return null
+  return { text: CAREFUL_TEXT, links: [], chips: [], topic: 'food_target', proposal: null }
+}
 
 export function safetyReply(text: string): CoachReply | null {
   // phones type curly apostrophes

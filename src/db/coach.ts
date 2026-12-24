@@ -1,9 +1,11 @@
 // The coach's saved conversation, suggestions and what the user decided about them.
 import { db as defaultDb, type WorkoutDB } from './db'
+import { swapTarget } from './nutrition'
 import { getSettings } from './settings'
 import { addDayExercise, removeDayExercise, updateDayExercise } from './repo'
 import type { ChangeProposal, CoachChange, CoachMessage, PlanChange } from './types'
 import { addDays, DAY_MS, type CoachPlan } from '../logic/coachData'
+import { localDay } from '../logic/coachWeek'
 import { adjustPlan, lightenPlan, type Adjustment } from '../logic/coachPrefill'
 import type { PrefilledExercise } from '../logic/prefill'
 
@@ -66,7 +68,7 @@ export async function syncWeekProposals(profileId: number, week: number, proposa
 
 export type ApplyResult = 'applied' | 'outdated'
 
-const CHANGE_TABLES = (db: WorkoutDB) => [db.coach_changes, db.split_day_exercises, db.exercises]
+const CHANGE_TABLES = (db: WorkoutDB) => [db.coach_changes, db.split_day_exercises, db.exercises, db.nutrition_targets, db.profiles, db.body_weights]
 
 /** Apply a suggestion the user accepted. Nothing changes if the routine has moved on since it was made. */
 export async function acceptChange(id: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<ApplyResult> {
@@ -91,6 +93,8 @@ export async function acceptChange(id: number, now = Date.now(), db: WorkoutDB =
       if (!(await db.exercises.get(c.exerciseId)) || (await inDay(db, c.dayId, c.exerciseId))) return 'outdated'
       addedRow = await addDayExercise(c.dayId, c.exerciseId, db)
       await updateDayExercise(addedRow, { target_sets: c.sets, rep_min: c.repMin, rep_max: c.repMax }, db)
+    } else if (c.kind === 'food') {
+      if (!(await swapTarget(saved.profile_id, localDay(now), c.from, { ...c.to, mode: 'manual', from_import: c.imported || undefined }, now, db))) return 'outdated'
     } else if (c.kind === 'plan') {
       const rows = await db.split_day_exercises.bulkGet(c.ranges.map((r) => r.rowId))
       // One plan at a time. Stopping the old one also puts its rep ranges back, so check against those.
@@ -183,6 +187,8 @@ export async function undoChange(id: number, now = Date.now(), db: WorkoutDB = d
     } else if (change.kind === 'add' && saved.added_row_id !== null) {
       const row = await db.split_day_exercises.get(saved.added_row_id)
       if (row?.exercise_id === change.exerciseId) await removeDayExercise(row.id, db)
+    } else if (change.kind === 'food') {
+      await swapTarget(saved.profile_id, localDay(now), change.to, { ...change.from, mode: change.mode, from_import: change.imported || undefined }, now, db)
     } else if (change.kind === 'light-week') {
       change = { ...change, until: Math.min(now, change.until ?? now) }
     }
