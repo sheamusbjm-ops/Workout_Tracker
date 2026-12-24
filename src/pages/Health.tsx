@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { db } from '../db/db'
 import { deleteHealthImport, getHealthDays, HEALTH_KINDS, saveHealthImport, type HealthImportResult, type HealthKind } from '../db/health'
 import { getActiveProfile } from '../db/profile'
+import { useSettings } from '../db/settings'
 import { Page } from '../components/Page'
 import { BackLink, Button } from '../components/ui'
 import { fmtWeight, plural } from '../format'
@@ -22,6 +23,7 @@ const KIND_LABELS: Record<HealthKind, [title: string, one: string]> = {
 }
 
 export function Health() {
+  const { showCoach } = useSettings()
   const [today] = useState(() => dayKey(Date.now()))
   const [progress, setProgress] = useState<number | null>(null)
   const [data, setData] = useState<AppleHealthData | null>(null)
@@ -63,7 +65,8 @@ export function Health() {
   return (
     <Page title="Health data" back={<BackLink href="#/more">More</BackLink>}>
       <p className="mb-4 text-sm text-dim">
-        SHEA uses this in your weekly summary. It stays on this phone and is never sent to AI chat.
+        {showCoach ? 'SHEA uses this in your weekly summary. It stays on this phone and is never sent to AI chat.'
+          : 'Coach SHEA is turned off, so nothing uses this right now. It stays on this phone.'}
       </p>
 
       {error && <p role="alert" className="mb-4 rounded-xl bg-raised p-4 text-mark">{error}</p>}

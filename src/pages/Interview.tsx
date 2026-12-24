@@ -7,6 +7,7 @@ import { getActiveProfile } from '../db/profile'
 import { DEFAULT_NAME } from '../db/profileDefaults'
 import { DEFAULT_SPLIT_NAME } from '../db/seed'
 import { setActiveSplit, updateProfile } from '../db/repo'
+import { getSettings } from '../db/settings'
 import type { Profile, Unit } from '../db/types'
 import { CharacterEditor } from '../components/CharacterEditor'
 import { CharacterPreview } from '../components/CharacterPreview'
@@ -29,7 +30,7 @@ export function Interview() {
     if (!profile) return null
     const latest = (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).at(-1)
     const workouts = await db.workouts.where('profile_id').equals(profile.id).filter((w) => w.ended_at !== null).count()
-    return { profile, weight: latest ? { weight: latest.weight, unit: latest.unit } : null, workouts, now: Date.now() }
+    return { profile, weight: latest ? { weight: latest.weight, unit: latest.unit } : null, workouts, gym: (await getSettings()).showGym, now: Date.now() }
   }, [])
   const step = ctx ? currentStep(ctx) : null
   const endRef = useRef<HTMLDivElement>(null)

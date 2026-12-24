@@ -4,6 +4,7 @@ import { requestPersistentStorage } from '../db/storage'
 import { useActiveProfile } from '../db/profile'
 import { setSetting, useSettings, type AppSettings } from '../db/settings'
 import { BackLink, MiniStepper } from '../components/ui'
+import { FeatureSection, LookSection } from '../components/LookSection'
 import { DataSection } from '../components/DataSection'
 import { ReminderSection } from '../components/ReminderSection'
 
@@ -33,6 +34,8 @@ export function Settings() {
 
   return (
     <Page title="Settings" back={<BackLink href="#/more">More</BackLink>}>
+      <LookSection />
+      <FeatureSection />
       <section className="mb-4 space-y-3 rounded-xl bg-raised p-4">
         <h2 className="text-lg font-semibold">Training</h2>
         <div className="flex items-center justify-between gap-2">

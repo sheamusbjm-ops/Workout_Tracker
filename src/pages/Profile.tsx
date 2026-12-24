@@ -1,3 +1,4 @@
+import { useSettings } from '../db/settings'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { logBodyWeight } from '../db/bodyweight'
@@ -24,6 +25,7 @@ export function Profile() {
     const latest = (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).at(-1) ?? null
     return { profile, latest, age: currentAge(profile, Date.now()), others: await otherProfiles() }
   }, [])
+  const { showCoach } = useSettings()
   if (!data) return null
   const { profile: p, latest, age, others } = data
   const set = (changes: Partial<Omit<ProfileRecord, 'id'>>) => updateProfile(p.id, changes)
@@ -33,7 +35,7 @@ export function Profile() {
     <Page title="Your profile" back={<BackLink href="#/more">More</BackLink>}>
       <p className="mb-4 text-sm text-dim">What SHEA knows about you. Changes save as you go. {PRIVACY_LINE}</p>
 
-      <a href="#/interview" onClick={() => { if (p.interview_done_at !== null) void set({ interview_step: null }) }}
+      {showCoach && <a href="#/interview" onClick={() => { if (p.interview_done_at !== null) void set({ interview_step: null }) }}
         className="mb-4 flex min-h-16 items-center gap-3 rounded-xl bg-raised p-4 active:bg-control">
         <CoachAvatar size={40} />
         <span className="flex-1">
@@ -41,7 +43,7 @@ export function Profile() {
           <span className="block text-sm text-dim">{p.interview_done_at === null ? 'Pick up where you left off' : 'Go through the questions again with SHEA'}</span>
         </span>
         <span className="text-dim" aria-hidden>›</span>
-      </a>
+      </a>}
 
       <Section title="About you">
         <TextField label="Name" value={p.name === DEFAULT_NAME ? '' : p.name} autoComplete="given-name" error="Enter a name."

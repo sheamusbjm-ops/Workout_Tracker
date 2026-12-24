@@ -43,6 +43,7 @@ export function FoodTargets() {
 }
 
 function Editor({ profileId, unit, input, current, today }: { profileId: number; unit: Unit; input: TargetInput; current: NutritionTarget | null; today: string }) {
+  const { showCoach } = useSettings()
   const [mode, setMode] = useState<Mode>(current?.mode ?? 'auto')
   const [saved, setSaved] = useState(false)
   const auto = computeTarget(input)
@@ -66,7 +67,7 @@ function Editor({ profileId, unit, input, current, today }: { profileId: number;
       {mode === 'manual' && <Manual input={input} start={current ?? auto} onSave={save} />}
       {mode === 'off' && (
         <Card title="Just log">
-          <p className="text-soft">See what you ate without a number to hit. The coach won’t comment on calories.</p>
+          <p className="text-soft">See what you ate without a number to hit.{showCoach && ' The coach won’t comment on calories.'}</p>
           <Button variant="primary" className="w-full" onClick={() => save({ mode: 'off', kcal: null, protein_g: null, carbs_g: null, fat_g: null })}>Turn targets off</Button>
         </Card>
       )}

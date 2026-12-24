@@ -16,6 +16,8 @@ export interface InterviewContext {
   weight: { weight: number; unit: Unit } | null
   /** finished workouts already in the app */
   workouts: number
+  /** false = My Gym is turned off, so there is no player to create */
+  gym: boolean
   now: number
 }
 
@@ -40,14 +42,15 @@ const list = (items: string[] | null, notes: string, none: string) => {
 export const STEPS: readonly Step[] = [
   {
     id: 'player',
+    when: ({ gym }) => gym,
     ask: () => 'Hey, I’m SHEA, your coach. First, create your character. That’s you in My Gym, and you can change it any time.',
     answer: ({ profile: p }) => (p.player_look === null ? null : 'That’s me'),
   },
   {
     id: 'name', required: true,
-    ask: ({ workouts }) => (workouts > 0
-      ? `Now the real you. Your ${workouts} ${workouts === 1 ? 'workout is' : 'workouts are'} all still here. I just want to know the person behind them. What should I call you?`
-      : 'Now the real you. A few quick questions so I can coach you and not some average person. What should I call you?'),
+    ask: ({ workouts, gym }) => `${gym ? 'Now the real you.' : 'Hey, I’m SHEA, your coach.'} ${workouts > 0
+      ? `Your ${workouts} ${workouts === 1 ? 'workout is' : 'workouts are'} all still here. I just want to know the person behind them. What should I call you?`
+      : 'A few quick questions so I can coach you and not some average person. What should I call you?'}`,
     answer: ({ profile: p }) => (p.name === DEFAULT_NAME ? null : p.name),
   },
   {
@@ -138,8 +141,7 @@ const applies = (c: InterviewContext) => (s: Step) => !s.when || s.when(c)
 /** The question to show now. Falls back to the start if the saved step is unknown or no longer applies. */
 export function currentStep(c: InterviewContext): Step {
   const i = STEPS.findIndex((s) => s.id === c.profile.interview_step)
-  if (i < 0) return STEPS[0]
-  return STEPS.slice(i).find(applies(c))!
+  return STEPS.slice(Math.max(i, 0)).find(applies(c))!
 }
 
 /** Everything already asked, oldest first. */

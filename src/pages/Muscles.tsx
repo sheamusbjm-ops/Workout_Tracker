@@ -213,8 +213,8 @@ export function RecoveryRing({ pct, size = 64 }: { pct: number; size?: number })
   const r = 26, c = 2 * Math.PI * r
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={`${pct}% recovered`}>
-      <circle cx="32" cy="32" r={r} fill="none" stroke="#27272a" strokeWidth="6" />
-      <circle cx="32" cy="32" r={r} fill="none" stroke={pct >= 90 ? '#f4f4f5' : '#f59e0b'} strokeWidth="6" strokeLinecap="round"
+      <circle cx="32" cy="32" r={r} fill="none" className="stroke-line" strokeWidth="6" />
+      <circle cx="32" cy="32" r={r} fill="none" stroke={pct >= 90 ? 'var(--color-soft)' : '#f59e0b'} strokeWidth="6" strokeLinecap="round"
         strokeDasharray={`${(pct / 100) * c} ${c}`} transform="rotate(-90 32 32)" />
       <text x="32" y="37" textAnchor="middle" className="fill-soft text-[15px] font-semibold">{pct}%</text>
     </svg>
