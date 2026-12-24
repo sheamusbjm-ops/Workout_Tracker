@@ -1,6 +1,7 @@
 // AI chat through SHEA's own small server (server/coach), which calls Cloudflare Workers AI.
 // The built-in rules still do the numbers and the routine changes; the AI does the talking.
 import { EngineError, type CoachEngine, type CoachTurn } from './coachEngine'
+import { chatSnapshot } from './coachData'
 import { coachFacts } from './coachFacts'
 import { ruleReply } from './coachRules'
 
@@ -25,7 +26,9 @@ export function trimHistory(history: readonly CoachTurn[]): CoachTurn[] {
 export function aiEngine(url: string, fetcher: typeof fetch = (...a) => fetch(...a)): CoachEngine {
   return {
     id: 'ai',
-    async reply(r) {
+    async reply(request) {
+      // Imported health data never leaves the phone, whatever the caller passed in.
+      const r = { ...request, snapshot: chatSnapshot(request.snapshot) }
       const rules = ruleReply(r)
       let res: Response
       try {

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { HealthDayRow } from './types'
 import type {
   BodyWeight, CoachChange, CoachMessage, CoachWeek, Exercise, Food, FoodEntry, NutritionTarget, WorkoutReview, Profile, Setting, Split, SplitDay, SplitDayExercise,
   Workout, WorkoutExercise, WorkoutSet,
@@ -23,6 +24,7 @@ export class WorkoutDB extends Dexie {
   coach_messages!: EntityTable<CoachMessage, 'id'>
   coach_changes!: EntityTable<CoachChange, 'id'>
   coach_weeks!: EntityTable<CoachWeek, 'id'>
+  health_days!: EntityTable<HealthDayRow, 'id'>
 
   constructor(name = 'workout-tracker') {
     super(name)
@@ -59,6 +61,10 @@ export class WorkoutDB extends Dexie {
       coach_messages: '++id, profile_id',
       coach_changes: '++id, profile_id, [profile_id+week_start]',
       coach_weeks: '++id, &[profile_id+week_start]',
+    })
+    // v7: daily numbers imported from Apple Health
+    this.version(7).stores({
+      health_days: '++id, profile_id, &[profile_id+day]',
     })
   }
 }

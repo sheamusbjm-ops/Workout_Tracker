@@ -16,7 +16,7 @@ export const SENT_WITH_CHAT = [
   'Your routine and recent lifts, sets and weights',
   'Bodyweight trend, check-in answers, and calories and protein if you log them',
 ] as const
-export const NEVER_SENT = 'Your name, email, phone number and notes are never sent.'
+export const NEVER_SENT = 'Your name, email, phone number, notes and anything imported from Apple Health are never sent.'
 
 const GOALS: Record<NonNullable<CoachProfile['goal']>, string> = {
   muscle: 'build muscle', strength: 'get stronger', fat_loss: 'lose fat', recomp: 'build muscle and lose fat', health: 'general health',

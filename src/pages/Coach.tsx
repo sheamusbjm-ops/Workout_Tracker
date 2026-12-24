@@ -11,7 +11,7 @@ import { updateProfile } from '../db/repo'
 import { getSettings, setSetting } from '../db/settings'
 import type { CoachChange, CoachMessage } from '../db/types'
 import { aiEngine } from '../logic/coachAi'
-import { aiChatState, lastFullWeek } from '../logic/coachData'
+import { aiChatState, chatSnapshot, lastFullWeek } from '../logic/coachData'
 import { answer, shareableTurns, type EngineFailure } from '../logic/coachEngine'
 import { NEVER_SENT, SENT_WITH_CHAT } from '../logic/coachFacts'
 import { currentAge, parseAge } from '../logic/profile'
@@ -62,7 +62,8 @@ export function Coach() {
       const loaded = await loadSnapshot()
       if (!loaded) return
       const { reply, engine, failure } = await answer({
-        text: message, snapshot: loaded.snapshot, history: shareableTurns(messages),
+        // The built-in coach's replies can be sent later as chat history, so it gets the same limited view.
+        text: message, snapshot: chatSnapshot(loaded.snapshot), history: shareableTurns(messages),
         lastTopic: messages.findLast((m) => m.role === 'coach')?.topic ?? null,
       }, aiOn ? aiEngine(AI_URL!) : builtInEngine, builtInEngine)
       const changeId = reply.proposal ? await saveProposal(profile.id, reply.proposal, 'chat', null) : null

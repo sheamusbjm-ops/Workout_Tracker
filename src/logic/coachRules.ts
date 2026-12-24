@@ -325,7 +325,7 @@ const HANDLERS = {
     const t = weightTrend(s, s.now)
     const last = s.bodyweights.at(-1)
     return { text: t ? `You're at ${t.latest} ${s.profile.unit}${Math.abs(t.percentPerWeek) < 0.15 ? ' and holding steady' : `, ${t.perWeek > 0 ? 'up' : 'down'} about ${Math.abs(t.perWeek)} ${s.profile.unit} a week`} over the last ${t.days} days.`
-      : `${last ? `Your last weigh-in was ${fmtWeight(last.weight)} ${last.unit}, ${daysAgoLabel(last.date, s.now)}. ` : ''}I need three weigh-ins over ten days or more to see a trend.`, links: [{ label: 'Log bodyweight', href: '#/progress/body' }] }
+      : `${last ? `Your last weigh-in was ${fmtWeight(last.weight)} ${last.unit}, ${daysAgoLabel(last.date, s.now)}. ` : ''}I need three weigh-ins over ten days or more to see a trend.${s.healthLeftOut ? ' I keep imported Apple Health numbers out of chat. You can see them under Progress and in your weekly summary.' : ''}`, links: [{ label: 'Log bodyweight', href: '#/progress/body' }] }
   },
 
   reps: ({ snapshot: s }) => ({ text: s.profile.goal === 'strength'

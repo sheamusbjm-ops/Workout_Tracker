@@ -11,7 +11,7 @@ export async function logBodyWeight(profileId: number, date: number, weight: num
   const day = dayStart(date)
   await db.transaction('rw', db.body_weights, async () => {
     const existing = await db.body_weights.where('[profile_id+date]').equals([profileId, day]).first()
-    if (existing) await db.body_weights.update(existing.id, { weight, unit })
+    if (existing) await db.body_weights.update(existing.id, { weight, unit, source: undefined })
     else await db.body_weights.add({ profile_id: profileId, date: day, weight, unit, fat_percent: null })
   })
 }

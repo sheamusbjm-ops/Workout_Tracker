@@ -10,11 +10,11 @@ const TABLES = [
   'profiles', 'exercises', 'splits', 'split_days', 'split_day_exercises',
   'workouts', 'workout_exercises', 'sets', 'settings', 'body_weights', 'workout_reviews',
   'foods', 'food_entries', 'nutrition_targets',
-  'coach_messages', 'coach_changes', 'coach_weeks',
+  'coach_messages', 'coach_changes', 'coach_weeks', 'health_days',
 ] as const
 /** Tables added in later app versions: older backups don't have them. */
 const ADDED_LATER: readonly string[] = ['body_weights', 'workout_reviews', 'foods', 'food_entries', 'nutrition_targets',
-  'coach_messages', 'coach_changes', 'coach_weeks']
+  'coach_messages', 'coach_changes', 'coach_weeks', 'health_days']
 type TableName = (typeof TABLES)[number]
 
 export interface Backup {
