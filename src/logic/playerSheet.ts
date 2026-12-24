@@ -21,7 +21,13 @@ const HAIR: Record<Look['hair_color'], readonly [string, string]> = {
 }
 const CLOTH: Record<Look['shirt'], readonly [string, string, string]> = {
   red: ['ff4c45', 'cc1836', '841c35'], blue: ['5f8cec', '2f5fc4', '1c3576'], black: ['55555f', '36363f', '1c1c22'], purple: ['9470e4', '6a45bd', '3b2470'],
+  sky: ['a6dcfa', '7cc4ee', '3f7fb0'], crimson: ['b8284a', '8c1230', '4d0a1c'], orange: ['ff9a4a', 'ee7426', '95400f'],
+  navy: ['34457e', '1f2c58', '10172f'], ash: ['b2b2bc', '8f8f9b', '55555f'], onyx: ['3a3740', '1e1c22', '0f0d11'],
   green: ['4a7d54', '2c5434', '142a1c'], white: ['ffffff', 'ececf0', 'b0b0bc'], gold: ['ffdf7a', 'eab52f', 'a0701a'],
+}
+
+const NUMBER: Partial<Record<Look['shirt'], string>> = {
+  white: '2a2430', gold: '2a2430', sky: '1c3576', crimson: 'ffd25a', navy: 'ff9a4a', ash: '8c1230', onyx: 'ffd25a',
 }
 
 /** The color part of the way from dark to light. Above 1 goes past light. */
@@ -39,7 +45,7 @@ const ROLES: readonly (readonly [string, (l: Look) => string])[] = [
     .map(([c, t]) => [c, (l: Look) => between(HAIR[l.hair_color], t)] as const),
   ['4b2928', (l) => (l.skin === 'tone5' || l.skin === 'tone6' ? '140d10' : '4b2928')], // mouth
   ...['fa0100', 'fa0200', 'fa0300'].map((c, i) => [c, (l: Look) => CLOTH[l.shirt][i]] as const),
-  ['fa0400', (l) => (l.shirt === 'white' || l.shirt === 'gold' ? '2a2430' : 'fff2ce')], // number and collar
+  ['fa0400', (l) => NUMBER[l.shirt] ?? 'fff2ce'], // number and collar
   ...['fa0109', 'fa0209', 'fa0309'].map((c, i) => [c, (l: Look) => CLOTH[l.band][i]] as const),
 ]
 

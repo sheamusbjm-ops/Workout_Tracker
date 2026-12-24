@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Coins, GymHeader, GymRoom } from '../components/GymRoom'
-import { ActionButton, PinnedAction, Row, Rows, Screen } from '../components/kit'
+import { Coins, GymHeader, GymRoom, standing } from '../components/GymRoom'
+import { ActionButton, PinnedAction, QuietButton, Row, Rows, Screen } from '../components/kit'
 import { useGym } from '../components/useGym'
-import { buyUpgrade } from '../db/gym'
+import { buyUpgrade, placeItem } from '../db/gym'
 import { gymItem } from '../logic/gym'
 
-/** One piece of equipment: what it takes to unlock it, a look at the next level, and the upgrade. */
+/** One piece of equipment: what it takes to unlock it, whether it's out or in storage, and the next level. */
 export function GymItemPage({ id }: { id: string }) {
   const { profileId, gym } = useGym()
   const item = gymItem(id)
@@ -15,7 +15,7 @@ export function GymItemPage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
 
-  if (!item?.drawn) return <Screen><GymHeader back="#/gym" backLabel="Back to My Gym" coins={gym?.coins} /><p className="pt-6">There’s nothing to see here yet.</p></Screen>
+  if (!item) return <Screen><GymHeader back="#/gym" backLabel="Back to My Gym" coins={gym?.coins} /><p className="pt-6">There’s nothing to see here yet.</p></Screen>
   if (!gym || !state) return <Screen><GymHeader back="#/gym" backLabel="Back to My Gym" coins={undefined} /></Screen>
 
   const { level, count } = state
@@ -24,6 +24,15 @@ export function GymItemPage({ id }: { id: string }) {
   const done = bought !== null && bought === level
   const short = next ? next.cost - gym.coins : 0
   const shown = previewing && next && !done ? level + 1 : level
+  const out = gym.room[item.spot] === id
+  const inPlace = !out && gym.room[item.spot] ? gymItem(gym.room[item.spot]!) : undefined
+
+  async function move() {
+    if (busy || profileId === undefined) return
+    setBusy(true); setProblem('')
+    try { if (!(await placeItem(profileId, id, !out))) setProblem('That couldn’t be moved.') } catch { setProblem('That couldn’t be saved. Nothing moved.') }
+    setBusy(false)
+  }
 
   async function upgrade() {
     if (busy || profileId === undefined) return
@@ -41,7 +50,8 @@ export function GymItemPage({ id }: { id: string }) {
   return (
     <Screen dock="pinned">
       <GymHeader back="#/gym" backLabel="Back to My Gym" coins={gym.coins} />
-      <GymRoom stage={gym.stage} rack={shown}>{done && <Sparkle />}</GymRoom>
+      {/* This item always shows here, also from storage, so a preview is never of an empty spot. */}
+      <GymRoom stage={gym.stage} items={{ ...standing(gym), [item.spot]: out || !locked || previewing ? { id, level: shown } : standing(gym)[item.spot] }}>{done && id === 'dumbbell-rack' && <Sparkle />}</GymRoom>
 
       {next && !done && (
         <div role="group" aria-label="Show" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-raised p-1">
@@ -67,7 +77,14 @@ export function GymItemPage({ id }: { id: string }) {
             {next && <Row title={`Next: Level ${level + 1} · ${next.name}`} value={<Coins n={next.cost} />} />}
           </Rows>
         )}
-        {!next && !done && <p className="border-y border-line py-3">This is the highest level.</p>}
+        {!locked && !done && (
+          <div className="flex items-center justify-between gap-4 border-y border-line py-3">
+            <span role="status"><span className="block">{out ? 'In your gym' : 'In storage'}</span>
+              <span className="block text-sm text-dim">{out ? 'Storing it keeps its level.' : inPlace ? `Takes the place of your ${inPlace.name.toLowerCase()}.` : 'Its spot is free.'}</span></span>
+            <QuietButton disabled={busy} onClick={() => void move()} className="shrink-0">{out ? 'Put in storage' : 'Put in gym'}</QuietButton>
+          </div>
+        )}
+        {!next && !done && <p className="pt-3 text-dim">This is the highest level.</p>}
       </div>
       {problem && <p role="alert" className="pt-3">{problem}</p>}
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Look } from '../db/types'
-import { BANDS, BEARDS, BUILDS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/look'
+import { BANDS, BEARDS, BUILDS, EARNED_SHIRTS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/look'
 import type { Option } from '../logic/profile'
 import { PlayerAvatar } from './PlayerAvatar'
 
@@ -43,7 +43,8 @@ export function CharacterBuilder({ start, gold, onChange }: { start: Look; gold:
           </button>
         </>}
         {tab === 'Outfit' && <>
-          <p className="mb-1 text-sm text-dim">Shirt</p>
+          <a href="#/gym/wardrobe" className="flex min-h-12 items-center justify-between rounded-xl bg-control px-4 font-medium active:bg-line">Whole outfits in your wardrobe <span aria-hidden className="text-dim">›</span></a>
+          <p className="mb-1 text-sm text-dim">Shirt{EARNED_SHIRTS.some((s) => s.value === look.shirt) && '. You have an earned one on. It stays in your wardrobe if you pick a color.'}</p>
           <Colors label="Shirt color" options={SHIRTS} value={look.shirt} onPick={(shirt) => set({ shirt })} />
           <p className="mb-1 text-sm text-dim">Headband and shoes{!gold && '. Gold comes with the First try badge.'}</p>
           <Colors label="Headband and shoe color" options={BANDS} value={look.band} locked={gold ? undefined : 'gold'} onPick={(band) => set({ band })} />

@@ -4,9 +4,11 @@ import { db as defaultDb, type WorkoutDB } from './db'
 import { readMany } from './readMany'
 import { BADGES, earnedBadges, type BadgeId, type HistoryWorkout } from '../logic/badges'
 import type { Act } from '../logic/playerSheet'
+import { kitEarned, KITS, wear } from '../logic/kits'
+import { readLook } from '../logic/look'
 import type { GymEntry } from './types'
 import {
-  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, stageFor, workoutCounts, type UpgradeAnswer,
+  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, roomOf, stageFor, workoutCounts, type Spot, type UpgradeAnswer,
 } from '../logic/gym'
 
 const mine = (profileId: number, db: WorkoutDB) => db.gym_entries.where('profile_id').equals(profileId)
@@ -76,12 +78,17 @@ export interface Gym {
   stage: number
   /** level 0 = locked */
   items: { id: string; level: number; count: number }[]
+  /** what stands where; the rest is in storage */
+  room: Record<Spot, string | null>
   badges: BadgeId[]
   /** training days a week from the profile, which the streak badge needs */
   goal: number | null
   /** what was logged today, oldest first, each kind once */
   today: Act[]
 }
+
+const ownedIn = (lines: readonly GymEntry[]) => GYM_ITEMS.map((i) => i.id).filter((id) => levelOf(lines, id) > 0)
+const badgesIn = (lines: readonly GymEntry[]) => BADGES.map((b) => b.id).filter((id) => lines.some((l) => l.kind === 'badge' && l.item === id))
 
 /** What the player acts out: only things logged in SHEA today. Imports and health data are never looked at. */
 async function loggedToday(profileId: number, now: number, db: WorkoutDB): Promise<Act[]> {
@@ -102,11 +109,13 @@ export async function loadGym(profileId: number, db: WorkoutDB = defaultDb, now 
   const done = await finishedWorkouts(profileId, db, false)
   // Paid workouts, not current ones: a room never goes back a stage.
   const workouts = lines.filter((l) => l.kind === 'workout').length
+  const profile = await db.profiles.get(profileId)
   return {
+    room: roomOf(profile?.gym_room, ownedIn(lines)),
     coins: balanceOf(lines), workouts, stage: stageFor(workouts),
     items: GYM_ITEMS.map((i) => ({ id: i.id, level: levelOf(lines, i.id), count: done.filter((w) => countsToward(i, w.content)).length })),
-    badges: BADGES.map((b) => b.id).filter((id) => lines.some((l) => l.kind === 'badge' && l.item === id)),
-    goal: (await db.profiles.get(profileId))?.training_days ?? null,
+    badges: badgesIn(lines),
+    goal: profile?.training_days ?? null,
     today: await loggedToday(profileId, now, db),
   }
 }
@@ -124,5 +133,29 @@ export async function buyUpgrade(profileId: number, itemId: string, level: numbe
       })
     }
     return answer
+  })
+}
+
+/** Stand an unlocked item in its spot, or put it in storage. Whatever stood there goes to storage; nothing is ever lost. */
+export async function placeItem(profileId: number, itemId: string, inRoom: boolean, db: WorkoutDB = defaultDb): Promise<boolean> {
+  return db.transaction('rw', [db.profiles, db.gym_entries], async () => {
+    const item = gymItem(itemId), owned = ownedIn(await mine(profileId, db).toArray())
+    const profile = await db.profiles.get(profileId)
+    if (!item || !profile || !owned.includes(itemId)) return false
+    // Storing something that isn't out must not clear away what is.
+    if (!inRoom && roomOf(profile.gym_room, owned)[item.spot] !== itemId) return true
+    await db.profiles.update(profileId, { gym_room: { ...profile.gym_room, [item.spot]: inRoom ? itemId : null } })
+    return true
+  })
+}
+
+/** Put on an earned outfit. Only the shirt, headband and shoes change. */
+export async function wearKit(profileId: number, kitId: string, db: WorkoutDB = defaultDb): Promise<boolean> {
+  return db.transaction('rw', [db.profiles, db.gym_entries], async () => {
+    const kit = KITS.find((k) => k.id === kitId), lines = await mine(profileId, db).toArray()
+    const profile = await db.profiles.get(profileId)
+    if (!kit || !profile || !kitEarned(kit, { workouts: lines.filter((l) => l.kind === 'workout').length, badges: badgesIn(lines) })) return false
+    await db.profiles.update(profileId, { player_look: wear(readLook(profile.player_look), kit) })
+    return true
   })
 }

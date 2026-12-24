@@ -1,6 +1,8 @@
 // Data model. Weights are stored exactly as entered, together with their unit,
 // so plate and cable values like 22.5 or 42.5 lb never pick up conversion noise.
 
+import type { RoomPlan } from '../logic/gym'
+
 export type Unit = 'lb' | 'kg'
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
 export type Equipment =
@@ -45,6 +47,8 @@ export interface ProfileDetails {
   player_look: Look | null
   /** Older versions let people design the coach. Never changed or drawn as SHEA now: kept as a starting point for the player. */
   coach_look: Look | null
+  /** what stands in each spot of My Gym; null = never changed. Read it through roomOf(). */
+  gym_room: RoomPlan | null
   /** epoch ms; null = the coach interview hasn't been finished */
   interview_done_at: number | null
   /** id of the interview question to resume at */
@@ -62,7 +66,9 @@ export interface Look {
   hair_color: 'black' | 'brown' | 'blond' | 'red' | 'gray' | 'pink'
   beard: 'none' | 'stubble' | 'mustache' | 'full'
   glasses: boolean
+  /** the second row is only in the wardrobe, as part of an earned outfit */
   shirt: 'white' | 'black' | 'red' | 'blue' | 'purple' | 'gold' | 'green'
+    | 'sky' | 'crimson' | 'orange' | 'navy' | 'ash' | 'onyx'
   /** headband and shoes of the moving player */
   band: 'red' | 'blue' | 'black' | 'white' | 'gold'
 }

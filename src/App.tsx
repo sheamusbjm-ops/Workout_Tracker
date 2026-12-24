@@ -13,6 +13,7 @@ import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
 import { MyGym } from './pages/MyGym'
+import { Wardrobe } from './pages/Wardrobe'
 import { GymItemPage } from './pages/GymItemPage'
 import { Coach } from './pages/Coach'
 import { CoachWeek } from './pages/CoachWeek'
@@ -72,6 +73,7 @@ function Screen({ route }: { route: string }) {
     case 'more': return <More />
     case 'gym':
       if (param === 'character') return <Character />
+      if (param === 'wardrobe') return <Wardrobe />
       return param ? <GymItemPage id={param} /> : <MyGym />
     case 'coach':
       return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />

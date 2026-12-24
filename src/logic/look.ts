@@ -34,6 +34,17 @@ export const SHIRTS: readonly Swatch<Look['shirt']>[] = [
   { value: 'green', label: 'Green', dot: '#2c5434', colors: ['#2c5434', '#142a1c', PALE] },
 ]
 
+/** Shirts that come with an earned outfit. They are worn from the wardrobe, not picked by color. */
+export const EARNED_SHIRTS: readonly Swatch<Look['shirt']>[] = [
+  { value: 'sky', label: 'Sky blue', dot: '#7cc4ee', colors: ['#7cc4ee', '#3f7fb0', DARK] },
+  { value: 'crimson', label: 'Crimson and gold', dot: '#8c1230', colors: ['#8c1230', '#4d0a1c', '#ffd25a'] },
+  { value: 'orange', label: 'Orange', dot: '#ee7426', colors: ['#ee7426', '#95400f', PALE] },
+  { value: 'navy', label: 'Navy and orange', dot: '#1f2c58', colors: ['#1f2c58', '#10172f', '#ff9a4a'] },
+  { value: 'ash', label: 'Gray and red', dot: '#8f8f9b', colors: ['#8f8f9b', '#55555f', '#8c1230'] },
+  { value: 'onyx', label: 'Black and gold', dot: '#1e1c22', colors: ['#1e1c22', '#0f0d11', '#ffd25a'] },
+]
+const ALL_SHIRTS = [...SHIRTS, ...EARNED_SHIRTS]
+
 /** Headband and shoes. Only the moving player wears them. Gold comes with the First try badge. */
 export const BANDS: readonly (Option<Look['band']> & { dot: string })[] = [
   { value: 'red', label: 'Red', dot: '#cc1836' }, { value: 'blue', label: 'Blue', dot: '#2f5fc4' }, { value: 'black', label: 'Black', dot: '#36363f' },
@@ -59,7 +70,7 @@ export const DEFAULT_LOOK: Look = {
   build: 'jacked', face: 'strong', skin: 'tone3', hair: 'short', hair_color: 'black', beard: 'none', glasses: false, shirt: 'white', band: 'red',
 }
 
-const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: SHIRTS, band: BANDS } as const
+const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: ALL_SHIRTS, band: BANDS } as const
 
 /** A saved look, with the default for anything missing or unknown (old backups, removed options). */
 export function readLook(saved: Partial<Look> | null | undefined): Look {
@@ -93,7 +104,7 @@ const colorsOf = <T extends string>(options: readonly Swatch<T>[], value: T) => 
 export function lookColors(look: Look): Record<string, string> {
   const [b, c, d] = colorsOf(SKINS, look.skin)
   const [e, f, g] = colorsOf(HAIR_COLORS, look.hair_color)
-  const [i, j, k] = colorsOf(SHIRTS, look.shirt)
+  const [i, j, k] = colorsOf(ALL_SHIRTS, look.shirt)
   return { a: '#100c0c', b, c, d, e, f, g, i, j, k, l: '#fffaf2', m: '#5a3820', n: '#e0b04a', D: '#b5524a' }
 }
 
