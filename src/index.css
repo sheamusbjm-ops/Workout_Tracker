@@ -23,3 +23,39 @@ body {
 /* A badge's 24 frames, one below the other. */
 @keyframes badge-turn { from { background-position-y: 0; } to { background-position-y: 100%; } }
 @media (prefers-reduced-motion: no-preference) { .badge-turn { animation: badge-turn 1.92s steps(24, jump-none) infinite; } }
+
+/* The bar on the Train home (components/StartBar.tsx). The steel is the same in every theme; the plates follow the accent. */
+.start-bar {
+  --deep: color-mix(in srgb, var(--color-accent), #000 38%);
+  position: relative; display: block; width: 100%; height: 150px; overflow: hidden;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.start-bar > span { position: absolute; }
+.start-bar .sleeve { left: 14px; right: 34px; top: 58px; height: 34px; border-radius: 5px 0 0 5px; background: linear-gradient(#f1f1f3, #b9bac0 45%, #83848b); }
+.start-bar .say { left: 70px; right: 138px; top: 58px; line-height: 34px; text-align: center; white-space: nowrap; font-weight: 700; color: #141416; }
+.start-bar .shaft { right: 0; width: 30px; top: 68px; height: 14px; background: linear-gradient(#e4e4e7, #77787f); }
+.start-bar .shoulder { right: 26px; width: 12px; top: 48px; height: 54px; border-radius: 4px; background: linear-gradient(#f4f4f6, #8b8c93); }
+.start-bar .stack { right: 39px; top: 0; height: 150px; display: flex; flex-direction: row-reverse; align-items: center; gap: 2px; }
+.start-bar .stack i { border-radius: 4px; background: linear-gradient(90deg, #26262a, #55555c 45%, #2b2b30); box-shadow: inset 0 0 0 1px #6a6a72; }
+.start-bar .stack .done { background: linear-gradient(90deg, var(--deep), var(--color-accent) 45%, var(--deep)); box-shadow: none; }
+.start-bar .puck { left: 28px; top: 10px; width: 38px; height: 130px; }
+.start-bar .puck b { position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(90deg, var(--deep), var(--color-accent) 28% 72%, var(--deep)); box-shadow: 0 0 0 2px var(--color-ink), 6px 8px 14px #0009; }
+.start-bar .puck b::after { content: ""; position: absolute; inset: 44px 11px; border-inline: 3px solid var(--color-on-accent); opacity: 0.75; }
+.start-bar.held .puck b { transform: scale(1.05); }
+@media (max-width: 350px) { .start-bar .say { left: 66px; right: 136px; font-size: 0.8125rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes plate-nudge { 0%, 72%, 100% { transform: none; } 80% { transform: translateX(12px); } 88% { transform: translateX(-2px); } }
+  @keyframes plate-jolt { 0% { transform: translateX(7px); } 40% { transform: translateX(-3px); } 100% { transform: none; } }
+  .start-bar .puck b { transition: transform 0.12s; }
+  /* Twice after the screen opens, then it stays still. */
+  .start-bar.idle .puck b { animation: plate-nudge 3.6s 1s 2; }
+  .start-bar.hit .stack, .start-bar.hit .shoulder, .start-bar.hit .puck b { animation: plate-jolt 0.26s ease-out; }
+}
+
+/* This week as plates on a thin bar. */
+.week-bar { position: relative; }
+.week-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; height: 5px; background: #6a6a72; }
+.week-bar i { position: relative; box-sizing: border-box; width: 6px; height: 16px; margin: 16px 0; border-radius: 3px; background: #6a6a72; }
+.week-bar .hit, .week-bar .today { width: 15px; height: 48px; margin: 0; border-radius: 4px; background: var(--color-accent); }
+.week-bar .today { background: var(--color-ink); border: 2px solid var(--color-soft); }
+.week-bar .hit.today { background: var(--color-accent); }
