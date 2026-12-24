@@ -126,6 +126,12 @@ export async function addEntry(e: Omit<FoodEntry, 'id' | 'logged_at'>, db: Worko
   return db.food_entries.add({ ...e, logged_at: Date.now() })
 }
 
+/** Log a whole meal at once: all of it, or nothing. Returns the ids for undo. */
+export async function addEntries(entries: readonly Omit<FoodEntry, 'id' | 'logged_at'>[], db: WorkoutDB = defaultDb): Promise<number[]> {
+  const logged_at = Date.now()
+  return db.transaction('rw', db.food_entries, () => db.food_entries.bulkAdd(entries.map((e) => ({ ...e, logged_at })), { allKeys: true }))
+}
+
 export async function updateEntry(id: number, changes: Partial<Omit<FoodEntry, 'id' | 'profile_id'>>, db: WorkoutDB = defaultDb) {
   await db.food_entries.update(id, changes)
 }
