@@ -123,8 +123,8 @@ export interface Workout {
   ended_at: number | null
   notes: string
   title: string
-  /** set for imported workouts; re-imports skip existing keys */
-  source_key: string | null
+  /** Set for imported workouts; re-imports skip existing keys. Missing on workouts made in the app: see the hooks in db.ts. */
+  source_key?: string | null
 }
 
 export interface WorkoutExercise {

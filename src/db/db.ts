@@ -66,6 +66,11 @@ export class WorkoutDB extends Dexie {
     this.version(7).stores({
       health_days: '++id, profile_id, &[profile_id+day]',
     })
+
+    // source_key is unique. Safari (every iPhone browser and the iPhone app) counts null as a value and refuses the
+    // second one, so a second workout could not be started. A missing field is fine everywhere: never store null.
+    // This covers every way in, restored backups included.
+    this.workouts.hook('creating', (_key, w) => { if (w.source_key == null) delete w.source_key })
   }
 }
 
