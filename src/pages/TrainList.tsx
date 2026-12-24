@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BackupPrompt } from '../components/DataSection'
 import { InstallHint } from '../components/InstallHint'
 import { ActionButton, ActionLink, Check, CoachTips, PinnedAction, ResultText, Row, Rows, Screen, Section } from '../components/kit'
+import { Logo } from '../components/Logo'
 import { PlayerAvatar } from '../components/PlayerAvatar'
 import { useToday } from '../components/useToday'
 import { db } from '../db/db'
@@ -21,7 +22,7 @@ function AppHeader() {
   const { showGym } = useSettings()
   return (
     <header className="flex min-h-14 items-center justify-between pt-3">
-      <span className="font-title text-2xl font-bold tracking-tight">SHEA</span>
+      <Logo small />
       {showGym && (
         <a href="#/gym" className="-mr-1 flex min-h-11 items-center gap-2 rounded-full px-1 active:bg-raised">
           <PlayerAvatar size={28} alt="" />

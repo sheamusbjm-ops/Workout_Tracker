@@ -3,10 +3,11 @@ import { useState, type ReactNode } from 'react'
 import { BodyFigure } from '../components/BodyMap'
 import { CoachAvatar } from '../components/CoachAvatar'
 import { BackupPrompt } from '../components/DataSection'
-import { ExerciseIcon } from '../components/ExerciseIcon'
 import { InstallHint } from '../components/InstallHint'
-import { ActionButton, ActionLink, cardClass, Eyebrow, Hero } from '../components/kit'
+import { cardClass, Eyebrow } from '../components/kit'
+import { Logo } from '../components/Logo'
 import { Page } from '../components/Page'
+import { StartBar } from '../components/StartBar'
 import { useToday } from '../components/useToday'
 import { weekOpened } from '../db/coach'
 import { db } from '../db/db'
@@ -18,14 +19,14 @@ import { activeWorkout, startWorkout } from '../db/session'
 import { planAt } from '../db/coachPlan'
 import { planWeek, weekPlans } from '../logic/coachPlan'
 import { useSettings } from '../db/settings'
-import { sessionPreview } from '../db/train'
-import type { Exercise, Workout } from '../db/types'
+import { sessionPreview, type SessionPreview } from '../db/train'
+import type { Workout } from '../db/types'
 import { fmtDuration, plural } from '../format'
 import { coachTips } from '../logic/coach'
 import { addWeeks, lastFullWeek, type CoachPlan } from '../logic/coachData'
-import { exerciseIcon } from '../logic/exerciseIcon'
-import { initials, readyLine, sinceTile } from '../logic/home'
+import { readyLine, weekLine } from '../logic/home'
 import { nextSplitDay } from '../logic/nextSession'
+import { titleSize } from '../logic/startBar'
 import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 import { daysAgoLabel, startOfWeek, todayIndex, trainedDays, weekStreak } from '../logic/week'
 import { fatigueStep, useMuscleStats } from './Muscles'
@@ -66,38 +67,35 @@ export function Train() {
   const [starting, setStarting] = useState(false)
   const home = useTrainHome(useToday())
 
-  if (!home) return <Page title="SHEA">{null}</Page>
+  if (!home) return <Page title={<Logo />}>{null}</Page>
   const { profile, active, days, counts, next, preview, now, plan, streak, week, last } = home
 
+  /** Opens another day from the list; the bar has its own guard. */
   async function start(dayId: number | null) {
     if (starting) return // a double tap must not open two workouts
     setStarting(true)
-    try { window.location.hash = `#/workout/${await startWorkout(profile.id, dayId)}` } catch (e) { setStarting(false); throw e }
+    try { window.location.hash = await create(dayId) } catch (e) { setStarting(false); throw e }
   }
+  const create = async (dayId: number | null) => `#/workout/${await startWorkout(profile.id, dayId)}`
 
-  const since = sinceTile(last?.ago ?? null)
   return (
-    <Page title="SHEA" action={<Links gym={showGym} name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
+    <Page title={<Logo />} action={<Links gym={showGym} name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
       <Quote />
-      {active ? <InProgress workout={active} now={now} /> : (
-        <Hero>
-          <Eyebrow>Up next</Eyebrow>
-          {next && preview
-            ? <Next label={next.label} dayId={next.id} exercises={preview.rows.map((r) => r.exercise)} sets={preview.sets} filled={plan ? 'set by your plan' : preview.rows.some((r) => r.previous) ? 'pre-filled from last time' : null} />
-            : <><HeroTitle>No routine yet</HeroTitle><p className="mt-1 text-dim">Your split has no days. <a className="text-soft underline underline-offset-4" href="#/splits">Set one up</a>, or start an empty workout.</p></>}
-          <ActionButton className="mt-4 gap-3" disabled={starting} onClick={() => start(next?.id ?? null)}>{next ? 'Start workout' : 'Start empty workout'}<Arrow /></ActionButton>
-        </Hero>
-      )}
+      {active ? <InProgress workout={active} now={now} />
+        : next && preview ? <Next label={next.label} dayId={next.id} preview={preview} filled={plan ? 'set by your plan' : preview.rows.some((r) => r.previous) ? 'pre-filled from last time' : null} onStart={() => create(next.id)} />
+          : (
+            <section>
+              <Eyebrow>Up next</Eyebrow>
+              <DayTitle>No routine yet</DayTitle>
+              <p className="text-dim">Your split has no days. <a className="text-soft underline underline-offset-4" href="#/splits">Set one up</a>, or start an empty workout.</p>
+              <Bar><StartBar plates={[]} label="Start empty workout" hint="Slide to start" onLoaded={() => create(null)} /></Bar>
+            </section>
+          )}
       {showCoach && !active && profile.interview_done_at === null && (
         <CoachRow href="#/interview" title="Finish your interview with SHEA" note="A few more answers and I can coach you properly." />
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Tile value={String(streak)} label={streak === 1 ? 'week in a row' : 'weeks in a row'} />
-        <Tile value={`${week.filter(Boolean).length}/${profile.training_days ?? (days.length || '–')}`} label="workouts this week" />
-        <Tile {...since} />
-      </div>
-      <Week week={week} last={last && `${last.title} · ${last.ago[0].toUpperCase()}${last.ago.slice(1)}`} />
+      <Week week={week} streak={streak} goal={profile.training_days ?? (days.length || null)} last={last} />
       <Recovery />
       {showCoach && <>{plan && <PlanRow plan={plan} now={now} />}<Coach profileId={profile.id} /><Tips profileId={profile.id} /></>}
       <BackupPrompt />
@@ -142,81 +140,88 @@ function Quote() {
   )
 }
 
-const HeroTitle = ({ children }: { children: ReactNode }) => <h2 className="mt-1.5 text-4xl font-bold tracking-tight">{children}</h2>
-const Arrow = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16M14 6l6 6-6 6" /></svg>
+const DayTitle = ({ children }: { children: string }) => (
+  <h2 className="-ml-0.5 mt-1.5 mb-2 break-words font-title font-bold leading-[0.95] tracking-tighter" style={{ fontSize: titleSize(children) }}>{children}</h2>
 )
+/** The bar runs off both edges of the page. */
+const Bar = ({ children }: { children: ReactNode }) => <div className="-mx-4 mt-2">{children}</div>
 
-/** An unfinished workout always comes first. */
-function InProgress({ workout, now }: { workout: Workout; now: number }) {
-  const sets = useLiveQuery(async () => {
-    const wes = await db.workout_exercises.where('workout_id').equals(workout.id).primaryKeys()
-    const all = await db.sets.where('workout_exercise_id').anyOf(wes).toArray()
-    return { saved: all.filter((s) => s.completed).length, total: all.length }
-  }, [workout.id])
-  const age = now - workout.started_at
+interface Lift { name: string; note: string; done: boolean }
+
+function Lifts({ lifts }: { lifts: Lift[] }) {
+  if (lifts.length === 0) return null
   return (
-    <Hero>
-      <Eyebrow>Workout in progress</Eyebrow>
-      <HeroTitle>{workout.title}</HeroTitle>
-      <p className="mt-1 text-sm text-dim">{age < 60_000 ? 'Just started' : `Started ${fmtDuration(age)} ago`}{sets && ` · ${sets.saved} of ${plural(sets.total, 'set')} saved`}</p>
-      <ActionLink className="mt-4 gap-3" href={`#/workout/${workout.id}`}>Resume workout<Arrow /></ActionLink>
-    </Hero>
+    <ul aria-label="Exercises" className="mt-2 divide-y divide-line border-y border-line">
+      {lifts.map((l, i) => (
+        <li key={i} className={`flex items-baseline justify-between gap-3 py-2.5 ${l.done ? 'text-dim' : ''}`}>
+          <span className="min-w-0 break-words">{l.name}</span>
+          <span className="shrink-0 text-sm text-dim tabular-nums">{l.note}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-function Next({ label, dayId, exercises, sets, filled }: { label: string; dayId: number; exercises: Exercise[]; sets: number; filled: string | null }) {
-  const stats = useMuscleStats()
-  const muscles = [...new Set(exercises.map((e) => e.primary_muscle).filter(Boolean))]
-    .flatMap((m) => { const s = stats?.get(m); return s ? [{ name: MUSCLE_LABELS[m as Muscle], recovery: s.recovery }] : [] })
-  return <>
-    <HeroTitle>{label}</HeroTitle>
-    {exercises.length === 0
-      ? <p className="mt-1 text-dim">This day has no exercises yet. <a className="text-soft underline underline-offset-4" href={`#/day/${dayId}`}>Add some</a>.</p>
-      : <p className="mt-1 text-[0.8125rem] text-dim min-[390px]:text-sm">{plural(exercises.length, 'exercise')} · {plural(sets, 'set')}{filled && ` · ${filled}`}</p>}
-    <ul className="mt-4 flex flex-wrap gap-[5px] empty:hidden min-[390px]:gap-2" aria-label="Exercises">
-      {exercises.slice(0, 8).map((e, i) => (
-        <li key={i} title={e.name} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-ink">
-          <ExerciseIcon name={e.name} className="h-6 w-6" />
-          {!exerciseIcon(e.name) && <span aria-hidden className="text-xs font-semibold">{initials(e.name)}</span>}
-          <span className="sr-only">{e.name}</span>
-        </li>
-      ))}
-      {exercises.length > 8 && <li className="flex h-11 items-center px-2 text-sm text-dim">+{exercises.length - 8}</li>}
-    </ul>
-    <p className="mt-3 min-h-5 text-sm text-dim">{readyLine(muscles)}</p>
-  </>
+/** An unfinished workout always comes first. Finished exercises are the red plates. */
+function InProgress({ workout, now }: { workout: Workout; now: number }) {
+  const lifts = useLiveQuery(async () => {
+    const wes = await db.workout_exercises.where('workout_id').equals(workout.id).sortBy('position')
+    const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
+    return Promise.all(wes.map(async (we, i) => {
+      const sets = await db.sets.where('workout_exercise_id').equals(we.id).toArray()
+      return { name: exercises[i]?.name ?? 'Unknown exercise', saved: sets.filter((s) => s.completed).length, sets: sets.length }
+    }))
+  }, [workout.id])
+  const age = now - workout.started_at
+  const isDone = (l: { saved: number; sets: number }) => l.sets > 0 && l.saved === l.sets
+  const sum = (key: 'saved' | 'sets') => lifts?.reduce((n, l) => n + l[key], 0) ?? 0
+  return (
+    <section>
+      <Eyebrow>Workout in progress</Eyebrow>
+      <DayTitle>{workout.title}</DayTitle>
+      <p className="min-h-5 text-sm text-dim">{age < 60_000 ? 'Just started' : `Started ${fmtDuration(age)} ago`}{lifts && ` · ${sum('saved')} of ${plural(sum('sets'), 'set')} saved`}</p>
+      <Bar><StartBar plates={(lifts ?? []).map((l) => ({ sets: l.sets, done: isDone(l) }))} label="Resume workout" hint="Slide to resume" onLoaded={async () => `#/workout/${workout.id}`} /></Bar>
+      <Lifts lifts={(lifts ?? []).map((l) => ({ name: l.name, note: isDone(l) ? 'Done' : `${l.saved} of ${plural(l.sets, 'set')}`, done: isDone(l) }))} />
+    </section>
+  )
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Next({ label, dayId, preview, filled, onStart }: { label: string; dayId: number; preview: SessionPreview; filled: string | null; onStart: () => Promise<string> }) {
+  const stats = useMuscleStats()
+  const { rows, sets } = preview
+  const muscles = [...new Set(rows.map((r) => r.exercise.primary_muscle).filter(Boolean))]
+    .flatMap((m) => { const s = stats?.get(m); return s ? [{ name: MUSCLE_LABELS[m as Muscle], recovery: s.recovery }] : [] })
   return (
-    <div className="rounded-2xl bg-raised p-3">
-      <div className="text-2xl font-bold tracking-tight tabular-nums">{value}</div>
-      <div className="mt-0.5 text-xs leading-snug text-dim">{label}</div>
-    </div>
+    <section>
+      <Eyebrow>Up next</Eyebrow>
+      <DayTitle>{label}</DayTitle>
+      {rows.length === 0
+        ? <p className="text-dim">This day has no exercises yet. <a className="text-soft underline underline-offset-4" href={`#/day/${dayId}`}>Add some</a>.</p>
+        : <p className="text-sm text-dim">{plural(rows.length, 'exercise')} · {plural(sets, 'set')}{filled && ` · ${filled}`}</p>}
+      <Bar><StartBar plates={rows.map((r) => ({ sets: r.sets, done: false }))} label="Start workout" hint="Slide to start" onLoaded={onStart} /></Bar>
+      <p className="mt-1 min-h-5 text-sm text-dim">{readyLine(muscles)}</p>
+      <Lifts lifts={rows.map((r) => ({ name: r.exercise.name, note: plural(r.sets, 'set'), done: false }))} />
+    </section>
   )
 }
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-function Week({ week, last }: { week: boolean[]; last: string | null }) {
+function Week({ week, streak, goal, last }: { week: boolean[]; streak: number; goal: number | null; last: { title: string; ago: string } | null }) {
   const now = todayIndex(Date.now())
   return (
-    <section aria-label="This week" className={`${cardClass} mt-3 text-sm`}>
-      <div className="flex items-baseline justify-between">
-        <h2 className="font-semibold">This week</h2>
-        <span className="text-dim">{plural(week.filter(Boolean).length, 'workout')}</span>
-      </div>
-      <ol className="mt-3 grid grid-cols-7 text-center text-xs text-dim">
+    <section aria-label="This week" className="mt-7 mb-6">
+      <h2 className="text-lg font-semibold">{streak > 0 ? `${plural(streak, 'week')} in a row` : 'This week'}</h2>
+      <p className="mt-0.5 text-sm text-dim">{weekLine(week.filter(Boolean).length, goal, last)}</p>
+      <ol className="week-bar -mx-4 mt-3.5 grid grid-cols-7 text-center text-xs text-dim">
         {week.map((trained, i) => (
           <li key={i} aria-label={`${DAY_NAMES[i]}, ${trained ? 'trained' : i > now ? 'to come' : 'no workout'}`} className="flex flex-col items-center gap-1.5">
-            <span aria-hidden className={`h-3 w-3 rounded-full ${trained ? 'bg-done' : i === now ? '' : 'bg-line'} ${i === now ? 'ring-2 ring-soft' : ''}`} />
+            <i aria-hidden className={`${trained ? 'hit' : ''} ${i === now ? 'today' : ''}`} />
             <span aria-hidden className={i === now ? 'font-bold text-soft' : ''}>{DAY_LETTERS[i]}</span>
           </li>
         ))}
       </ol>
-      {last && <p className="mt-3 border-t border-line pt-3 text-dim">Last workout · {last}</p>}
     </section>
   )
 }

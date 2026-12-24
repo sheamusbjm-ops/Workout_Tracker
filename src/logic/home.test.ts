@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { initials, readyLine, sinceTile } from './home'
+import { readyLine, weekLine } from './home'
 
 const m = (name: string, recovery = 100) => ({ name, recovery })
 
@@ -12,14 +12,8 @@ it('says whether the day is recovered', () => {
   expect(readyLine([m('Chest'), m('Triceps', 69)])).toBe('Still recovering: Triceps 69%')
 })
 
-it('says how long since the last workout', () => {
-  expect(sinceTile(null)).toEqual({ value: '–', label: 'since last workout' })
-  expect(sinceTile('today')).toEqual({ value: 'Today', label: 'last workout' })
-  expect(sinceTile('yesterday').value).toBe('1 day')
-  expect(sinceTile('12 days ago').value).toBe('12 days')
-})
-
-it('shortens names without a drawing', () => {
-  expect(initials('Bench Press (Barbell)')).toBe('BP')
-  expect(initials('Plank')).toBe('P')
+it('sums up the week', () => {
+  expect(weekLine(2, 4, { title: 'Legs', ago: 'yesterday' })).toBe('2 of 4 workouts this week. Last one was Legs, yesterday.')
+  expect(weekLine(1, null, null)).toBe('1 workout this week.')
+  expect(weekLine(0, 1, null)).toBe('0 of 1 workout this week.')
 })

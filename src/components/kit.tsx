@@ -4,6 +4,7 @@ import type { CoachTip } from '../logic/coach'
 import type { Result } from '../logic/compare'
 import { fmtResult } from '../logic/fmtResult'
 import { commitTyping } from './commitTyping'
+import { Mark } from './Logo'
 import { useRestTimer } from './RestTimer'
 
 export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?: 'nav' | 'pinned' | 'workout' }) {
@@ -16,11 +17,11 @@ export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?:
   )
 }
 
-/** Small capitals behind two slashes. */
+/** Small capitals behind the SHEA mark. */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-dim">
-      <svg viewBox="0 0 14 12" className="h-3 w-3.5 text-mark" fill="currentColor" aria-hidden><path d="M4 0h3L3 12H0zM11 0h3l-4 12H7z" /></svg>
+      <Mark className="h-4 w-4 text-mark" />
       {children}
     </p>
   )

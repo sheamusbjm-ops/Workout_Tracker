@@ -14,12 +14,8 @@ export function readyLine(muscles: readonly { name: string; recovery: number }[]
   return `${names[0].toUpperCase()}${names.slice(1)} ${one ? 'is' : 'are'} ready.`
 }
 
-/** The third tile: how long since the last workout. */
-export function sinceTile(daysAgo: string | null): { value: string; label: string } {
-  if (daysAgo === null) return { value: '–', label: 'since last workout' }
-  if (daysAgo === 'today') return { value: 'Today', label: 'last workout' }
-  return { value: daysAgo === 'yesterday' ? '1 day' : daysAgo.replace(' ago', ''), label: 'since last workout' }
+/** This week in a sentence, with the last workout. */
+export function weekLine(done: number, goal: number | null, last: { title: string; ago: string } | null): string {
+  const week = goal ? `${done} of ${goal} ${goal === 1 ? 'workout' : 'workouts'} this week.` : `${done} ${done === 1 ? 'workout' : 'workouts'} this week.`
+  return last ? `${week} Last one was ${last.title}, ${last.ago}.` : week
 }
-
-/** Two letters for an exercise that has no drawing. */
-export const initials = (name: string) => name.split(/\s+/).filter((w) => /^[a-z]/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
