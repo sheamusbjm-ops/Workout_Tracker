@@ -28,7 +28,7 @@ const LIVE_V3 = {
   workout_reviews: '&workout_id, profile_id, created_at',
 }
 const OLD_TABLES = Object.keys(LIVE_V3)
-const NEW_TABLES = ['foods', 'food_entries', 'nutrition_targets', 'coach_messages', 'coach_changes', 'coach_weeks', 'health_days']
+const NEW_TABLES = ['foods', 'food_entries', 'nutrition_targets', 'coach_messages', 'coach_changes', 'coach_weeks', 'health_days', 'gym_entries']
 const DAY = 86_400_000
 const NOW = new Date(2026, 11, 23, 12).getTime()
 
@@ -63,11 +63,11 @@ const open = (name: string) => { const d = new WorkoutDB(name); dbs.push(d); ret
 afterEach(async () => { for (const d of dbs.splice(0)) await d.delete() })
 
 describe('upgrading the live app to SHEA', () => {
-  it('goes from v3 through v7 and the first start without losing a workout', async () => {
+  it('goes from v3 through v8 and the first start without losing a workout', async () => {
     const before = await liveDevice('combo-1')
     const db = open('combo-1')
     await ensureSeeded(db)
-    expect(db.verno).toBe(7)
+    expect(db.verno).toBe(8)
     for (const t of ['workouts', 'workout_exercises', 'sets', 'workout_reviews', 'body_weights', 'split_days']) {
       expect(await db.table(t).toArray(), t).toEqual(before[t])
     }

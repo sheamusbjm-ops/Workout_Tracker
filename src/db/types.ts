@@ -326,3 +326,20 @@ export interface HealthDayRow {
   sleep_min: number | null
   resting_hr: number | null
 }
+
+// ---- My Gym (Dexie v8) ----
+
+/** One line of the My Gym list: coins earned, equipment unlocked or an upgrade paid for. Lines are only ever added. */
+export interface GymEntry {
+  id: number
+  profile_id: number
+  /** what the line is for; storage allows each one once per person */
+  key: string
+  kind: 'workout' | 'unlock' | 'upgrade'
+  /** coins: above zero earned, below zero spent */
+  amount: number
+  item: string | null
+  level: number | null
+  workout_id: number | null
+  created_at: number
+}
