@@ -107,13 +107,14 @@ function partPaths(name: string) {
   return paths
 }
 
-export type CoachView = 'face' | 'full'
-const CROP: Record<CoachView, string> = { face: '16 3 37 37', full: '0 0 79 79' }
+/** `cutout` is the whole coach with nothing behind them, to stand in a scene. */
+export type CoachView = 'face' | 'full' | 'cutout'
+const CROP: Record<CoachView, string> = { face: '16 3 37 37', full: '0 0 79 79', cutout: '0 0 79 79' }
 
 /** The whole coach as one image address, so a long chat repeats a picture and not hundreds of shapes. */
 export function coachImage(look: CoachLook, view: CoachView): string {
   const colors = coachColors(look)
   const shapes = coachLayers(look).flatMap((name) => partPaths(name).map(([role, d]) => `<path fill="${colors[role]}" d="${d}"/>`))
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges"><path fill="${BACKDROP}" d="M0 0h79v79H0z"/>${shapes.join('')}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges">${view === 'cutout' ? '' : `<path fill="${BACKDROP}" d="M0 0h79v79H0z"/>`}${shapes.join('')}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
