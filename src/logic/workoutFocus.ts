@@ -20,6 +20,13 @@ export function openSetAfter<T extends FocusSet>(sets: readonly T[], id: number)
   return [...sets.slice(at + 1), ...sets.slice(0, Math.max(0, at))].find((s) => !s.completed)
 }
 
+/** What to call a set: saved, still ahead, or passed without being saved. Nothing is ahead in a finished workout. */
+export function setStatus(sets: readonly FocusSet[], id: number, current: number | undefined, over = false): 'Saved' | 'Planned' | 'Not saved' {
+  const at = sets.findIndex((s) => s.id === id)
+  if (sets[at]?.completed) return 'Saved'
+  return over || sets.slice(at + 1).some((s) => s.completed || s.id === current) ? 'Not saved' : 'Planned'
+}
+
 /** Next exercise with sets left, wrapping round to ones that were skipped. */
 export function openExerciseAfter<T extends FocusExercise>(items: readonly T[], id: number): T | undefined {
   const at = items.findIndex((i) => i.id === id)

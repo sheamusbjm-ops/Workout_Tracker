@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { SetType, WorkoutSet } from '../db/types'
 import { fmtWeight } from '../format'
 import type { PastSet } from '../logic/prefill'
+import { setStatus } from '../logic/workoutFocus'
 import { Check } from './kit'
 
 export const TYPE_LABEL: Record<SetType, string> = { normal: 'Normal', warmup: 'Warm-up', drop: 'Drop set', failure: 'To failure' }
@@ -31,10 +32,10 @@ function Cardio({ s }: { s: PastSet }) {
 
 const blank = (s: WorkoutSet) => s.weight === null && s.reps === null && s.duration_seconds === null && s.distance === null
 const Dash = () => <span className="block text-right text-dim"><span aria-hidden>–</span><span className="sr-only">none</span></span>
-const COLS = 'grid grid-cols-[2.25rem_1fr_1fr_2.75rem] items-center gap-x-2'
+const COLS = 'grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-x-2'
 
-export function SetTable({ sets, previous, current, cardio, assisted, onPick, onToggle }: {
-  sets: WorkoutSet[]; previous: PastSet[] | undefined; current: number | undefined; cardio: boolean; assisted: boolean
+export function SetTable({ sets, previous, current, over, cardio, assisted, onPick, onToggle }: {
+  sets: WorkoutSet[]; previous: PastSet[] | undefined; current: number | undefined; /** a finished workout being edited */ over: boolean; cardio: boolean; assisted: boolean
   onPick: (id: number) => void; onToggle: (s: WorkoutSet) => void
 }) {
   const unit = sets[0]?.unit ?? 'lb'
@@ -51,23 +52,25 @@ export function SetTable({ sets, previous, current, cardio, assisted, onPick, on
         {sets.map((s) => {
           const prev = previous?.[s.set_index]
           const on = s.id === current
+          const status = setStatus(sets, s.id, current, over)
           const Value = cardio ? Cardio : Lift
           return (
             <li key={s.id} ref={on ? row : undefined}
               className={`relative isolate flex scroll-mt-20 scroll-mb-72 items-center ${on ? 'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-raised' : ''}`}>
               <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onPick(s.id)}
-                className="grid min-h-13 flex-1 grid-cols-[2.25rem_1fr_1fr] items-center gap-x-2 text-left">
+                className="grid min-h-13 flex-1 grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2 text-left">
                 <span className={on ? 'font-semibold' : ''}>
                   <span className="sr-only">Set </span>{s.set_index + 1}
                   {TYPE_LETTER[s.type] && <span className="ml-1 text-sm text-dim" aria-label={TYPE_LABEL[s.type]}>{TYPE_LETTER[s.type]}</span>}
                 </span>
                 <span className="text-dim"><span className="sr-only">Previous </span>{prev ? <Value s={prev} unit={unit} /> : <Dash />}</span>
-                {/* Saved numbers are bold with a check. Filled-in ones say so in words, so nobody has to go by color. */}
-                <span className={s.completed ? 'font-semibold' : ''}>
+                {/* Saved numbers are bright and bold, the rest are grey. Each also says so in words, so nobody has to go by color. */}
+                <span className={s.completed ? 'font-semibold' : 'text-dim'}>
                   <span className="sr-only">Current </span><Value s={s} unit={unit} />
-                  {(s.rpe !== null || (!s.completed && !blank(s))) && (
-                    <span className="block text-right text-sm font-normal text-dim">
-                      {[!s.completed && !blank(s) && 'Planned', s.rpe !== null && `RPE ${s.rpe}`].filter(Boolean).join(' · ')}
+                  {(s.completed || s.rpe !== null || !blank(s)) && (
+                    <span className="flex flex-wrap justify-end gap-x-2 text-sm font-normal text-dim">
+                      {(s.completed || !blank(s)) && <span className={status === 'Not saved' ? 'font-semibold text-soft' : ''}>{status}</span>}
+                      {s.rpe !== null && <span className="whitespace-nowrap">RPE {s.rpe}</span>}
                     </span>
                   )}
                 </span>
