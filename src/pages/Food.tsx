@@ -16,6 +16,7 @@ import type { FoodEntry, Meal } from '../db/types'
 import { addDays, dayLabel, dayToDate, mealFrom } from '../logic/day'
 import { fmtAmount, mealForHour, MEALS, mealLabel, parseAmount, scaleMacros, sumMacros } from '../logic/macros'
 import { plural } from '../format'
+import { selectOnTap } from '../components/selectOnTap'
 
 const ICONS: Record<Meal, string> = {
   breakfast: 'M3 18h18M6 14.5a6 6 0 0 1 12 0M12 4v2.5M4.5 7.5 6 9M19.5 7.5 18 9M7 21h10',
@@ -221,7 +222,7 @@ function EditEntry({ entry, onClose }: { entry: FoodEntry; onClose: () => void }
         <h2 className="text-xl font-bold">{entry.name}</h2>
         <p className="text-sm tabular-nums text-dim">{Math.round(m.kcal)} cal · {Math.round(m.protein_g)} g protein · {Math.round(m.carbs_g)} g carbs · {Math.round(m.fat_g)} g fat</p>
         <label className="mt-4 block"><Label>{entry.serving_label === 'g' ? 'Grams' : `How many (${entry.serving_label})`}</Label>
-          <TextInput inputMode="decimal" className="!bg-control" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} /></label>
+          <TextInput inputMode="decimal" className="!bg-control" value={text} onChange={(e) => setText(e.target.value)} {...selectOnTap} /></label>
         <div role="group" aria-label="Meal" className="mt-3 grid grid-cols-4 gap-1.5">
           {MEALS.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === meal} onClick={() => setMeal(x.id)}

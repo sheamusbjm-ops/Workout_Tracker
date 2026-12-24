@@ -11,6 +11,7 @@ import { FoodForm, MacroInputs } from './FoodForm'
 import { ScanButton } from './ScanButton'
 import { Button, Label, TextInput } from './ui'
 import { useOnce } from './useOnce'
+import { selectOnTap } from './selectOnTap'
 
 type View = { at: 'list' } | { at: 'amount'; food: FoodItem; quantity?: number; label?: string } | { at: 'create'; name: string; barcode: string } | { at: 'quick' }
 
@@ -250,7 +251,7 @@ function Amount({ view, meal, onLog, onRemoved }: {
       </div>
       <div className="mt-4 flex items-center gap-2">
         <button type="button" aria-label="Less" className="h-14 w-14 rounded-xl bg-control text-2xl active:bg-line" onClick={() => nudge(-step)}>−</button>
-        <input inputMode="decimal" aria-label={serving.label === 'g' ? 'Grams' : 'How many servings'} value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()}
+        <input inputMode="decimal" aria-label={serving.label === 'g' ? 'Grams' : 'How many servings'} value={text} onChange={(e) => setText(e.target.value)} {...selectOnTap}
           className="h-14 min-w-0 flex-1 rounded-xl bg-raised text-center text-2xl font-semibold tabular-nums outline-none focus:ring-2 focus:ring-dim" />
         <button type="button" aria-label="More" className="h-14 w-14 rounded-xl bg-control text-2xl active:bg-line" onClick={() => nudge(step)}>+</button>
       </div>

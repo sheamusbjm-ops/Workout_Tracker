@@ -9,6 +9,7 @@ import { useRestTimer } from '../components/RestTimer'
 import { SetOptions } from '../components/SetOptions'
 import { SetTable } from '../components/SetTable'
 import { playDing } from '../components/sound'
+import { useKeepTyping } from '../components/useKeepTyping'
 import { useKeyboardLift } from '../components/useKeyboardLift'
 import { db } from '../db/db'
 import {
@@ -65,6 +66,7 @@ export function Workout({ id }: { id: number }) {
   const checkTap = useRef({ set: 0, at: 0 })
   const controls = useRef<HTMLDivElement>(null)
   useKeyboardLift(controls)
+  useKeepTyping()
   const writing = useRef<Promise<unknown>>(Promise.resolve())
 
   const data = useLiveQuery(async () => {

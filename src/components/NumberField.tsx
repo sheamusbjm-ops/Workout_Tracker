@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { fmtWeight } from '../format'
 import { stepWeight } from '../logic/prefill'
+import { selectOnTap } from './selectOnTap'
 
 /** Big editable number with minus and plus. Tap the number to type it. */
 export function NumberField({ label, value, step, decimal, placeholder, onCommit }: {
@@ -33,7 +34,7 @@ export function NumberField({ label, value, step, decimal, placeholder, onCommit
         <input aria-label={label} inputMode={decimal ? 'decimal' : 'numeric'} enterKeyHint="done" placeholder={placeholder} autoComplete="off"
           className="h-14 w-full min-w-0 bg-transparent text-center text-[1.75rem] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-dim"
           value={draft ?? (current === null ? '' : fmtWeight(current))}
-          onFocus={(e) => e.target.select()} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+          {...selectOnTap} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
         <button type="button" aria-label={`More ${label}`} className={button} onClick={() => nudge(step)}>+</button>
       </div>
