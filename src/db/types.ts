@@ -41,8 +41,10 @@ export interface ProfileDetails {
   /** foods to avoid; [] = asked, none */
   allergies: string[] | null
   food_notes: string
-  /** null = hasn't designed their coach; read it through readLook() */
-  coach_look: CoachLook | null
+  /** the player, this person's own character in My Gym; null = not created yet. Read it through readLook(). */
+  player_look: Look | null
+  /** Older versions let people design the coach. Never changed or drawn as SHEA now: kept as a starting point for the player. */
+  coach_look: Look | null
   /** epoch ms; null = the coach interview hasn't been finished */
   interview_done_at: number | null
   /** id of the interview question to resume at */
@@ -51,8 +53,8 @@ export interface ProfileDetails {
   interview_later_at: number | null
 }
 
-/** How this person designed SHEA. The choices and their drawings are in src/logic/coachLook.ts. */
-export interface CoachLook {
+/** What a character looks like. The choices and their drawings are in src/logic/look.ts. */
+export interface Look {
   build: 'lean' | 'jacked'
   face: 'strong' | 'soft'
   skin: 'tone1' | 'tone2' | 'tone3' | 'tone4' | 'tone5' | 'tone6'

@@ -100,7 +100,6 @@ export function Coach() {
               <Button onClick={() => setSetting('aiChat', aiOn ? false : null)}>{aiOn ? 'Turn off' : 'Turn on'}</Button>
             </div>
           )}
-          <a href="#/coach/look" className="flex min-h-11 items-center justify-between"><span className="font-medium">Change how SHEA looks</span><span className="text-zinc-500" aria-hidden>›</span></a>
           <Button className="w-full" disabled={count === 0}
             onClick={async () => { if (confirm('Clear this conversation? Your routine and logs stay.')) { await clearMessages(profile.id); setOptions(false) } }}>
             Clear conversation

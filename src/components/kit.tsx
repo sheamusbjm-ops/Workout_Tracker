@@ -3,8 +3,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import type { CoachTip } from '../logic/coach'
 import type { Result } from '../logic/compare'
 import { fmtResult } from '../logic/fmtResult'
-import { CoachAvatar } from './CoachAvatar'
 import { commitTyping } from './commitTyping'
+import { PlayerAvatar } from './PlayerAvatar'
 import { useRestTimer } from './RestTimer'
 
 export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?: 'nav' | 'pinned' | 'workout' }) {
@@ -23,7 +23,7 @@ export function AppHeader() {
     <header className="flex min-h-14 items-center justify-between pt-3">
       <span className="text-lg font-semibold">SHEA</span>
       <a href="#/gym" className="-mr-1 flex min-h-11 items-center gap-2 rounded-full px-1 active:bg-raised">
-        <CoachAvatar size={28} alt="" />
+        <PlayerAvatar size={28} alt="" />
         My Gym
       </a>
     </header>

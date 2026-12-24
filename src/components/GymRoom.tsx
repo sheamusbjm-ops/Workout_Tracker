@@ -8,22 +8,22 @@ import rack1 from '../assets/gym/rack1.webp'
 import rack2 from '../assets/gym/rack2.webp'
 import rack3 from '../assets/gym/rack3.webp'
 import room from '../assets/gym/room.webp'
-import { coachImage } from '../logic/coachLook'
+import { lookImage } from '../logic/look'
 import { gymItem, STAGES } from '../logic/gym'
-import { useCoachLook } from './coachLookContext'
+import { usePlayerLook } from './playerLookContext'
 
 const RACKS = [rack1, rack2, rack3]
 const DECOR = [undefined, decor1, decor2, decor3]
 const layer = 'pointer-events-none absolute inset-0 h-full w-full select-none [image-rendering:pixelated]'
 
-/** The room with this person's own coach at the desk. `rack` is a level, 0 = empty spot. */
+/** The room with the player at the desk. `rack` is a level, 0 = empty spot. */
 export function GymRoom({ stage, rack, children }: { stage: number; rack: number; children?: React.ReactNode }) {
-  const look = useCoachLook()
-  const coach = useMemo(() => look && coachImage(look, 'cutout'), [look])
+  const look = usePlayerLook()
+  const player = useMemo(() => look && lookImage(look, 'cutout'), [look])
   const rackName = rack > 0 ? `${gymItem('dumbbell-rack')!.levels[rack - 1].name} dumbbell rack` : 'an empty spot for a dumbbell rack'
   return (
     // Edge to edge on phones: undo the page's side gutters.
-    <div role="img" aria-label={`Your gym, ${STAGES[stage].name} room: SHEA at the front desk, ${rackName}`}
+    <div role="img" aria-label={`Your gym, ${STAGES[stage].name} room: you at the front desk, ${rackName}`}
       className="relative -mx-5 aspect-[595/516] overflow-hidden bg-raised min-[390px]:-mx-6">
       <img src={room} alt="" className={layer} />
       {DECOR[stage] && <img src={DECOR[stage]} alt="" className={layer} />}
@@ -31,7 +31,7 @@ export function GymRoom({ stage, rack, children }: { stage: number; rack: number
       {RACKS.map((src, i) => (
         <img key={src} src={src} alt="" className={`${layer} motion-safe:transition-opacity motion-safe:duration-300 ${rack === i + 1 ? '' : 'opacity-0'}`} />
       ))}
-      {coach && <img src={coach} alt="" className="pointer-events-none absolute left-[27.9%] top-[29.8%] w-[33.3%] select-none [image-rendering:pixelated]" />}
+      {player && <img src={player} alt="" className="pointer-events-none absolute left-[27.9%] top-[29.8%] w-[33.3%] select-none [image-rendering:pixelated]" />}
       <img src={desk} alt="" className={layer} />
       {children}
     </div>

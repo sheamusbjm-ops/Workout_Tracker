@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { updateProfile } from '../db/repo'
+import type { Look, Profile } from '../db/types'
+import { earlierLook, readLook } from '../logic/look'
+import { CharacterBuilder } from './CharacterBuilder'
+import { PlayerAvatar } from './PlayerAvatar'
+
+/** The builder, plus a way to start from the look someone gave their coach in an older version. */
+export function CharacterEditor({ profile }: { profile: Profile }) {
+  // What the player was before taking the earlier look, so that is never lost. undefined = not taken.
+  const [before, setBefore] = useState<Look | null | undefined>(undefined)
+  // The builder keeps its own copy while tapping; a new key makes it start again from what was saved.
+  const [round, setRound] = useState(0)
+  const earlier = earlierLook(profile)
+  async function put(player_look: Look | null) {
+    await updateProfile(profile.id, { player_look })
+    setRound((n) => n + 1)
+  }
+  const offer = 'flex min-h-14 w-full items-center gap-3 rounded-xl bg-zinc-800 px-3 py-2 text-left active:bg-zinc-700'
+  return (
+    <div className="space-y-4">
+      {before !== undefined ? (
+        <button type="button" className={offer} onClick={async () => { await put(before); setBefore(undefined) }}>
+          <PlayerAvatar size={44} look={readLook(before)} alt="" />
+          <span className="font-medium">Undo, go back to this look</span>
+        </button>
+      ) : earlier && (
+        <button type="button" className={offer} onClick={async () => { const was = profile.player_look; await put(earlier); setBefore(was) }}>
+          <PlayerAvatar size={44} look={earlier} alt="" />
+          <span><span className="block font-medium">Use the look you made before</span><span className="block text-sm text-zinc-400">You can keep changing it after</span></span>
+        </button>
+      )}
+      <CharacterBuilder key={round} start={readLook(profile.player_look)} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />
+    </div>
+  )
+}

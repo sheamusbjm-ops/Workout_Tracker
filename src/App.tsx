@@ -16,7 +16,7 @@ import { MyGym } from './pages/MyGym'
 import { GymItemPage } from './pages/GymItemPage'
 import { Coach } from './pages/Coach'
 import { CoachWeek } from './pages/CoachWeek'
-import { CoachLook } from './pages/CoachLook'
+import { Character } from './pages/Character'
 import { WorkoutDone } from './pages/WorkoutDone'
 import { lazy, Suspense, useMemo } from 'react'
 
@@ -34,8 +34,8 @@ import { RestBar, RestTimerProvider } from './components/RestTimer'
 import { useSettings } from './db/settings'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getActiveProfile, useActiveProfile } from './db/profile'
-import { CoachLookContext } from './components/coachLookContext'
-import { readLook } from './logic/coachLook'
+import { PlayerLookContext } from './components/playerLookContext'
+import { readLook } from './logic/look'
 import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
 
@@ -68,9 +68,10 @@ function Screen({ route }: { route: string }) {
       return <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
-    case 'gym': return param ? <GymItemPage id={param} /> : <MyGym />
+    case 'gym':
+      if (param === 'character') return <Character />
+      return param ? <GymItemPage id={param} /> : <MyGym />
     case 'coach':
-      if (param === 'look') return <CoachLook />
       return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
     case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Train />
     default: return <Train />
@@ -90,10 +91,10 @@ function useInterviewDue(): boolean | undefined {
 
 export default function App() {
   const profile = useActiveProfile()
-  // Keyed by its text, so other profile changes don't redraw every coach picture.
-  const saved = profile && JSON.stringify(profile.coach_look)
+  // Keyed by its text, so other profile changes don't redraw the player.
+  const saved = profile && JSON.stringify(profile.player_look)
   const look = useMemo(() => (saved === undefined ? null : readLook(JSON.parse(saved))), [saved])
-  return <CoachLookContext value={look}><Screens /></CoachLookContext>
+  return <PlayerLookContext value={look}><Screens /></PlayerLookContext>
 }
 
 function Screens() {

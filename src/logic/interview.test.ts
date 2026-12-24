@@ -8,9 +8,9 @@ const ctx = (p: Partial<Profile> = {}, rest: Partial<InterviewContext> = {}): In
   ({ profile: { ...withProfileDefaults({ id: 1, name: 'Me', unit: 'lb', split_id: 1 }), ...p }, weight: null, workouts: 0, now, ...rest })
 
 describe('interview', () => {
-  it('starts with designing the coach and reaches the end', () => {
+  it('starts with creating the player and reaches the end', () => {
     const c = ctx({ age: 30, age_at: now, goal: 'muscle' })
-    expect(currentStep(c).id).toBe('coach')
+    expect(currentStep(c).id).toBe('player')
     let id = currentStep(c).id
     const seen = [id]
     while (id !== 'done') { id = stepAfter(id, c); seen.push(id) }
@@ -26,7 +26,7 @@ describe('interview', () => {
   })
 
   it('starts over when the saved question is unknown', () => {
-    expect(currentStep(ctx({ interview_step: 'gone' })).id).toBe('coach')
+    expect(currentStep(ctx({ interview_step: 'gone' })).id).toBe('player')
   })
 
   it('asks for a goal weight only for adults with a weight goal', () => {
@@ -36,7 +36,7 @@ describe('interview', () => {
     expect(stepAfter('goal', ctx({ age: 16, age_at: now, goal: 'fat_loss' }))).toBe('experience')
     expect(stepAfter('goal', ctx({ goal: 'fat_loss' }))).toBe('experience')
     expect(stepBefore('experience', ctx({ ...adult, goal: 'strength' }))).toBe('goal')
-    expect(stepBefore('coach', ctx())).toBeNull()
+    expect(stepBefore('player', ctx())).toBeNull()
   })
 
   it('tells "none" apart from "not answered"', () => {

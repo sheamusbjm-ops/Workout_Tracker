@@ -8,11 +8,12 @@ import { DEFAULT_NAME } from '../db/profileDefaults'
 import { DEFAULT_SPLIT_NAME } from '../db/seed'
 import { setActiveSplit, updateProfile } from '../db/repo'
 import type { Profile, Unit } from '../db/types'
+import { CharacterEditor } from '../components/CharacterEditor'
 import { CoachAvatar } from '../components/CoachAvatar'
-import { CoachBuilder } from '../components/CoachBuilder'
+import { PlayerAvatar } from '../components/PlayerAvatar'
 import { ChoiceList, HeightInput, MultiChips, NumberChips, UnitToggle } from '../components/ProfileFields'
 import { Button, TextInput } from '../components/ui'
-import { readLook } from '../logic/coachLook'
+import { readLook } from '../logic/look'
 import {
   currentStep, goalChange, picksProgram, progress, stepAfter, stepBefore, suggestedProgram, transcript,
   type InterviewContext, type StepId,
@@ -71,7 +72,7 @@ export function Interview() {
       </header>
 
       <div className="flex flex-1 flex-col justify-end gap-3 py-4">
-        {transcript(ctx).length === 0 && <CoachAvatar size={180} view="full" className="mx-auto" />}
+        {step.id === 'player' && <PlayerAvatar size={180} view="full" alt="Your character" className="mx-auto" />}
         {transcript(ctx).map((t) => (
           <div key={t.id} className="space-y-3">
             <Bubble>{t.ask}</Bubble>
@@ -111,10 +112,10 @@ type Save = (changes?: Partial<Omit<Profile, 'id'>>) => Promise<void>
 function Answer({ id, ctx, save }: { id: StepId; ctx: InterviewContext; save: Save }) {
   const { profile: p } = ctx
   switch (id) {
-    case 'coach': return (
+    case 'player': return (
       <div className="space-y-3">
-        <CoachBuilder start={readLook(p.coach_look)} onChange={(coach_look) => void updateProfile(p.id, { coach_look })} />
-        <Button variant="primary" className="w-full" onClick={() => save()}>{p.coach_look === null ? 'Looks good' : 'That’s my coach'}</Button>
+        <CharacterEditor profile={p} />
+        <Button variant="primary" className="w-full" onClick={() => save({ player_look: readLook(p.player_look) })}>{p.player_look === null ? 'Looks good' : 'That’s me'}</Button>
       </div>
     )
     case 'name': return <NameAnswer p={p} save={save} />
