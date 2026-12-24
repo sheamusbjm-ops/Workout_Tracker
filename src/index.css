@@ -10,3 +10,11 @@ body {
 }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* The checkmark for a finished exercise: pops in, draws itself, fades. DoneCheck removes it after 800 ms. */
+@keyframes done-pop { 0% { opacity: 0; transform: scale(0.6); } 22% { opacity: 1; transform: scale(1.06); } 34%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes done-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .done-pop { animation: done-pop 0.8s ease-out both; }
+  .done-draw { stroke-dasharray: 1; animation: done-draw 0.28s 0.12s ease-out both; }
+}

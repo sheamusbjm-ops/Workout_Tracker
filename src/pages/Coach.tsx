@@ -121,7 +121,7 @@ export function Coach() {
 
       <ol className="mt-5 space-y-4" aria-live="polite">
         {count === 0 && (
-          <li className="flex justify-center"><CoachAvatar size={176} view="full" /></li>
+          <li className="flex justify-center"><CoachAvatar size={280} view="full" /></li>
         )}
         {count === 0 && (
           <li><CoachBubble text="I'm SHEA. I read your log and help you train smarter. Ask me anything about your workouts, or start with one of these." /></li>

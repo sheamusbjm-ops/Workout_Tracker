@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { COACH_PARTS } from '../components/coachParts'
 import type { Look } from '../db/types'
-import { BEARDS, BUILDS, COACH_LOOK, earlierLook, lookColors, lookImage, lookLayers, DEFAULT_LOOK, FACES, HAIRS, randomLook, readLook } from './look'
+import { BEARDS, BUILDS, earlierLook, lookColors, lookImage, lookLayers, DEFAULT_LOOK, FACES, HAIRS, randomLook, readLook } from './look'
 
-describe('looks', () => {
+describe('player look', () => {
   it('uses the default until someone designs their own', () => {
     expect(readLook(null)).toEqual(DEFAULT_LOOK)
     expect(readLook(undefined)).toEqual(DEFAULT_LOOK)
@@ -39,11 +39,6 @@ describe('looks', () => {
 
   it('surprise looks are always valid', () => {
     for (const r of [0, 0.29, 0.5, 0.999]) { const look = randomLook(() => r); expect(readLook(look)).toEqual(look) }
-  })
-
-  it('gives the coach a look that is valid and not the starting player', () => {
-    expect(readLook(COACH_LOOK)).toEqual(COACH_LOOK)
-    expect(COACH_LOOK).not.toEqual(DEFAULT_LOOK)
   })
 
   it('offers an earlier coach design until the player already looks like it', () => {

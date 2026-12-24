@@ -1,4 +1,4 @@
-// How characters look: the player's choices, Coach SHEA's fixed look, and turning a look into a picture.
+// How the player looks: the choices, their colors, and turning a look into a picture.
 import { COACH_PARTS } from '../components/coachParts'
 import type { Look, ProfileDetails } from '../db/types'
 import type { Option } from './profile'
@@ -51,11 +51,6 @@ export const BEARDS: readonly Option<Look['beard']>[] = [
 /** The player until someone creates their own. */
 export const DEFAULT_LOOK: Look = {
   build: 'jacked', face: 'strong', skin: 'tone3', hair: 'short', hair_color: 'black', beard: 'none', glasses: false, shirt: 'white',
-}
-
-/** Coach SHEA, the same for everyone. PLACEHOLDER until the final coach art is chosen: change it here only. */
-export const COACH_LOOK: Look = {
-  build: 'jacked', face: 'strong', skin: 'tone4', hair: 'short', hair_color: 'gray', beard: 'full', glasses: false, shirt: 'green',
 }
 
 const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: SHIRTS } as const

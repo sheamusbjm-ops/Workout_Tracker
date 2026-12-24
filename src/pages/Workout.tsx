@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ActionButton, Check, QuietButton, Row, Rows, Screen, Section } from '../components/kit'
+import { DoneCheck } from '../components/DoneCheck'
 import { commitTyping } from '../components/commitTyping'
 import { NumberField } from '../components/NumberField'
 import { useRestTimer } from '../components/RestTimer'
@@ -54,6 +55,8 @@ export function Workout({ id }: { id: number }) {
   const [undo, setUndo] = useState<{ weId: number; setId: number; n: number } | null>(null)
   const [note, setNote] = useState<{ text: string; problem: boolean } | null>(null)
   const [options, setOptions] = useState(false)
+  /** the exercise just finished and left, while its checkmark shows; `at` makes each one a new animation */
+  const [finished, setFinished] = useState<{ name: string; at: number } | null>(null)
   /** bumped when numbers change from outside the fields, so the fields reload */
   const [rev, setRev] = useState(0)
   /** last use of the main button, and of a set's check, to tell a double tap from two taps */
@@ -131,6 +134,10 @@ export function Workout({ id }: { id: number }) {
   }
   function goTo(exerciseId: number) {
     commitTyping()
+    // Only for finished work: skipping ahead, or looking back at something already done, gets no checkmark.
+    if (live && allSaved && item!.id !== exerciseId && items.find((i) => i.id === exerciseId)?.sets.some((s) => !s.completed)) {
+      setFinished({ name: exercise?.name ?? 'Exercise', at: Date.now() })
+    }
     stayOn(exerciseId); setSetId(null); setOptions(false); setNote(null)
     window.scrollTo(0, 0)
   }
@@ -215,6 +222,7 @@ export function Workout({ id }: { id: number }) {
 
   return (
     <Screen dock="workout">
+      {finished && <DoneCheck key={finished.at} name={finished.name} onEnd={() => setFinished(null)} />}
       <header className="sticky top-0 z-10 -mx-5 flex min-h-14 items-center gap-2 bg-ink px-3 pt-safe min-[390px]:-mx-6 min-[390px]:px-4">
         <a href={live ? '#/' : `#/history/${id}`} aria-label={live ? 'Minimize workout' : 'Back to history'} className="flex h-11 w-11 items-center justify-center">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
