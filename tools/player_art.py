@@ -60,4 +60,4 @@ for name in ['Train', 'Eat', 'Idle', 'Check-in']:
 Image.open(f'{src}/Badges.png').convert('RGBA').crop((0, 0, 96, 768)).save(f'{out}/badges.png', optimize=True)
 # The middle of the kitchen, in the same shape as the gym room.
 kitchen = Image.open(f'{src}/Rooms.png').convert('RGB').crop((0, 512, 1024, 1024)).crop((217, 0, 807, 512))
-kitchen.save(f'{out}/kitchen.webp', quality=70, method=6)
+kitchen.save(f'{out}/kitchen.webp', quality=90, method=6)
