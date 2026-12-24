@@ -24,11 +24,19 @@ const CLOTH: Record<Look['shirt'], readonly [string, string, string]> = {
   green: ['4a7d54', '2c5434', '142a1c'], white: ['ffffff', 'ececf0', 'b0b0bc'], gold: ['ffdf7a', 'eab52f', 'a0701a'],
 }
 
+/** The color part of the way from dark to light. Above 1 goes past light. */
+const between = ([dark, light]: readonly [string, string], t: number) => [0, 2, 4].map((i) => {
+  const a = parseInt(dark.slice(i, i + 2), 16), b = parseInt(light.slice(i, i + 2), 16)
+  return Math.max(0, Math.min(255, Math.round(a + (b - a) * t))).toString(16).padStart(2, '0')
+}).join('')
+
 /** What each swappable color in the sheets stands for. Clothes were given key colors by tools/player_art.py. */
 const ROLES: readonly (readonly [string, (l: Look) => string])[] = [
   ...(['ffdc9c', 'ffbb82', 'cb7153', 'ed895f'] as const).map((c, i) => [c, (l: Look) => SKIN[l.skin][i]] as const),
   ['4b2927', (l) => HAIR[l.hair_color][0]],
-  ...['6d3c31', '955035', 'b16740', '965137', '854333'].map((c) => [c, (l: Look) => HAIR[l.hair_color][1]] as const),
+  // The sheets shade the hair in five steps between its dark and light color, and one a little lighter still.
+  ...([['6d3c31', 0.45], ['854333', 0.65], ['955035', 0.85], ['965137', 0.9], ['b16740', 1.3]] as const)
+    .map(([c, t]) => [c, (l: Look) => between(HAIR[l.hair_color], t)] as const),
   ['4b2928', (l) => (l.skin === 'tone5' || l.skin === 'tone6' ? '140d10' : '4b2928')], // mouth
   ...['fa0100', 'fa0200', 'fa0300'].map((c, i) => [c, (l: Look) => CLOTH[l.shirt][i]] as const),
   ['fa0400', (l) => (l.shirt === 'white' || l.shirt === 'gold' ? '2a2430' : 'fff2ce')], // number and collar
@@ -44,3 +52,39 @@ export const rolePixels = (): Map<number, number> => new Map(ROLES.map(([c], i) 
 /** The pixel for each role, in the order of rolePixels(). */
 export const paintFor = (look: Look): number[] => ROLES.map(([, to]) => pixel(to(look)))
 export const paintKey = (l: Look) => [l.skin, l.hair_color, l.shirt, l.band].join()
+
+const sum = (v: number) => (v & 255) + ((v >> 8) & 255) + ((v >> 16) & 255)
+const toward = (v: number, to: number, t: number) => {
+  let out = 0xff000000
+  for (const s of [0, 8, 16]) { const c = (v >> s) & 255; out |= Math.round(c + (to - c) * t) << s }
+  return out >>> 0
+}
+
+/** Draws a frame with four fine pixels for each of its own: rounds the steps on slopes (the Scale2x rule), then puts a
+ *  thin edge of light at the top left of each shape and of shade at the bottom right, inside the dark outline. */
+export function refine(from: Uint32Array, w: number, h: number): Uint32Array {
+  const W = w * 2, H = h * 2, big = new Uint32Array(W * H)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, e = from[i], o = y * 2 * W + x * 2
+    const up = y > 0 ? from[i - w] : e, down = y < h - 1 ? from[i + w] : e, left = x > 0 ? from[i - 1] : e, right = x < w - 1 ? from[i + 1] : e
+    const slope = up !== down && left !== right
+    big[o] = slope && left === up ? left : e
+    big[o + 1] = slope && up === right ? right : e
+    big[o + W] = slope && left === down ? left : e
+    big[o + W + 1] = slope && down === right ? right : e
+  }
+  // Outline or nothing there: where a shape ends.
+  const edge = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || big[y * W + x] >>> 24 === 0 || sum(big[y * W + x]) < 110
+  const out = big.slice()
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = big[y * W + x]
+    if (v >>> 24 === 0 || sum(v) < 200) continue
+    const lit = edge(x, y - 1) || edge(x - 1, y), dim = edge(x, y + 1) || edge(x + 1, y)
+    if (lit !== dim) out[y * W + x] = lit ? toward(v, 255, 0.22) : toward(v, 0, 0.16)
+  }
+  return out
+}
+
+/** Whole screen pixels for each fine pixel, because uneven sizes make pixel art look torn. The nearest size to filling
+ *  `width`, or with `fit` the largest that shows all of it. */
+export const wholePixels = (width: number, columns: number, fit = false) => Math.max(1, (fit ? Math.floor : Math.round)(width / columns))

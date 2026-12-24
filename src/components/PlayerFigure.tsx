@@ -46,15 +46,23 @@ export function PlayerFigure({ look, act, close = false, onLoop, className = '' 
       redraw.current = draw
       draw(); run()
       watch.observe(el)
+      // One canvas pixel for each screen pixel, so the art is never stretched unevenly.
+      const fit = new ResizeObserver(() => {
+        const box = el.getBoundingClientRect(), w = Math.round(box.width * devicePixelRatio), h = Math.round(box.height * devicePixelRatio)
+        if (w === 0 || (w === el.width && h === el.height)) return
+        el.width = w; el.height = h
+        draw()
+      })
+      fit.observe(el)
       document.addEventListener('visibilitychange', run)
-      stop = () => { watch.disconnect(); document.removeEventListener('visibilitychange', run) }
+      stop = () => { watch.disconnect(); fit.disconnect(); document.removeEventListener('visibilitychange', run) }
     }).catch(() => { /* the picture didn't load: the room is still there without it */ })
     let stop = () => {}
     return () => { gone = true; clearInterval(timer); stop(); redraw.current = () => {} }
   }, [act, calm, close])
 
   return (
-    <canvas ref={canvas} width={close ? CLOSE.size : CELL.w} height={close ? CLOSE.size : CELL.h} aria-hidden
+    <canvas ref={canvas} aria-hidden
       className={`pointer-events-none select-none [image-rendering:pixelated] ${className}`} />
   )
 }
