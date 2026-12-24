@@ -11,7 +11,7 @@ const mine = (profileId: number, db: WorkoutDB) => db.gym_entries.where('profile
 /** Workouts finished in SHEA, oldest first. Imported ones carry a source key and are left out. */
 async function sheaWorkouts(profileId: number, db: WorkoutDB) {
   const workouts = await db.workouts.where('profile_id').equals(profileId)
-    .filter((w) => w.ended_at !== null && w.source_key === null).sortBy('started_at')
+    .filter((w) => w.ended_at !== null && w.source_key == null).sortBy('started_at')
   const wes = await db.workout_exercises.where('workout_id').anyOf(workouts.map((w) => w.id)).toArray()
   const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((we) => we.id)).toArray()
   const exercises = new Map((await db.exercises.bulkGet([...new Set(wes.map((we) => we.exercise_id))])).flatMap((e) => (e ? [[e.id, e]] : [])))

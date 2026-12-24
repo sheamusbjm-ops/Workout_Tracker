@@ -68,7 +68,7 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
 
       {rows.length > 0 && (
         <Section title="Previous vs. Current">
-          <p className="pb-3 text-sm text-dim">Your heaviest set of each exercise. Tap one to see every set.</p>
+          <p className="pb-3 text-sm text-dim">Your heaviest saved set of each exercise, next to the heaviest from last time. Tap one to see every set.</p>
           <Rows>{rows.map((r) => <ExerciseResult key={r.weId} row={r} />)}</Rows>
           <a href={`#/workout/${id}`} className="mt-1 flex min-h-13 items-center text-dim underline underline-offset-4">Edit sets</a>
         </Section>
@@ -139,6 +139,7 @@ function ExerciseResult({ row }: { row: RecapRow }) {
   const { exercise, variant, sets, previous, current, change } = row
   const assisted = !!exercise?.is_assisted
   const unit = current?.unit ?? 'lb'
+  const of = exercise?.cardio ? 'total' : 'heaviest'
   return (
     <li>
       <details className="group">
@@ -148,8 +149,8 @@ function ExerciseResult({ row }: { row: RecapRow }) {
             <span aria-hidden className="text-dim transition-transform group-open:rotate-90">›</span>
           </span>
           <span className="mt-2 grid grid-cols-2 gap-4 tabular-nums">
-            <span><span className="block text-sm text-dim">Previous</span><ResultText result={previous} assisted={assisted} /></span>
-            <span className="text-right"><span className="block text-sm text-dim">Current</span><span className="font-semibold"><ResultText result={current} assisted={assisted} /></span></span>
+            <span><span className="block text-sm text-dim">Previous {of}</span><ResultText result={previous} assisted={assisted} /></span>
+            <span className="text-right"><span className="block text-sm text-dim">Current {of}</span><span className="font-semibold"><ResultText result={current} assisted={assisted} /></span></span>
           </span>
           {current && <span className="mt-1 block text-right text-sm text-dim">{fmtComparison(change, unit, assisted)}</span>}
         </summary>
