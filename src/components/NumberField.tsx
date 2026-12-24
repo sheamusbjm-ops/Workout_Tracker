@@ -2,11 +2,6 @@ import { useRef, useState } from 'react'
 import { fmtWeight } from '../format'
 import { stepWeight } from '../logic/prefill'
 
-/** Keyboards on phones don't always close on a button tap. This saves what is being typed first. */
-export function commitTyping() {
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-}
-
 /** Big editable number with minus and plus. Tap the number to type it. */
 export function NumberField({ label, value, step, decimal, placeholder, onCommit }: {
   label: string; value: number | null; step: number; decimal: boolean; placeholder: string; onCommit: (v: number | null) => void

@@ -53,7 +53,7 @@ export function SetTable({ sets, previous, current, cardio, assisted, onPick, on
           const Value = cardio ? Cardio : Lift
           return (
             <li key={s.id} ref={on ? row : undefined}
-              className={`relative isolate flex scroll-mt-20 scroll-mb-64 items-center ${on ? 'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-raised' : ''}`}>
+              className={`relative isolate flex scroll-mt-20 scroll-mb-72 items-center ${on ? 'before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-raised' : ''}`}>
               <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onPick(s.id)}
                 className="grid min-h-13 flex-1 grid-cols-[2.25rem_1fr_1fr] items-center gap-x-2 text-left">
                 <span className={on ? 'font-semibold' : ''}>

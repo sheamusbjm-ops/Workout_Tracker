@@ -16,6 +16,10 @@ describe('bestSet', () => {
   it('counts less assistance as heavier', () => {
     expect(bestSet([s(70, 8), s(50, 6)], true)).toMatchObject({ weight: 50, reps: 6 })
   })
+  it('weighs pounds against kilos when a session has both', () => {
+    expect(bestSet([s(100, 5), s(60, 5, { unit: 'kg' })])).toMatchObject({ weight: 60, unit: 'kg' })
+    expect(bestSet([s(100, 5), s(60, 5, { unit: 'kg' })], true)).toMatchObject({ weight: 100, unit: 'lb' })
+  })
   it('goes by reps for bodyweight', () => {
     expect(fmtResult(bestSet([s(null, 8), s(null, 11)])!)).toBe('11 reps')
   })
@@ -23,6 +27,10 @@ describe('bestSet', () => {
 
 describe('compareResults', () => {
   const lift = (weight: number | null, reps: number, unit: 'lb' | 'kg' = 'lb') => ({ kind: 'lift' as const, weight, reps, unit })
+  it('only calls it the first time when it really is', () => {
+    expect(compareResults(null, lift(135, 8))).toEqual({ kind: 'first' })
+    expect(compareResults(null, lift(135, 8), null, null, true)).toEqual({ kind: 'unknown' })
+  })
   it('says how the weight or the reps moved', () => {
     expect(fmtComparison(compareResults(lift(135, 8), lift(137.5, 6)), 'lb')).toBe('+2.5 lb')
     expect(fmtComparison(compareResults(lift(135, 8), lift(135, 7)), 'lb')).toBe('−1 rep')

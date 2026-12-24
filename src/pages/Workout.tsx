@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { ActionButton, Check, QuietButton, Row, Rows, Screen, Section } from '../components/kit'
-import { commitTyping, NumberField } from '../components/NumberField'
+import { commitTyping } from '../components/commitTyping'
+import { NumberField } from '../components/NumberField'
 import { useRestTimer } from '../components/RestTimer'
 import { SetOptions } from '../components/SetOptions'
 import { SetTable } from '../components/SetTable'
 import { playDing } from '../components/sound'
+import { useKeyboardLift } from '../components/useKeyboardLift'
 import { db } from '../db/db'
 import {
   addExerciseToWorkout, addSet, applyToWorkingSets, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
@@ -28,7 +30,7 @@ function useNow(ms: number) {
 }
 
 const BACKFILL_AGE_MS = 12 * 3600_000
-/** Two taps closer together than this are one tap: the second must not log the next set. */
+/** Two taps closer together than this are one tap: the second must not log the next set, or finish the workout. */
 const DOUBLE_TAP_MS = 400
 
 /** The exercise being worked on, so minimizing or reopening the app comes back to it. */
@@ -54,7 +56,11 @@ export function Workout({ id }: { id: number }) {
   const [options, setOptions] = useState(false)
   /** bumped when numbers change from outside the fields, so the fields reload */
   const [rev, setRev] = useState(0)
-  const lastLog = useRef(0)
+  /** last use of the main button, and of a set's check, to tell a double tap from two taps */
+  const mainTap = useRef(0)
+  const checkTap = useRef({ set: 0, at: 0 })
+  const controls = useRef<HTMLDivElement>(null)
+  useKeyboardLift(controls)
   const writing = useRef<Promise<unknown>>(Promise.resolve())
 
   const data = useLiveQuery(async () => {
@@ -112,6 +118,7 @@ export function Workout({ id }: { id: number }) {
   function write<T>(job: Promise<T>): Promise<T> {
     const p = job.catch((e: unknown) => {
       setNote({ text: 'That couldn’t be saved. Check that your phone has free space, then try again.', problem: true })
+      setRev((r) => r + 1) // back to the stored numbers
       throw e
     })
     writing.current = p.catch(() => {})
@@ -130,8 +137,7 @@ export function Workout({ id }: { id: number }) {
   function pick(s: number) { commitTyping(); setSetId(s); setNote(null) }
 
   async function save(s: WorkoutSet) {
-    if (!item || Date.now() - lastLog.current < DOUBLE_TAP_MS) return
-    lastLog.current = Date.now()
+    if (!item) return
     commitTyping()
     await writing.current // a number typed a moment ago goes in first
     const fresh = await db.sets.get(s.id)
@@ -142,6 +148,7 @@ export function Workout({ id }: { id: number }) {
       return
     }
     await write(updateSet(s.id, { completed: true }))
+    mainTap.current = Date.now() // the button is about to say something else
     setSetId(openSetAfter(sets, s.id)?.id ?? null)
     setUndo({ weId: item.id, setId: s.id, n: s.set_index + 1 })
     setNote({ text: `Set ${s.set_index + 1} saved`, problem: false })
@@ -157,6 +164,11 @@ export function Workout({ id }: { id: number }) {
     await write(updateSet(s.id, { completed: false }))
     setSetId(s.id); setUndo(null)
     setNote({ text: `Set ${s.n} is no longer marked as done`, problem: false })
+  }
+  function toggle(s: WorkoutSet) {
+    const again = checkTap.current.set === s.id && Date.now() - checkTap.current.at < DOUBLE_TAP_MS
+    checkTap.current = { set: s.id, at: Date.now() }
+    if (!again) void (s.completed ? unsave({ id: s.id, n: s.set_index + 1 }) : save(s))
   }
   async function undoLast() {
     if (!undo) return
@@ -194,6 +206,12 @@ export function Workout({ id }: { id: number }) {
     if (!live) return at < items.length - 1 ? { label: 'Next exercise', run: () => goTo(items[at + 1].id) } : null
     return { label: backfill ? 'Save workout' : 'Finish workout', run: () => void finish() }
   })()
+
+  function runMain() {
+    const again = Date.now() - mainTap.current < DOUBLE_TAP_MS
+    mainTap.current = Date.now()
+    if (!again) main?.run()
+  }
 
   return (
     <Screen dock="workout">
@@ -258,7 +276,7 @@ export function Workout({ id }: { id: number }) {
 
         {sets.length > 0 && (
           <SetTable sets={sets} previous={prev?.sets} current={set?.id} cardio={cardio} assisted={assisted}
-            onPick={pick} onToggle={(s) => void (s.completed ? unsave({ id: s.id, n: s.set_index + 1 }) : save(s))} />
+            onPick={pick} onToggle={toggle} />
         )}
         {!prev && <p className="pt-3 text-sm text-dim">First time logging this, so there is nothing to compare yet.</p>}
         {warning && warnSet && (
@@ -316,7 +334,7 @@ export function Workout({ id }: { id: number }) {
       </label>
       {live && <button type="button" className="mt-5 min-h-11 w-full text-dim active:bg-raised" onClick={discard}>Discard workout</button>}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-safe">
+      <div ref={controls} className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-safe">
         <div className="mx-auto max-w-xl px-5 pt-2 pb-3 min-[390px]:px-6">
           <RestRow />
           <p role="status" className={note?.problem ? 'pb-1 text-center text-sm' : 'sr-only'}>{note?.text}</p>
@@ -339,7 +357,7 @@ export function Workout({ id }: { id: number }) {
           )}
           <div className="flex gap-2">
             {undo && <QuietButton className="min-h-14 shrink-0" aria-label={`Undo set ${undo.n}`} onClick={() => void undoLast()}>Undo</QuietButton>}
-            {main && <ActionButton onClick={main.run}>{main.label}</ActionButton>}
+            {main && <ActionButton onClick={runMain}>{main.label}</ActionButton>}
             {!main && <a href={`#/history/${id}`} className="flex min-h-14 w-full items-center justify-center rounded-xl bg-raised font-semibold">Done editing</a>}
           </div>
         </div>
@@ -348,6 +366,7 @@ export function Workout({ id }: { id: number }) {
       {picking !== null && (
         <ExercisePicker onClose={() => setPicking(null)}
           onPick={async (exerciseId) => {
+            setPicking(null) // first, so a double tap can't add it twice
             if (picking === 'add') {
               await addExerciseToWorkout(id, exerciseId)
               const added = await db.workout_exercises.where('workout_id').equals(id).sortBy('position')
@@ -356,7 +375,6 @@ export function Workout({ id }: { id: number }) {
               await swapWorkoutExercise(picking, exerciseId)
               setSetId(null); setUndo(null); setOptions(false)
             }
-            setPicking(null)
           }} />
       )}
     </Screen>

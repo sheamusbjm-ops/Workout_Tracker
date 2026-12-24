@@ -17,6 +17,7 @@ export function fmtComparison(c: Comparison, unit: Unit, assisted = false): stri
   const signed = (n: number) => (n > 0 ? `+${fmtWeight(n)}` : `−${fmtWeight(-n)}`)
   switch (c.kind) {
     case 'first': return 'First time logged'
+    case 'unknown': return 'No working sets to compare with'
     case 'same': return 'Same as last time'
     case 'different': return c.why === 'machine' ? 'Different machine, not compared' : c.why === 'unit' ? 'Different unit, not compared' : 'Bodyweight and weighted, not compared'
     case 'weight': return `${signed(c.delta)} ${unit}${assisted ? ' assistance' : ''}`

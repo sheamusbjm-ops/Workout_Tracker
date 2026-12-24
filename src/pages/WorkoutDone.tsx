@@ -52,7 +52,7 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
   const minutes = Math.round((w.ended_at - w.started_at) / 60000)
   const save = (c: Partial<WorkoutReview>) => saveReview(id, w.profile_id, c)
   const setMinutes = (m: number) => setWorkoutTimes(id, w.started_at, Math.max(1, m) * 60000)
-  const lifts = rows.filter((r) => r.exercise && !r.exercise.cardio)
+  const lifts = rows.filter((r, i) => r.exercise && !r.exercise.cardio && rows.findIndex((x) => x.exercise?.id === r.exercise!.id) === i)
   const facts = [
     fmtDuration(w.ended_at - w.started_at), plural(working, 'working set'),
     // Adding pounds to kilos would make up a number.
@@ -165,7 +165,7 @@ function SetLine({ s, cardio, assisted }: { s: WorkoutSet; cardio: boolean; assi
   const value = cardio
     ? `${s.duration_seconds !== null ? `${Math.round(s.duration_seconds / 6) / 10} min` : '–'}${s.distance !== null ? ` · ${fmtWeight(s.distance)} ${s.unit === 'kg' ? 'km' : 'mi'}` : ''}`
     : `${fmtWeight(s.weight)}${s.weight !== null ? ` ${s.unit}${assisted ? ' assist' : ''}` : ''} × ${s.reps ?? '–'}`
-  const notes = [s.type !== 'normal' && TYPE_LABEL[s.type], s.rpe !== null && `RPE ${s.rpe}`].filter(Boolean).join(', ')
+  const notes = [s.type !== 'normal' && TYPE_LABEL[s.type], s.rpe !== null && `RPE ${s.rpe}`, !s.completed && 'not marked as done'].filter(Boolean).join(', ')
   return (
     <li className="flex min-h-9 items-center justify-between gap-3 tabular-nums">
       <span className="text-dim">Set {s.set_index + 1}{notes && ` · ${notes}`}</span><span>{value}</span>

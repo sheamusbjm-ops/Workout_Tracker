@@ -4,12 +4,14 @@ import type { CoachTip } from '../logic/coach'
 import type { Result } from '../logic/compare'
 import { fmtResult } from '../logic/fmtResult'
 import { CoachAvatar } from './CoachAvatar'
+import { commitTyping } from './commitTyping'
 import { useRestTimer } from './RestTimer'
 
 export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?: 'nav' | 'pinned' | 'workout' }) {
   const room = { nav: 'pb-28', pinned: 'pb-56', workout: 'pb-80' }[dock]
   return (
-    <div className="min-h-dvh bg-ink text-base text-soft">
+    // Leaving by a link removes the field being typed in before it can save, so save it first.
+    <div className="min-h-dvh bg-ink text-base text-soft" onClickCapture={(e) => { if ((e.target as Element).closest('a')) commitTyping() }}>
       <main className={`mx-auto max-w-xl px-5 min-[390px]:px-6 ${dock === 'workout' ? '' : 'pt-safe'} ${room}`}>{children}</main>
     </div>
   )

@@ -1,6 +1,7 @@
 // Previous vs. Current for one exercise. Only real, comparable numbers: anything else stays empty.
 import type { Unit } from '../db/types'
 import type { PastSet } from './prefill'
+import { toKg } from './profile'
 import { isWorkingSet } from './stats'
 
 export type ResultSet = PastSet & { completed?: boolean }
@@ -13,7 +14,12 @@ export type Result =
 /** Heaviest working set, most reps on a tie. On assisted lifts less assistance is heavier. Warm-ups never count. */
 export function bestSet(sets: readonly ResultSet[], assisted = false): Result | null {
   let best: ResultSet | null = null
-  const load = (s: ResultSet) => (assisted ? -(s.weight ?? 0) : s.weight ?? 0)
+  // Same unit: compare the numbers as typed. Mixed: 60 kg is more than 100 lb.
+  const mixed = new Set(sets.filter((s) => s.weight !== null).map((s) => s.unit)).size > 1
+  const load = (s: ResultSet) => {
+    const w = s.weight === null ? 0 : mixed ? toKg(s.weight, s.unit) : s.weight
+    return assisted ? -w : w
+  }
   for (const s of sets) {
     if (!isWorkingSet(s)) continue
     if (!best || load(s) > load(best) || (load(s) === load(best) && s.reps! > best.reps!)) best = s
@@ -40,20 +46,22 @@ export function resultOf(sets: readonly ResultSet[], exercise: { cardio?: string
 
 export type Comparison =
   | { kind: 'first' }
+  /** it was done before, but nothing from then can stand for it, such as warm-ups only */
+  | { kind: 'unknown' }
   /** there is an earlier result, but on another machine or in another unit */
   | { kind: 'different'; why: 'machine' | 'unit' | 'load' }
   | { kind: 'same' }
   | { kind: 'weight' | 'reps' | 'seconds'; delta: number }
 
 export function compareResults(
-  prev: Result | null, now: Result | null, prevVariant: string | null = null, variant: string | null = null,
+  prev: Result | null, now: Result | null, prevVariant: string | null = null, variant: string | null = null, doneBefore = prev !== null,
 ): Comparison {
-  if (!prev || !now || prev.kind !== now.kind) return { kind: 'first' }
+  if (!prev || !now || prev.kind !== now.kind) return { kind: doneBefore ? 'unknown' : 'first' }
   if ((prevVariant ?? '') !== (variant ?? '')) return { kind: 'different', why: 'machine' }
   if (prev.kind === 'cardio' && now.kind === 'cardio') {
     return prev.seconds === now.seconds ? { kind: 'same' } : { kind: 'seconds', delta: now.seconds - prev.seconds }
   }
-  if (prev.kind !== 'lift' || now.kind !== 'lift') return { kind: 'first' }
+  if (prev.kind !== 'lift' || now.kind !== 'lift') return { kind: 'unknown' }
   if ((prev.weight === null) !== (now.weight === null)) return { kind: 'different', why: 'load' }
   if (prev.weight !== null && prev.unit !== now.unit) return { kind: 'different', why: 'unit' }
   if (prev.weight !== now.weight) return { kind: 'weight', delta: Math.round((now.weight! - prev.weight!) * 1000) / 1000 }

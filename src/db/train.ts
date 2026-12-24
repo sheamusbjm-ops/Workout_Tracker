@@ -64,6 +64,6 @@ export async function workoutRecap(workoutId: number, db: WorkoutDB = defaultDb)
     const past = await lastPerformance(w.profile_id, we.exercise_id, w.started_at, w.split_day_id, db)
     const previous = resultOf(past?.sets ?? [], exercise)
     const current = resultOf(sets, exercise)
-    return { weId: we.id, exercise, variant: we.variant, sets, previous, current, change: compareResults(previous, current, past?.variant, we.variant) }
+    return { weId: we.id, exercise, variant: we.variant, sets, previous, current, change: compareResults(previous, current, past?.variant, we.variant, past !== null) }
   }))
 }
