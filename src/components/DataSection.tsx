@@ -56,11 +56,11 @@ export function BackupPrompt() {
   const since = useLiveQuery(() => workoutsSinceBackup(settings.lastBackupAt), [settings.lastBackupAt])
   if (since === undefined || since < settings.backupEvery) return null
   return (
-    <div className="border-y border-line py-4">
+    <div className="mt-3 rounded-2xl bg-raised p-4 text-soft">
       <p>
         {plural(since, 'workout')} since your last backup. Your data is saved on this phone, not in the cloud, so save a copy.
       </p>
-      <QuietButton className="mt-3 w-full" onClick={backupNow}>Back up now</QuietButton>
+      <QuietButton className="mt-3 w-full !bg-line" onClick={backupNow}>Back up now</QuietButton>
     </div>
   )
 }

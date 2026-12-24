@@ -4,7 +4,6 @@ import type { CoachTip } from '../logic/coach'
 import type { Result } from '../logic/compare'
 import { fmtResult } from '../logic/fmtResult'
 import { commitTyping } from './commitTyping'
-import { PlayerAvatar } from './PlayerAvatar'
 import { useRestTimer } from './RestTimer'
 
 export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?: 'nav' | 'pinned' | 'workout' }) {
@@ -17,18 +16,37 @@ export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?:
   )
 }
 
-/** App name on the left, the way to My Gym on the right. */
-export function AppHeader() {
+/** A main tab: big serif title, cards underneath. */
+export function TabPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <header className="flex min-h-14 items-center justify-between pt-3">
-      <span className="text-lg font-semibold">SHEA</span>
-      <a href="#/gym" className="-mr-1 flex min-h-11 items-center gap-2 rounded-full px-1 active:bg-raised">
-        <PlayerAvatar size={28} alt="" />
-        My Gym
-      </a>
-    </header>
+    <div className="min-h-dvh bg-ink text-base text-soft">
+      <main className="mx-auto max-w-xl px-4 pt-safe pb-28">
+        <header className="flex min-h-11 items-center justify-between gap-3 pt-5 pb-3">
+          <h1 className="font-title text-4xl font-bold tracking-tight">{title}</h1>
+          {action}
+        </header>
+        {children}
+      </main>
+    </div>
   )
 }
+
+/** Small capitals behind two slashes. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-dim">
+      <svg viewBox="0 0 14 12" className="h-3 w-3.5 text-mark" fill="currentColor" aria-hidden><path d="M4 0h3L3 12H0zM11 0h3l-4 12H7z" /></svg>
+      {children}
+    </p>
+  )
+}
+
+/** The main card of a tab. */
+export function Hero({ children }: { children: ReactNode }) {
+  return <section className="rounded-3xl border border-line bg-linear-135 from-hero to-raised p-4 min-[390px]:p-5">{children}</section>
+}
+
+export const cardClass = 'rounded-2xl bg-raised p-4'
 
 export function Title({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
@@ -83,8 +101,8 @@ const actionClass = 'flex min-h-14 w-full items-center justify-center rounded-xl
 export function ActionButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`${actionClass} ${className}`} {...props} />
 }
-export function ActionLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} className={actionClass}>{children}</a>
+export function ActionLink({ href, className = '', children }: { href: string; className?: string; children: ReactNode }) {
+  return <a href={href} className={`${actionClass} ${className}`}>{children}</a>
 }
 
 export function QuietButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {

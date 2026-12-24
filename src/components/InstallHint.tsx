@@ -9,7 +9,7 @@ export function InstallHint() {
   const [hidden, setHidden] = useState(() => isStandalone() || localStorage.getItem('install-hint-dismissed') === '1')
   if (hidden) return null
   return (
-    <div className="mt-5 border-y border-line py-4 text-sm text-dim">
+    <div className="mt-3 rounded-2xl bg-raised p-4 text-sm text-dim">
       <p className="text-base text-soft">Install the app</p>
       <p className="mt-1">
         Tap Share, then <strong>Add to Home Screen</strong>. It then opens full-screen, works offline, and your phone is far less likely to clear your data.

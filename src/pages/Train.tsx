@@ -1,29 +1,37 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { BodyFigure } from '../components/BodyMap'
+import { CoachAvatar } from '../components/CoachAvatar'
 import { BackupPrompt } from '../components/DataSection'
+import { ExerciseIcon } from '../components/ExerciseIcon'
 import { InstallHint } from '../components/InstallHint'
-import { ActionButton, ActionLink, AppHeader, Check, CoachTips, PinnedAction, ResultText, Row, Rows, Screen, Section } from '../components/kit'
+import { ActionButton, ActionLink, cardClass, Eyebrow, Hero, TabPage } from '../components/kit'
 import { useToday } from '../components/useToday'
 import { weekOpened } from '../db/coach'
 import { db } from '../db/db'
 import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { getActiveProfile } from '../db/profile'
+import { DEFAULT_NAME } from '../db/profileDefaults'
 import { recentReviews } from '../db/review'
 import { activeWorkout, startWorkout } from '../db/session'
 import { sessionPreview } from '../db/train'
+import type { Exercise, Workout } from '../db/types'
 import { fmtDuration, plural } from '../format'
 import { coachTips } from '../logic/coach'
 import { addWeeks, lastFullWeek } from '../logic/coachData'
-import { fmtRange } from '../logic/fmtResult'
+import { exerciseIcon } from '../logic/exerciseIcon'
+import { initials, readyLine, sinceTile } from '../logic/home'
 import { nextSplitDay } from '../logic/nextSession'
 import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 import { daysAgoLabel, startOfWeek, todayIndex, trainedDays, weekStreak } from '../logic/week'
-import { useMuscleStats } from './Muscles'
+import { fatigueStep, useMuscleStats } from './Muscles'
 
-const fmtToday = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+const rowClass = `${cardClass} mt-3 flex min-h-16 w-full items-center gap-3 text-left active:brightness-125`
 
 export function Train() {
   const today = useToday()
+  const [choosing, setChoosing] = useState(false)
+  const [starting, setStarting] = useState(false)
   const home = useLiveQuery(async () => {
     const profile = await getActiveProfile()
     if (!profile) return null
@@ -40,72 +48,17 @@ export function Train() {
     const counts = await Promise.all(days.map((d) => db.split_day_exercises.where('split_day_id').equals(d.id).count()))
     const starts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, now - 400 * 86_400_000], [profile.id, Infinity])
       .filter((w) => w.ended_at !== null).toArray()).map((w) => w.started_at)
+    const next = nextSplitDay(days, lastOfSplit?.split_day_id)
+    const preview = next && !active ? await sessionPreview(profile.id, next.id, profile.unit, now) : null
     return {
-      profile, active, days, counts, lastAny, next: nextSplitDay(days, lastOfSplit?.split_day_id),
-      week: trainedDays(starts.filter((t) => t >= startOfWeek(now)), now), streak: weekStreak(starts, now),
+      profile, active, days, counts, next, preview, now, streak: weekStreak(starts, now),
+      week: trainedDays(starts.filter((t) => t >= startOfWeek(now)), now),
+      last: lastAny ? { title: lastAny.title, ago: daysAgoLabel(lastAny.started_at, now) } : null,
     }
   }, [today])
 
-  if (!home) return <Screen><AppHeader /></Screen>
-  if (home.active) return <InProgress id={home.active.id} title={home.active.title} startedAt={home.active.started_at} today={today} />
-  return <Ready key={`${home.next?.id}`} home={home} today={today} />
-}
-
-/** An unfinished session always comes first. */
-function InProgress({ id, title, startedAt, today }: { id: number; title: string; startedAt: number; today: string }) {
-  const [now] = useState(() => Date.now())
-  const items = useLiveQuery(async () => {
-    const wes = await db.workout_exercises.where('workout_id').equals(id).sortBy('position')
-    const exercises = await db.exercises.bulkGet(wes.map((w) => w.exercise_id))
-    return Promise.all(wes.map(async (we, i) => {
-      const sets = await db.sets.where('workout_exercise_id').equals(we.id).toArray()
-      return { id: we.id, name: exercises[i]?.name ?? 'Unknown exercise', saved: sets.filter((s) => s.completed).length, total: sets.length }
-    }))
-  }, [id])
-  const saved = items?.reduce((n, i) => n + i.saved, 0) ?? 0
-  const total = items?.reduce((n, i) => n + i.total, 0) ?? 0
-  return (
-    <Screen dock="pinned">
-      <AppHeader />
-      <p className="mt-6 text-dim">{fmtToday(today)}</p>
-      <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight">{title}</h1>
-      <p className="mt-1.5 text-dim">In progress · {now - startedAt < 60_000 ? 'just started' : `started ${fmtDuration(now - startedAt)} ago`}{items && ` · ${saved} of ${plural(total, 'set')} saved`}</p>
-      {items && items.length > 0 && (
-        <Section title="Exercises" aside="Saved sets">
-          <Rows>
-            {items.map((i) => (
-              <Row key={i.id} title={i.name} value={
-                <span className="flex items-center gap-2">
-                  {i.total > 0 && i.saved === i.total && <Check />}{i.saved} of {i.total}
-                </span>} />
-            ))}
-          </Rows>
-        </Section>
-      )}
-      <PinnedAction><ActionLink href={`#/workout/${id}`}>Resume workout</ActionLink></PinnedAction>
-    </Screen>
-  )
-}
-
-type Home = {
-  profile: NonNullable<Awaited<ReturnType<typeof getActiveProfile>>>
-  days: { id: number; label: string }[]
-  counts: number[]
-  next: { id: number; label: string } | null | undefined
-  lastAny: { title: string; started_at: number } | undefined
-  week: boolean[]
-  streak: number
-}
-
-function Ready({ home, today }: { home: Home; today: string }) {
-  const { profile, days, counts, next, lastAny, week, streak } = home
-  const [picked, setPicked] = useState<number | null>(null)
-  const [choosing, setChoosing] = useState(false)
-  const [starting, setStarting] = useState(false)
-  const day = days.find((d) => d.id === picked) ?? next
-  const preview = useLiveQuery(async () => (day ? { dayId: day.id, ...await sessionPreview(profile.id, day.id, profile.unit, Date.now()) } : null), [profile.id, profile.unit, day?.id])
-  // While another day loads, the old one's exercises must not sit under the new name.
-  const shown = preview?.dayId === day?.id ? preview : undefined
+  if (!home) return <TabPage title="SHEA">{null}</TabPage>
+  const { profile, active, days, counts, next, preview, now, streak, week, last } = home
 
   async function start(dayId: number | null) {
     if (starting) return // a double tap must not open two workouts
@@ -113,100 +66,188 @@ function Ready({ home, today }: { home: Home; today: string }) {
     try { window.location.hash = `#/workout/${await startWorkout(profile.id, dayId)}` } catch (e) { setStarting(false); throw e }
   }
 
-  const details = shown && [
-    plural(shown.rows.length, 'exercise'), plural(shown.sets, 'set'), shown.lastMinutes !== null && `${fmtDuration(shown.lastMinutes * 60_000)} last time`,
-  ].filter(Boolean).join(' · ')
-
+  const since = sinceTile(last?.ago ?? null)
   return (
-    <Screen dock="pinned">
-      <AppHeader />
-      <p className="mt-6 text-dim">{fmtToday(today)}</p>
-      {day ? <>
-        <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight">{day.label}</h1>
-        <p className="mt-1.5 min-h-6 text-dim">{details}</p>
-        <Recovering muscles={shown?.rows.map((r) => r.exercise.primary_muscle)} />
-      </> : <>
-        <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight">No routine yet</h1>
-        <p className="mt-1.5 text-dim">Your split has no days. <a className="underline underline-offset-4" href="#/splits">Set one up</a>, or start an empty workout.</p>
-      </>}
-
-      {profile.interview_done_at === null && (
-        <div className="mt-6"><Rows><Row href="#/interview" title="Finish your interview with SHEA" note="A few more answers and I can coach you properly." chevron /></Rows></div>
-      )}
-
-      {day && (
-        <Section title="Exercises" aside="Previous heaviest set">
-          <Rows>
-            {shown?.rows.map((r, i) => (
-              <Row key={i} title={r.exercise.name}
-                note={`${plural(r.sets, 'set')}${r.exercise.cardio ? '' : ` · ${fmtRange(r.repMin, r.repMax)} reps`}`}
-                value={<ResultText result={r.previous} assisted={r.exercise.is_assisted} />} />
-            ))}
-          </Rows>
-          {shown && shown.rows.length === 0 && <p className="py-3 text-dim">This day has no exercises yet. <a className="underline underline-offset-4" href={`#/day/${day.id}`}>Add some</a>.</p>}
-        </Section>
-      )}
-
-      <div className="mt-5">
-        <Rows>
-          <Row title={choosing ? 'Hide other days' : 'Do a different day'} onClick={() => setChoosing(!choosing)} />
-          {choosing && days.map((d, i) => (
-            <Row key={d.id} title={d.label} note={plural(counts[i], 'exercise')} value={d.id === day?.id ? <Check /> : undefined}
-              onClick={() => { setPicked(d.id); setChoosing(false); window.scrollTo(0, 0) }} />
-          ))}
-          {choosing && day && <Row title="Empty workout" note="Starts right away" onClick={() => start(null)} />}
-          <Row href="#/splits" title="Edit split and days" chevron />
-        </Rows>
-      </div>
-
-      <Week week={week} goal={profile.training_days ?? (days.length || null)} streak={streak}
-        last={lastAny ? `${lastAny.title}, ${daysAgoLabel(lastAny.started_at, Date.now())}` : null} />
-      <SheaRows profileId={profile.id} />
-      <Tips profileId={profile.id} />
-      <div className="mt-9 empty:hidden"><BackupPrompt /><InstallHint /></div>
+    <TabPage title="SHEA" action={<Links name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
       <Quote />
+      {active ? <InProgress workout={active} now={now} /> : (
+        <Hero>
+          <Eyebrow>Up next</Eyebrow>
+          {next && preview
+            ? <Next label={next.label} dayId={next.id} exercises={preview.rows.map((r) => r.exercise)} sets={preview.sets} prefilled={preview.rows.some((r) => r.previous)} />
+            : <><HeroTitle>No routine yet</HeroTitle><p className="mt-1 text-dim">Your split has no days. <a className="text-soft underline underline-offset-4" href="#/splits">Set one up</a>, or start an empty workout.</p></>}
+          <ActionButton className="mt-4 gap-3" disabled={starting} onClick={() => start(next?.id ?? null)}>{next ? 'Start workout' : 'Start empty workout'}<Arrow /></ActionButton>
+        </Hero>
+      )}
+      {!active && profile.interview_done_at === null && (
+        <CoachRow href="#/interview" title="Finish your interview with SHEA" note="A few more answers and I can coach you properly." />
+      )}
 
-      <PinnedAction>
-        <ActionButton disabled={starting} onClick={() => start(day?.id ?? null)}>{day ? 'Start workout' : 'Start empty workout'}</ActionButton>
-      </PinnedAction>
-    </Screen>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Tile value={String(streak)} label={streak === 1 ? 'week in a row' : 'weeks in a row'} />
+        <Tile value={`${week.filter(Boolean).length}/${profile.training_days ?? (days.length || '–')}`} label="workouts this week" />
+        <Tile {...since} />
+      </div>
+      <Week week={week} last={last && `${last.title} · ${last.ago[0].toUpperCase()}${last.ago.slice(1)}`} />
+      <Recovery />
+      <Coach profileId={profile.id} />
+      <Tips profileId={profile.id} />
+      <BackupPrompt />
+      <InstallHint />
+
+      {!active && <>
+        <button type="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} className="mt-3 min-h-13 w-full rounded-xl border border-line bg-raised px-4 font-medium active:brightness-125">
+          {choosing ? 'Hide other days' : 'Do a different day'}
+        </button>
+        {choosing && (
+          <ul className="mt-2 divide-y divide-line rounded-2xl bg-raised px-4">
+            {days.map((d, i) => <Day key={d.id} disabled={starting} onClick={() => start(d.id)} title={d.label} note={plural(counts[i], 'exercise')} />)}
+            {next && <Day disabled={starting} onClick={() => start(null)} title="Empty workout" />}
+          </ul>
+        )}
+      </>}
+      <a href="#/splits" className="mt-2 flex min-h-12 items-center justify-center text-dim">Edit split and days</a>
+    </TabPage>
   )
 }
 
-/** One line, only when something this day trains is still tired. */
-function Recovering({ muscles }: { muscles: string[] | undefined }) {
+function Links({ name }: { name: string }) {
+  return (
+    <nav aria-label="You" className="flex min-w-0 items-center gap-1 text-sm">
+      <a href="#/gym" className="flex min-h-11 shrink-0 items-center px-2">My Gym</a>
+      <a href="#/profile" aria-label="Your profile" className="flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-raised py-1 pr-3.5 pl-1.5 font-semibold">
+        <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-line">{name.slice(0, 1).toUpperCase()}</span>
+        <span className="max-w-24 truncate">{name}</span>
+      </a>
+    </nav>
+  )
+}
+
+function Quote() {
+  const [i, setI] = useState(() => quoteIndexForDay(Date.now()))
+  const q = QUOTES[i]
+  return (
+    <button type="button" onClick={() => setI((i + 1) % QUOTES.length)} aria-label="Next quote" className="mb-3 block min-h-11 w-full text-left">
+      <span className="block font-title text-lg italic leading-snug">“{q.text}”</span>
+      {q.by !== 'Unknown' && <span className="mt-0.5 block text-sm text-dim">{q.by}</span>}
+    </button>
+  )
+}
+
+const HeroTitle = ({ children }: { children: ReactNode }) => <h2 className="mt-1.5 text-4xl font-bold tracking-tight">{children}</h2>
+const Arrow = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16M14 6l6 6-6 6" /></svg>
+)
+
+/** An unfinished workout always comes first. */
+function InProgress({ workout, now }: { workout: Workout; now: number }) {
+  const sets = useLiveQuery(async () => {
+    const wes = await db.workout_exercises.where('workout_id').equals(workout.id).primaryKeys()
+    const all = await db.sets.where('workout_exercise_id').anyOf(wes).toArray()
+    return { saved: all.filter((s) => s.completed).length, total: all.length }
+  }, [workout.id])
+  const age = now - workout.started_at
+  return (
+    <Hero>
+      <Eyebrow>Workout in progress</Eyebrow>
+      <HeroTitle>{workout.title}</HeroTitle>
+      <p className="mt-1 text-sm text-dim">{age < 60_000 ? 'Just started' : `Started ${fmtDuration(age)} ago`}{sets && ` · ${sets.saved} of ${plural(sets.total, 'set')} saved`}</p>
+      <ActionLink className="mt-4 gap-3" href={`#/workout/${workout.id}`}>Resume workout<Arrow /></ActionLink>
+    </Hero>
+  )
+}
+
+function Next({ label, dayId, exercises, sets, prefilled }: { label: string; dayId: number; exercises: Exercise[]; sets: number; prefilled: boolean }) {
   const stats = useMuscleStats()
-  const tired = [...new Set(muscles?.filter(Boolean))].map((m) => stats?.get(m)).filter((s) => s !== undefined && s.recovery < 70)
-  if (tired.length === 0) return null
-  return <p className="mt-1 text-dim">Still recovering: {tired.map((s) => `${MUSCLE_LABELS[s!.muscle as Muscle]} ${s!.recovery}%`).join(', ')}</p>
+  const muscles = [...new Set(exercises.map((e) => e.primary_muscle).filter(Boolean))]
+    .flatMap((m) => { const s = stats?.get(m); return s ? [{ name: MUSCLE_LABELS[m as Muscle], recovery: s.recovery }] : [] })
+  return <>
+    <HeroTitle>{label}</HeroTitle>
+    {exercises.length === 0
+      ? <p className="mt-1 text-dim">This day has no exercises yet. <a className="text-soft underline underline-offset-4" href={`#/day/${dayId}`}>Add some</a>.</p>
+      : <p className="mt-1 text-[0.8125rem] text-dim min-[390px]:text-sm">{plural(exercises.length, 'exercise')} · {plural(sets, 'set')}{prefilled && ' · pre-filled from last time'}</p>}
+    <ul className="mt-4 flex flex-wrap gap-[5px] empty:hidden min-[390px]:gap-2" aria-label="Exercises">
+      {exercises.slice(0, 8).map((e, i) => (
+        <li key={i} title={e.name} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-ink">
+          <ExerciseIcon name={e.name} className="h-6 w-6" />
+          {!exerciseIcon(e.name) && <span aria-hidden className="text-xs font-semibold">{initials(e.name)}</span>}
+          <span className="sr-only">{e.name}</span>
+        </li>
+      ))}
+      {exercises.length > 8 && <li className="flex h-11 items-center px-2 text-sm text-dim">+{exercises.length - 8}</li>}
+    </ul>
+    <p className="mt-3 min-h-5 text-sm text-dim">{readyLine(muscles)}</p>
+  </>
+}
+
+function Tile({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="rounded-2xl bg-raised p-3">
+      <div className="text-2xl font-bold tracking-tight tabular-nums">{value}</div>
+      <div className="mt-0.5 text-xs leading-snug text-dim">{label}</div>
+    </div>
+  )
 }
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-function Week({ week, goal, last, streak }: { week: boolean[]; goal: number | null; last: string | null; streak: number }) {
-  const done = week.filter(Boolean).length
+function Week({ week, last }: { week: boolean[]; last: string | null }) {
   const now = todayIndex(Date.now())
   return (
-    <Section title="This week" aside={goal ? `${done} of ${goal} days` : plural(done, 'day')}>
-      <ol className="grid grid-cols-7 border-y border-line py-3 text-center text-sm">
+    <section aria-label="This week" className={`${cardClass} mt-3 text-sm`}>
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-semibold">This week</h2>
+        <span className="text-dim">{plural(week.filter(Boolean).length, 'workout')}</span>
+      </div>
+      <ol className="mt-3 grid grid-cols-7 text-center text-xs text-dim">
         {week.map((trained, i) => (
-          <li key={i} aria-label={`${DAY_NAMES[i]}, ${trained ? 'trained' : i > now ? 'to come' : 'no workout'}`} className="flex flex-col items-center gap-1">
-            <span aria-hidden className={i === now ? '' : 'text-dim'}>{DAY_LETTERS[i]}</span>
-            <span aria-hidden className="flex h-6 w-6 items-center justify-center">
-              {trained ? <Check /> : <span className={`h-1.5 w-1.5 rounded-full ${i === now ? 'bg-soft' : 'bg-line'}`} />}
-            </span>
+          <li key={i} aria-label={`${DAY_NAMES[i]}, ${trained ? 'trained' : i > now ? 'to come' : 'no workout'}`} className="flex flex-col items-center gap-1.5">
+            <span aria-hidden className={`h-3 w-3 rounded-full ${trained ? 'bg-done' : i === now ? '' : 'bg-line'} ${i === now ? 'ring-2 ring-soft' : ''}`} />
+            <span aria-hidden className={i === now ? 'font-bold text-soft' : ''}>{DAY_LETTERS[i]}</span>
           </li>
         ))}
       </ol>
-      {last && <p className="pt-3 text-sm text-dim">Last workout: {last}{streak > 1 && `. Trained ${streak} weeks in a row`}.</p>}
-    </Section>
+      {last && <p className="mt-3 border-t border-line pt-3 text-dim">Last workout · {last}</p>}
+    </section>
   )
 }
 
-/** Ways in to recovery and the coach. */
-function SheaRows({ profileId }: { profileId: number }) {
+function Recovery() {
   const stats = useMuscleStats()
+  if (!stats) return null
+  const all = [...stats.values()]
+  const sore = all.filter((s) => s.recovery < 90).sort((a, b) => a.recovery - b.recovery)
+  const level = (m: string) => fatigueStep(stats.get(m)?.recovery ?? 100)
+  const go = () => { window.location.hash = '#/progress' }
+  return (
+    <a href="#/progress" className={`${cardClass} mt-3 flex items-center gap-3 active:brightness-125`}>
+      <div className="grid w-28 shrink-0 grid-cols-2 gap-1" aria-hidden>
+        <BodyFigure side="front" level={level} selected={null} onSelect={go} label="Front" compact />
+        <BodyFigure side="back" level={level} selected={null} onSelect={go} label="Back" compact />
+      </div>
+      <div className="min-w-0 flex-1">
+        <Eyebrow>Recovery</Eyebrow>
+        <p className="mt-1 text-lg font-semibold leading-snug">{all.length - sore.length} of {all.length} muscles fresh</p>
+        <p className="mt-0.5 text-sm text-dim">{sore.length ? sore.slice(0, 2).map((s) => `${MUSCLE_LABELS[s.muscle as Muscle]} ${s.recovery}%`).join(' · ') : 'All recovered. Go lift.'}</p>
+        <p className="mt-1.5 text-sm font-semibold">Open muscle map ›</p>
+      </div>
+    </a>
+  )
+}
+
+function CoachRow({ href, title, note }: { href: string; title: string; note: string }) {
+  return (
+    <a href={href} className={rowClass}>
+      <CoachAvatar size={44} />
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-dim">{note}</span></span>
+      <span aria-hidden className="text-dim">›</span>
+    </a>
+  )
+}
+
+/** Way in to the coach. Says so when last week's summary hasn't been opened. */
+function Coach({ profileId }: { profileId: number }) {
   const [now] = useState(() => Date.now())
   const fresh = useLiveQuery(async () => {
     const week = lastFullWeek(now)
@@ -214,18 +255,9 @@ function SheaRows({ profileId }: { profileId: number }) {
       .between([profileId, week], [profileId, addWeeks(week, 1)], true, false).filter((w) => w.ended_at !== null).count()
     return trained > 0 && !(await weekOpened(profileId, week))
   }, [profileId, now])
-  const all = stats ? [...stats.values()] : []
-  const sore = all.filter((s) => s.recovery < 90).sort((a, b) => a.recovery - b.recovery).slice(0, 3)
-  return (
-    <Section title="Recovery and coach">
-      <Rows>
-        <Row href="#/progress" chevron title="Recovery" note={!stats ? '\u00a0'
-          : sore.length ? sore.map((s) => `${MUSCLE_LABELS[s.muscle as Muscle]} ${s.recovery}%`).join(' · ') : 'Every muscle is fresh'} />
-        <Row href={fresh ? '#/coach/week' : '#/coach'} chevron title={fresh ? 'Your weekly summary is ready' : 'Talk to SHEA'}
-          note={fresh ? 'What went well and what to change' : 'Ask about your training'} />
-      </Rows>
-    </Section>
-  )
+  return fresh
+    ? <CoachRow href="#/coach/week" title="Your weekly review is ready" note="What went well and what to change" />
+    : <CoachRow href="#/coach" title="Talk to SHEA" note="Ask about your training" />
 }
 
 function Tips({ profileId }: { profileId: number }) {
@@ -234,17 +266,23 @@ function Tips({ profileId }: { profileId: number }) {
     const reviews = await recentReviews(profileId, 10)
     const ids = [...new Set(reviews.flatMap((r) => Object.keys(r.lift_feel ?? {}).map(Number)))]
     const named = (await db.exercises.bulkGet(ids)).filter((e) => e !== undefined)
-    return coachTips({ reviews, exerciseNames: new Map(named.map((e) => [e.id, e.name])), now }).filter((t) => t.tone !== 'good')
+    return coachTips({ reviews, exerciseNames: new Map(named.map((e) => [e.id, e.name])), now }).filter((t) => t.tone !== 'good').slice(0, 2)
   }, [profileId, now])
-  return tips ? <CoachTips tips={tips} limit={2} /> : null
+  if (!tips?.length) return null
+  return (
+    <section className={`${cardClass} mt-3`}>
+      <h2 className="font-semibold">From SHEA</h2>
+      <ul className="mt-2 space-y-3">
+        {tips.map((t) => <li key={t.id}><p>{t.title}</p><p className="mt-0.5 text-sm text-dim">{t.body}</p></li>)}
+      </ul>
+    </section>
+  )
 }
 
-function Quote() {
-  const [i, setI] = useState(() => quoteIndexForDay(Date.now()))
-  const q = QUOTES[i]
+function Day({ title, note, disabled, onClick }: { title: string; note?: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={() => setI((i + 1) % QUOTES.length)} aria-label="Next quote" className="mt-9 block min-h-11 w-full text-left text-dim">
-      “{q.text}”{q.by !== 'Unknown' && <span className="mt-1 block text-sm">{q.by}</span>}
-    </button>
+    <li><button type="button" disabled={disabled} onClick={onClick} className="flex min-h-13 w-full items-center justify-between gap-3 text-left active:brightness-125">
+      <span>{title}</span>{note && <span className="text-sm text-dim">{note}</span>}
+    </button></li>
   )
 }
