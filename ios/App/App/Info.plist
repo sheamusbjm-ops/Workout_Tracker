@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>SHEA uses the camera only to scan food barcodes. Nothing is recorded or saved.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>SHEA reads your weight, body fat, sleep, steps and resting heart rate to show your trends and include them in your weekly summary. They stay on this device and are never sent to AI chat.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>SHEA does not add or change anything in Apple Health.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIStatusBarStyle</key>

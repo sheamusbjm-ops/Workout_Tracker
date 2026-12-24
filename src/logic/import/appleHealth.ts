@@ -17,8 +17,8 @@ export interface HealthWeight { day: string; weight: number; unit: Unit; fat_per
 export interface AppleHealthData { days: HealthDay[]; weights: HealthWeight[] }
 
 const HOUR = 3_600_000
-const MAX_DAILY_STEPS = 150_000
-const MAX_SLEEP_MIN = 16 * 60
+export const MAX_DAILY_STEPS = 150_000
+export const MAX_SLEEP_MIN = 16 * 60
 
 /** "2026-12-20 23:14:05 -0500" → epoch ms */
 export function parseAppleDate(s: string | null): number | null {
@@ -29,7 +29,7 @@ export function parseAppleDate(s: string | null): number | null {
 }
 
 /** Nights belong to the day you wake up: anything from 6 PM on counts toward the next day. */
-const sleepDay = (start: number, end: number) => dayKey((start + end) / 2 + 6 * HOUR)
+export const sleepDay = (start: number, end: number) => dayKey((start + end) / 2 + 6 * HOUR)
 
 /** Total minutes covered, counting overlaps (a watch and an app logging the same night) once. */
 export function coveredMinutes(spans: readonly (readonly [number, number])[]): number {
@@ -42,7 +42,7 @@ export function coveredMinutes(spans: readonly (readonly [number, number])[]): n
   return Math.round(total / 60_000)
 }
 
-function toWeight(value: number, unit: string): { weight: number; unit: Unit } | null {
+export function toWeight(value: number, unit: string): { weight: number; unit: Unit } | null {
   const r = (n: number) => Math.round(n * 100) / 100
   const w: { weight: number; unit: Unit } | null = unit === 'lb' ? { weight: r(value), unit: 'lb' } : unit === 'kg' ? { weight: r(value), unit: 'kg' }
     : unit === 'g' ? { weight: r(value / 1000), unit: 'kg' } : unit === 'st' ? { weight: r(value * 14), unit: 'lb' } : null

@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { db } from '../db/db'
-import { deleteHealthImport, getHealthDays, HEALTH_KINDS, saveHealthImport, type HealthImportResult, type HealthKind } from '../db/health'
+import { getHealthDays, HEALTH_KINDS, saveHealthImport, type HealthImportResult, type HealthKind } from '../db/health'
+import { connectHealth, HealthSyncError, removeHealthData, stopHealthSync } from '../db/healthSync'
 import { getActiveProfile } from '../db/profile'
+import { useSettings } from '../db/settings'
 import { Page } from '../components/Page'
 import { BackLink, Button } from '../components/ui'
 import { fmtWeight, plural } from '../format'
+import { isNativeApp } from '../platform'
 import { addDays, dayKey, dayToDate } from '../logic/day'
 import { fmtMinutes, healthRead, type HealthMetric, type HealthRead } from '../logic/health'
 import { readAppleHealth, type AppleHealthData } from '../logic/import/appleHealth'
@@ -28,6 +31,8 @@ export function Health() {
   const [kinds, setKinds] = useState<ReadonlySet<HealthKind>>(new Set(HEALTH_KINDS))
   const [result, setResult] = useState<HealthImportResult | null>(null)
   const [error, setError] = useState('')
+  const native = isNativeApp()
+  const { healthSyncAt } = useSettings()
   const saved = useLiveQuery(async () => {
     const profile = await getActiveProfile()
     if (!profile) return null
@@ -58,6 +63,13 @@ export function Health() {
       setData(null)
     } catch { setError('Saving didn’t work, so nothing was changed. Your phone may be low on storage.') }
   }
+  async function sync() {
+    setError(''); setResult(null); setProgress(0)
+    try { setResult(await connectHealth(setProgress)) } catch (e) {
+      console.error(e)
+      setError(e instanceof HealthSyncError ? e.message : 'I couldn’t read Apple Health. Unlock your phone and try again.')
+    } finally { setProgress(null) }
+  }
   const toggle = (k: HealthKind) => { const s = new Set(kinds); if (!s.delete(k)) s.add(k); setKinds(s) }
 
   return (
@@ -69,11 +81,15 @@ export function Health() {
       {error && <p role="alert" className="mb-4 rounded-xl bg-zinc-900 p-4 text-red-400">{error}</p>}
       {result && (
         <div role="status" className="mb-4 rounded-xl bg-zinc-900 p-4">
-          <p className="font-semibold">Import finished</p>
-          <p className="text-sm text-zinc-300">
+          <p className="font-semibold">{!native ? 'Import finished' : result.days + result.weights + result.keptWeights > 0 ? 'Up to date with Apple Health' : 'Nothing to bring in yet'}</p>
+          {native && result.days + result.weights + result.keptWeights === 0 ? (
+            <p className="text-sm text-zinc-300">
+              Either Apple Health is empty or SHEA isn’t allowed to read it. To check, open Health, tap your picture, then Apps, then SHEA.
+            </p>
+          ) : <p className="text-sm text-zinc-300">
             {plural(result.days, 'day')} of health data and {plural(result.weights, 'weigh-in')} saved.
             {result.keptWeights > 0 && ` On ${plural(result.keptWeights, 'day')} you had already logged a weight yourself, so I kept yours.`}
-          </p>
+          </p>}
         </div>
       )}
 
@@ -111,14 +127,14 @@ export function Health() {
               <Metric title="Steps a day" read={healthRead(saved.recent, 'steps', addDays(last, -6), last)} metric="steps" />
             </>}
             {weight && (
-              <Card title="Latest imported weight" value={`${fmtWeight(weight.weight)} ${weight.unit}`}
+              <Card title={native ? 'Latest synced weight' : 'Latest imported weight'} value={`${fmtWeight(weight.weight)} ${weight.unit}`}
                 note={<a className="text-amber-200" href="#/progress/body">See trend ›</a>} />
             )}
           </div>
           {last && (
             <p className="mt-2 text-xs text-zinc-400">
               Averages for the 7 days up to {fmtDay(last)}, compared with the 4 weeks before.
-              {last < addDays(today, -7) && ' Import a new export to catch up.'}
+              {!native && last < addDays(today, -7) && ' Import a new export to catch up.'}
             </p>
           )}
         </section>
@@ -126,11 +142,26 @@ export function Health() {
 
       {progress !== null ? (
         <section role="status" className="rounded-xl bg-zinc-900 p-4">
-          <p className="font-semibold">Reading your export…</p>
-          <p className="text-sm text-zinc-400">Years of watch data can take a minute. Keep this screen open.</p>
+          <p className="font-semibold">{native ? 'Reading Apple Health…' : 'Reading your export…'}</p>
+          <p className="text-sm text-zinc-400">{native ? 'The first time can take a minute.' : 'Years of watch data can take a minute.'} Keep this screen open.</p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
             <div className="h-full rounded-full bg-zinc-100" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
+        </section>
+      ) : native ? (
+        <section className="rounded-xl bg-zinc-900 p-4">
+          <h2 className="text-lg font-semibold">{healthSyncAt === null ? 'Connect Apple Health' : 'Connected to Apple Health'}</h2>
+          <p className="mt-2 text-sm text-zinc-300">
+            {healthSyncAt === null
+              ? 'I’ll bring in up to 10 years of history, then catch up each time you open SHEA. iOS asks what you want to share.'
+              : `Last synced ${new Date(healthSyncAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. I catch up each time you open SHEA.`}
+          </p>
+          <Button variant="primary" className="mt-4 w-full" onClick={sync}>{healthSyncAt === null ? 'Connect Apple Health' : 'Sync now'}</Button>
+          {healthSyncAt !== null && <Button variant="ghost" className="mt-2 w-full" onClick={() => { setResult(null); void stopHealthSync() }}>Stop syncing</Button>}
+          <p className="mt-3 text-xs text-zinc-400">
+            I only read weight, body fat, sleep, steps and resting heart rate, and I never write to Apple Health.
+            Watches and rings show up if they share with Apple Health.
+          </p>
         </section>
       ) : !data && (
         <section className="rounded-xl bg-zinc-900 p-4">
@@ -154,9 +185,9 @@ export function Health() {
 
       {has && !data && progress === null && (
         <Button variant="ghost" className="mt-4 w-full !text-red-400" onClick={async () => {
-          if (!confirm('Remove everything imported from Apple Health? Weights you logged yourself stay.')) return
-          await deleteHealthImport(profile.id); setResult(null)
-        }}>Remove imported health data</Button>
+          if (!confirm(`Remove everything from Apple Health${healthSyncAt === null ? '' : ' and stop syncing'}? Weights you logged yourself stay.`)) return
+          await removeHealthData(profile.id); setResult(null)
+        }}>{native ? 'Remove health data from SHEA' : 'Remove imported health data'}</Button>
       )}
     </Page>
   )

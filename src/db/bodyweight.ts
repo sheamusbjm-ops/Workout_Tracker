@@ -1,4 +1,5 @@
 import { db as defaultDb, type WorkoutDB } from './db'
+import { getSettings, setSetting } from './settings'
 import type { Unit } from './types'
 import type { MeasurementRow } from '../logic/import/measurements'
 
@@ -17,7 +18,13 @@ export async function logBodyWeight(profileId: number, date: number, weight: num
 }
 
 export async function deleteBodyWeight(id: number, db: WorkoutDB = defaultDb) {
-  await db.body_weights.delete(id)
+  await db.transaction('rw', db.body_weights, db.settings, async () => {
+    const row = await db.body_weights.get(id)
+    if (row?.source === 'apple_health') {
+      await setSetting('healthDeletedWeights', [...(await getSettings(db)).healthDeletedWeights, row.date], db)
+    }
+    await db.body_weights.delete(id)
+  })
 }
 
 /** Import Hevy measurements; days that already have an entry are skipped. */

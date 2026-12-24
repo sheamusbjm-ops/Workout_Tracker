@@ -27,6 +27,10 @@ export interface AppSettings {
   onlineFoodSearch: boolean
   /** AI chat with the coach: null = not asked yet. Turning it on lets training facts leave the phone. */
   aiChat: boolean | null
+  /** iPhone app: when Apple Health was last synced. null = not connected. */
+  healthSyncAt: number | null
+  /** synced weights the user deleted (start of day), so syncing doesn't bring them back */
+  healthDeletedWeights: number[]
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -45,6 +49,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backupEvery: 10,
   onlineFoodSearch: false,
   aiChat: null,
+  healthSyncAt: null,
+  healthDeletedWeights: [],
 }
 
 export async function getSettings(db: WorkoutDB = defaultDb): Promise<AppSettings> {
