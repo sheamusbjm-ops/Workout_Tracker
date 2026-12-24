@@ -7,7 +7,7 @@ import { PlayerAvatar } from './PlayerAvatar'
 const TABS = ['Body', 'Hair', 'Face', 'Outfit'] as const
 
 /** Pick how the player looks. Every tap saves, so the character on screen changes right away. */
-export function CharacterBuilder({ start, gold, onChange }: { start: Look; gold: boolean; onChange: (look: Look) => void }) {
+export function CharacterBuilder({ start, gold, wardrobe, onChange }: { start: Look; gold: boolean; /** link to the wardrobe; not during the first interview, which it would leave */ wardrobe: boolean; onChange: (look: Look) => void }) {
   const [look, setLook] = useState(start)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Body')
   function apply(next: Look) { setLook(next); onChange(next) }
@@ -43,7 +43,7 @@ export function CharacterBuilder({ start, gold, onChange }: { start: Look; gold:
           </button>
         </>}
         {tab === 'Outfit' && <>
-          <a href="#/gym/wardrobe" className="flex min-h-12 items-center justify-between rounded-xl bg-control px-4 font-medium active:bg-line">Whole outfits in your wardrobe <span aria-hidden className="text-dim">›</span></a>
+          {wardrobe && <a href="#/gym/wardrobe" className="flex min-h-12 items-center justify-between rounded-xl bg-control px-4 font-medium active:bg-line">Whole outfits in your wardrobe <span aria-hidden className="text-dim">›</span></a>}
           <p className="mb-1 text-sm text-dim">Shirt{EARNED_SHIRTS.some((s) => s.value === look.shirt) && '. You have an earned one on. It stays in your wardrobe if you pick a color.'}</p>
           <Colors label="Shirt color" options={SHIRTS} value={look.shirt} onPick={(shirt) => set({ shirt })} />
           <p className="mb-1 text-sm text-dim">Headband and shoes{!gold && '. Gold comes with the First try badge.'}</p>

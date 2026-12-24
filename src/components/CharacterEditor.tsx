@@ -8,7 +8,7 @@ import { CharacterBuilder } from './CharacterBuilder'
 import { PlayerAvatar } from './PlayerAvatar'
 
 /** The builder, plus a way to start from the look someone gave their coach in an older version. */
-export function CharacterEditor({ profile }: { profile: Profile }) {
+export function CharacterEditor({ profile, wardrobe = false }: { profile: Profile; wardrobe?: boolean }) {
   // What the player was before taking the earlier look, so that is never lost. undefined = not taken.
   const [before, setBefore] = useState<Look | null | undefined>(undefined)
   // The builder keeps its own copy while tapping; a new key makes it start again from the look just put in.
@@ -33,7 +33,7 @@ export function CharacterEditor({ profile }: { profile: Profile }) {
           <span><span className="block font-medium">Use the look you made before</span><span className="block text-sm text-dim">You can keep changing it after</span></span>
         </button>
       )}
-      <CharacterBuilder key={base.n} start={base.look} gold={gold} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />
+      <CharacterBuilder key={base.n} start={base.look} gold={gold} wardrobe={wardrobe} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />
     </div>
   )
 }
