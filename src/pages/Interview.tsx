@@ -52,22 +52,22 @@ export function Interview() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pt-safe">
-      <header className="sticky top-0 z-10 -mx-4 bg-zinc-950/95 px-4 pb-3 pt-4 backdrop-blur">
+      <header className="sticky top-0 z-10 -mx-4 bg-ink/95 px-4 pb-3 pt-4 backdrop-blur">
         <div className="flex items-center gap-3">
           <CoachAvatar size={40} />
           <div className="flex-1">
-            <h1 className="font-serif text-xl font-semibold leading-tight">SHEA</h1>
-            <p className="text-xs text-zinc-400">Smart Health &amp; Exercise Assistant</p>
+            <h1 className="font-title text-xl font-bold leading-tight">SHEA</h1>
+            <p className="text-xs text-dim">Smart Health &amp; Exercise Assistant</p>
           </div>
           {step.id !== 'done' && (
-            <button type="button" onClick={later} className="min-h-11 px-2 text-sm text-amber-200">
+            <button type="button" onClick={later} className="min-h-11 px-2 text-sm text-soft">
               {profile.interview_done_at === null ? 'Finish later' : 'Close'}
             </button>
           )}
         </div>
         <div role="progressbar" aria-label="Interview progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress(ctx) * 100)}
-          className="mt-3 h-1 overflow-hidden rounded-full bg-zinc-800">
-          <div className="h-full rounded-full bg-zinc-100 transition-[width]" style={{ width: `${progress(ctx) * 100}%` }} />
+          className="mt-3 h-1 overflow-hidden rounded-full bg-control">
+          <div className="h-full rounded-full bg-soft transition-[width]" style={{ width: `${progress(ctx) * 100}%` }} />
         </div>
       </header>
 
@@ -78,7 +78,7 @@ export function Interview() {
             <Bubble>{t.ask}</Bubble>
             <div className="flex justify-end">
               <button type="button" onClick={() => goTo(t.id)} aria-label={`Change your answer: ${t.answer}`}
-                className={`max-w-[80%] break-words rounded-2xl rounded-br-md px-4 py-2.5 text-left ${t.answer === 'Skipped' ? 'bg-zinc-900 text-zinc-400' : 'bg-zinc-100 text-zinc-950'}`}>
+                className={`max-w-[80%] break-words rounded-2xl rounded-br-md px-4 py-2.5 text-left ${t.answer === 'Skipped' ? 'bg-raised text-dim' : 'bg-soft text-ink'}`}>
                 {t.answer}
               </button>
             </div>
@@ -87,15 +87,15 @@ export function Interview() {
         <div aria-live="polite"><Bubble>{step.ask(ctx)}</Bubble></div>
       </div>
 
-      <section aria-label="Your answer" className="-mx-4 rounded-t-3xl bg-zinc-900 px-4 pb-6 pt-4">
+      <section aria-label="Your answer" className="-mx-4 rounded-t-3xl bg-raised px-4 pb-6 pt-4">
         <Answer key={step.id} id={step.id} ctx={ctx} save={save} />
         {step.id !== 'done' && (
           <div className="mt-2 flex justify-between text-sm">
-            {back ? <button type="button" className="min-h-11 pr-4 text-zinc-300" onClick={() => goTo(back)}>‹ Back</button> : <span />}
-            {!step.required && <button type="button" className="min-h-11 pl-4 text-zinc-300" onClick={() => save()}>Skip</button>}
+            {back ? <button type="button" className="min-h-11 pr-4 text-soft" onClick={() => goTo(back)}>‹ Back</button> : <span />}
+            {!step.required && <button type="button" className="min-h-11 pl-4 text-soft" onClick={() => save()}>Skip</button>}
           </div>
         )}
-        {step.id === 'name' && <p className="mt-3 text-sm text-zinc-400">Takes about two minutes. {PRIVACY_LINE}</p>}
+        {step.id === 'name' && <p className="mt-3 text-sm text-dim">Takes about two minutes. {PRIVACY_LINE}</p>}
         <div className="pb-safe" />
       </section>
       <div ref={endRef} />
@@ -104,7 +104,7 @@ export function Interview() {
 }
 
 function Bubble({ children }: { children: ReactNode }) {
-  return <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-zinc-800 px-4 py-2.5">{children}</p>
+  return <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-control px-4 py-2.5">{children}</p>
 }
 
 type Save = (changes?: Partial<Omit<Profile, 'id'>>) => Promise<void>
@@ -151,7 +151,7 @@ function Form({ onSubmit, error, children, action = 'Next' }: { onSubmit: () => 
   return (
     <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
       {children}
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-mark">{error}</p>}
       <Button type="submit" variant="primary" className="w-full">{action}</Button>
     </form>
   )
@@ -162,7 +162,7 @@ function NameAnswer({ p, save }: { p: Profile; save: Save }) {
   const [error, setError] = useState('')
   return (
     <Form error={error} onSubmit={() => (name.trim() ? void save({ name: name.trim() }) : setError('Give me something to call you. A nickname works.'))}>
-      <TextInput className="!bg-zinc-800" aria-label="Your name" placeholder="Your name" autoComplete="given-name" maxLength={40}
+      <TextInput className="!bg-control" aria-label="Your name" placeholder="Your name" autoComplete="given-name" maxLength={40}
         value={name} onChange={(e) => setName(e.target.value)} />
     </Form>
   )
@@ -179,7 +179,7 @@ function AgeAnswer({ ctx, save }: { ctx: InterviewContext; save: Save }) {
   }
   return (
     <Form error={error} onSubmit={submit}>
-      <TextInput className="!bg-zinc-800" aria-label="Your age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} />
+      <TextInput className="!bg-control" aria-label="Your age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} />
     </Form>
   )
 }
@@ -203,7 +203,7 @@ function BodyAnswer({ ctx, save }: { ctx: InterviewContext; save: Save }) {
     <Form error={error} onSubmit={submit}>
       <UnitToggle unit={unit} labels={{ lb: 'Feet and pounds', kg: 'Centimeters and kilos' }} onChange={(u) => { setUnit(u); setWeight(last?.unit === u ? String(last.weight) : '') }} />
       <HeightInput key={unit} unit={unit} cm={typeof height === 'number' ? height : null} onChange={setHeight} />
-      <TextInput className="!bg-zinc-800" aria-label={`Weight in ${unit}`} placeholder={`Weight, ${unit}`} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+      <TextInput className="!bg-control" aria-label={`Weight in ${unit}`} placeholder={`Weight, ${unit}`} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
     </Form>
   )
 }
@@ -220,7 +220,7 @@ function GoalWeightAnswer({ p, save }: { p: Profile; save: Save }) {
   }
   return (
     <Form error={error} onSubmit={submit}>
-      <TextInput className="!bg-zinc-800" aria-label={`Goal weight in ${unit}`} placeholder={`Goal weight, ${unit}`} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+      <TextInput className="!bg-control" aria-label={`Goal weight in ${unit}`} placeholder={`Goal weight, ${unit}`} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
     </Form>
   )
 }
@@ -235,7 +235,7 @@ function ListAnswer({ options, label, items, notes, none, placeholder, onSave }:
   return (
     <Form action={empty ? none : 'Next'} onSubmit={() => onSave(sel, text.trim())}>
       <MultiChips label={label} options={options} value={sel} onChange={setSel} />
-      <TextInput className="!bg-zinc-800" aria-label={`${label}, anything else`} placeholder={placeholder} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
+      <TextInput className="!bg-control" aria-label={`${label}, anything else`} placeholder={placeholder} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
     </Form>
   )
 }
@@ -251,8 +251,8 @@ function ContactAnswer({ p, save }: { p: Profile; save: Save }) {
   }
   return (
     <Form error={error} onSubmit={submit}>
-      <TextInput className="!bg-zinc-800" type="email" aria-label="Email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <TextInput className="!bg-zinc-800" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <TextInput className="!bg-control" type="email" aria-label="Email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <TextInput className="!bg-control" type="tel" aria-label="Phone number" placeholder="Phone number" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
     </Form>
   )
 }
@@ -281,7 +281,7 @@ function DoneAnswer({ ctx }: { ctx: InterviewContext }) {
             { value: 'ppl_ul', label: 'Push, Pull, Legs, Upper, Lower', note: 'Five workouts in rotation, more work for each muscle' },
           ]} />
           {p.equipment !== null && p.equipment !== 'full_gym' && (
-            <p className="text-sm text-zinc-400">Some of these lifts use gym machines. Tap Swap during a workout to trade one for something you have.</p>
+            <p className="text-sm text-dim">Some of these lifts use gym machines. Tap Swap during a workout to trade one for something you have.</p>
           )}
         </>
       )}

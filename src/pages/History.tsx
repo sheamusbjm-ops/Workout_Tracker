@@ -29,22 +29,22 @@ export function History() {
 
   return (
     <div>
-      <a href="#/log-past" className="mb-3 flex min-h-12 items-center justify-center rounded-xl bg-zinc-800 text-sm active:bg-zinc-700">+ Log past workout</a>
+      <a href="#/log-past" className="mb-3 flex min-h-12 items-center justify-center rounded-xl bg-control text-sm active:bg-line">+ Log past workout</a>
       {items?.length === 0 && (
         <Empty>No workouts yet. Finish a session, or use “Log past workout” for one you forgot to record.</Empty>
       )}
       <ul className="space-y-3">
         {items?.map(({ w, names, summary }) => (
           <li key={w.id}>
-            <a href={`#/history/${w.id}`} className="block rounded-xl bg-zinc-900 p-4 active:bg-zinc-800">
+            <a href={`#/history/${w.id}`} className="block rounded-xl bg-raised p-4 active:bg-control">
               <div className="flex items-baseline justify-between">
                 <span className="text-lg font-semibold">{w.title}</span>
-                <span className="text-sm text-zinc-400">{fmtDate(w.started_at)}</span>
+                <span className="text-sm text-dim">{fmtDate(w.started_at)}</span>
               </div>
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-dim">
                 {fmtDuration(w.ended_at! - w.started_at)} · {plural(summary.workingSets, 'set')}
               </p>
-              <p className="mt-1 line-clamp-2 text-sm text-zinc-300">{names.join(', ')}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-soft">{names.join(', ')}</p>
             </a>
           </li>
         ))}

@@ -33,15 +33,15 @@ export function LogPast() {
       <label className="block"><Label>When did you train?</Label>
         <TextInput type="datetime-local" value={when} max={toLocalInput(now)} onChange={(e) => setWhen(e.target.value)} />
       </label>
-      {!valid && <p className="mt-2 text-amber-400">Pick a time in the past.</p>}
-      <h2 className="mt-6 mb-2 text-sm text-zinc-400">Which day was it?</h2>
+      {!valid && <p className="mt-2 text-mark">Pick a time in the past.</p>}
+      <h2 className="mt-6 mb-2 text-sm text-dim">Which day was it?</h2>
       <ul className="space-y-2">
         {data?.days.map((d) => (
           <li key={d.id}><Button className="w-full text-left" disabled={!valid} onClick={() => start(d.id)}>{d.label}</Button></li>
         ))}
         <li><Button className="w-full text-left" disabled={!valid} onClick={() => start(null)}>Something else (empty)</Button></li>
       </ul>
-      <p className="mt-4 text-sm text-zinc-400">
+      <p className="mt-4 text-sm text-dim">
         Backfilled workouts count toward your rotation like any other, so “Next session” moves on if this is your latest.
       </p>
     </Page>

@@ -30,9 +30,9 @@ export function DataSection() {
   }
 
   return (
-    <section className="mb-4 space-y-3 rounded-xl bg-zinc-900 p-4">
+    <section className="mb-4 space-y-3 rounded-xl bg-raised p-4">
       <h2 className="text-lg font-semibold">Backup and export</h2>
-      <p className="text-sm text-zinc-300">
+      <p className="text-sm text-soft">
         {settings.lastBackupAt ? `Last backup ${fmtDate(settings.lastBackupAt)}` : 'Never backed up'}
         {since !== undefined && since > 0 && ` · ${plural(since, 'workout')} since`}
       </p>
@@ -45,7 +45,7 @@ export function DataSection() {
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }} />
-      {msg && <p role="status" className="text-sm text-amber-100">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-soft">{msg}</p>}
     </section>
   )
 }

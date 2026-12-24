@@ -31,16 +31,16 @@ export function Profile() {
 
   return (
     <Page title="Your profile" back={<BackLink href="#/more">More</BackLink>}>
-      <p className="mb-4 text-sm text-zinc-400">What SHEA knows about you. Changes save as you go. {PRIVACY_LINE}</p>
+      <p className="mb-4 text-sm text-dim">What SHEA knows about you. Changes save as you go. {PRIVACY_LINE}</p>
 
       <a href="#/interview" onClick={() => { if (p.interview_done_at !== null) void set({ interview_step: null }) }}
-        className="mb-4 flex min-h-16 items-center gap-3 rounded-xl bg-zinc-900 p-4 active:bg-zinc-800">
+        className="mb-4 flex min-h-16 items-center gap-3 rounded-xl bg-raised p-4 active:bg-control">
         <CoachAvatar size={40} />
         <span className="flex-1">
           <span className="block font-medium">{p.interview_done_at === null ? 'Finish your interview' : 'Redo the interview'}</span>
-          <span className="block text-sm text-zinc-400">{p.interview_done_at === null ? 'Pick up where you left off' : 'Go through the questions again with SHEA'}</span>
+          <span className="block text-sm text-dim">{p.interview_done_at === null ? 'Pick up where you left off' : 'Go through the questions again with SHEA'}</span>
         </span>
-        <span className="text-zinc-500" aria-hidden>›</span>
+        <span className="text-dim" aria-hidden>›</span>
       </a>
 
       <Section title="About you">
@@ -62,14 +62,14 @@ export function Profile() {
         <div>
           <Label>Units</Label>
           <UnitToggle unit={p.unit} labels={{ lb: 'Feet and pounds', kg: 'Centimeters and kilos' }} onChange={(unit) => set({ unit })} />
-          <p className="mt-1 text-xs text-zinc-400">New sets use this unit. Past sets keep the unit you logged them in.</p>
+          <p className="mt-1 text-xs text-dim">New sets use this unit. Past sets keep the unit you logged them in.</p>
         </div>
         <div><Label>Height</Label>
           <HeightInput key={p.unit} unit={p.unit} cm={p.height_cm} onChange={(v) => { if (v !== 'invalid') void set({ height_cm: v }) }} /></div>
         <TextField key={`w-${p.unit}`} label={`Weight today, ${p.unit}`} value={latest?.unit === p.unit ? String(latest.weight) : ''} inputMode="decimal"
           error={`Enter a weight in ${p.unit}.`}
           onSave={(t) => { const w = parseWeight(t, p.unit); return w !== null && logBodyWeight(p.id, Date.now(), w, p.unit) }} />
-        <a href="#/progress/body" className="inline-block py-1 text-sm text-amber-200">See your weight history ›</a>
+        <a href="#/progress/body" className="flex min-h-11 items-center text-sm">See your weight history ›</a>
         <Select label="Sex, for calorie formulas only" options={SEXES} value={p.sex} empty="Prefer not to say" onChange={(sex) => set({ sex })} />
       </Section>
 
@@ -105,14 +105,14 @@ export function Profile() {
 
       {others.length > 0 && (
         <Section title="Other lifters on this phone">
-          <p className="text-sm text-zinc-400">SHEA is now for one person. Nothing from these lifters was deleted, and your JSON backup includes them.</p>
+          <p className="text-sm text-dim">SHEA is now for one person. Nothing from these lifters was deleted, and your JSON backup includes them.</p>
           <ul className="space-y-3">
             {others.map((o) => (
-              <li key={o.id} className="rounded-xl bg-zinc-800 p-3">
-                <p className="font-medium">{o.name} <span className="font-normal text-zinc-400">· {plural(o.workouts, 'workout')}</span></p>
+              <li key={o.id} className="rounded-xl bg-control p-3">
+                <p className="font-medium">{o.name} <span className="font-normal text-dim">· {plural(o.workouts, 'workout')}</span></p>
                 <div className="mt-2 flex gap-2">
-                  <Button className="flex-1 !bg-zinc-700" onClick={() => setActiveProfile(o.id)}>This one is me</Button>
-                  <Button variant="ghost" className="!text-red-400" onClick={async () => {
+                  <Button className="flex-1 !bg-line" onClick={() => setActiveProfile(o.id)}>This one is me</Button>
+                  <Button variant="ghost" className="!text-mark" onClick={async () => {
                     if (confirm(`Delete ${o.name} and their ${plural(o.workouts, 'workout')}? This can’t be undone. Back up first if unsure.`)) await deleteProfile(o.id)
                   }}>Delete</Button>
                 </div>
@@ -127,7 +127,7 @@ export function Profile() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-4 space-y-4 rounded-xl bg-zinc-900 p-4">
+    <section className="mb-4 space-y-4 rounded-xl bg-raised p-4">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -143,12 +143,12 @@ function TextField({ label, value, error = '', onSave, ...input }: {
   return (
     <label className="block">
       <Label>{label}</Label>
-      <TextInput key={value} defaultValue={value} maxLength={200} className="!bg-zinc-800" aria-invalid={bad} {...input}
+      <TextInput key={value} defaultValue={value} maxLength={200} className="!bg-control" aria-invalid={bad} {...input}
         onBlur={(e) => {
           const t = e.target.value.trim()
           setBad(t !== value && onSave(t) === false)
         }} />
-      {bad && <span role="alert" className="mt-1 block text-sm text-red-400">{error}</span>}
+      {bad && <span role="alert" className="mt-1 block text-sm text-mark">{error}</span>}
     </label>
   )
 }
@@ -159,7 +159,7 @@ function Select<T extends string>({ label, options, value, empty = 'Not set', on
   return (
     <label className="block">
       <Label>{label}</Label>
-      <select value={value ?? ''} onChange={(e) => onChange((e.target.value || null) as T | null)} className="min-h-12 w-full rounded-xl bg-zinc-800 px-3">
+      <select value={value ?? ''} onChange={(e) => onChange((e.target.value || null) as T | null)} className="min-h-12 w-full rounded-xl bg-control px-3">
         <option value="">{empty}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>

@@ -8,7 +8,7 @@ export function Unmapped() {
   const list = useLiveQuery(() => db.exercises.where('primary_muscle').equals(UNMAPPED).sortBy('name_key'), [])
   return (
     <Page title="Unmapped exercises" back={<BackLink href="#/exercises">Exercises</BackLink>}>
-      <p className="mb-3 text-sm text-zinc-400">
+      <p className="mb-3 text-sm text-dim">
         These came from an import and have no muscles yet, so they don’t count toward weekly volume. Tap one to set its muscles,
         or merge it into an existing exercise if it’s a duplicate.
       </p>
@@ -16,13 +16,13 @@ export function Unmapped() {
       <ul>
         {list?.map((e) => (
           <li key={e.id}>
-            <a href={`#/exercises/${e.id}`} className="flex min-h-14 items-center justify-between border-b border-zinc-900">
-              <span>{e.name}</span><span className="text-sm text-amber-400">Set muscles ›</span>
+            <a href={`#/exercises/${e.id}`} className="flex min-h-14 items-center justify-between border-b border-line">
+              <span>{e.name}</span><span className="text-sm text-mark">Set muscles ›</span>
             </a>
           </li>
         ))}
       </ul>
-      {(list?.length ?? 0) > 0 && <a href="#/exercises/merge" className="mt-4 block text-center text-amber-200">Merge duplicates instead</a>}
+      {(list?.length ?? 0) > 0 && <a href="#/exercises/merge" className="mt-4 block text-center underline underline-offset-2">Merge duplicates instead</a>}
     </Page>
   )
 }

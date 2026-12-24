@@ -16,6 +16,7 @@
   --color-ink: #0E0E10;     /* page */
   --color-hero: #242427;    /* top corner of the main card */
   --color-raised: #1A1A1D;  /* cards, fields, buttons, the current set */
+  --color-control: #2A2A2E; /* buttons and fields on a card */
   --color-line: #323236;    /* separators */
   --color-soft: #FBF9F6;    /* text */
   --color-dim: #B5B5BA;     /* secondary text */

@@ -28,16 +28,16 @@ export function FoodTargets() {
       {data && <Editor key={data.profile.id} profileId={data.profile.id} unit={data.profile.unit} input={data.input} current={data.current} today={today} />}
       <Card title="Online barcode lookup">
         <label className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="h-6 w-6 shrink-0 accent-zinc-100" checked={settings.onlineFoodSearch} onChange={(e) => setSetting('onlineFoodSearch', e.target.checked)} />
+          <input type="checkbox" className="h-6 w-6 shrink-0 accent-accent" checked={settings.onlineFoodSearch} onChange={(e) => setSetting('onlineFoodSearch', e.target.checked)} />
           Allow lookups on Open Food Facts
         </label>
-        <p className="text-sm text-zinc-400">When you scan or type a barcode to look it up, the number goes to Open Food Facts with your internet address. It never includes the picture, your food log or your profile.</p>
+        <p className="text-sm text-dim">When you scan or type a barcode to look it up, the number goes to Open Food Facts with your internet address. It never includes the picture, your food log or your profile.</p>
       </Card>
-      <p className="mt-4 text-sm text-zinc-400">
+      <p className="mt-4 text-sm text-dim">
         Targets are estimates for healthy adults, not medical advice. If you’re pregnant or breastfeeding, have a health condition, or have struggled with eating,
         talk to a doctor or dietitian first, and pick No target if numbers don’t help you.
       </p>
-      <p className="mt-2 text-xs text-zinc-400">Built-in food values come from the U.S. Department of Agriculture, FoodData Central.</p>
+      <p className="mt-2 text-xs text-dim">Built-in food values come from the U.S. Department of Agriculture, FoodData Central.</p>
     </Page>
   )
 }
@@ -52,7 +52,7 @@ function Editor({ profileId, unit, input, current, today }: { profileId: number;
       <div role="group" aria-label="Kind of target" className="grid grid-cols-3 gap-1.5">
         {([['auto', 'Suggested'], ['manual', 'My own'], ['off', 'No target']] as const).map(([id, label]) => (
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setSaved(false) }}
-            className={`min-h-12 rounded-xl text-sm ${mode === id ? 'bg-zinc-100 font-medium text-zinc-950' : 'bg-zinc-800'}`}>{label}</button>
+            className={`min-h-12 rounded-xl text-sm ${mode === id ? 'bg-soft font-medium text-ink' : 'bg-control'}`}>{label}</button>
         ))}
       </div>
       {mode === 'auto' && (
@@ -66,17 +66,17 @@ function Editor({ profileId, unit, input, current, today }: { profileId: number;
       {mode === 'manual' && <Manual input={input} start={current ?? auto} onSave={save} />}
       {mode === 'off' && (
         <Card title="Just log">
-          <p className="text-zinc-300">See what you ate without a number to hit. The coach won’t comment on calories.</p>
+          <p className="text-soft">See what you ate without a number to hit. The coach won’t comment on calories.</p>
           <Button variant="primary" className="w-full" onClick={() => save({ mode: 'off', kcal: null, protein_g: null, carbs_g: null, fat_g: null })}>Turn targets off</Button>
         </Card>
       )}
-      {saved && <p role="status" className="mt-3 text-center text-zinc-200">Saved. It applies from today; past days keep their old target.</p>}
+      {saved && <p role="status" className="mt-3 text-center text-soft">Saved. It applies from today; past days keep their old target.</p>}
     </>
   )
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="mt-3 space-y-3 rounded-2xl bg-zinc-900 p-4"><h2 className="font-semibold">{title}</h2>{children}</section>
+  return <section className="mt-3 space-y-3 rounded-2xl bg-raised p-4"><h2 className="font-semibold">{title}</h2>{children}</section>
 }
 
 const NOTES: Record<TargetNote, string> = {
@@ -90,15 +90,15 @@ const NOTES: Record<TargetNote, string> = {
 const MISSING = { age: 'age', height: 'height', weight: 'bodyweight' }
 
 function Result({ r, input }: { r: TargetResult; input: TargetInput }) {
-  if (r.missing.length > 0) return <Card title="A few things first"><p className="text-zinc-300">Fill in your {r.missing.map((m) => MISSING[m]).join(', ').replace(/, ([^,]*)$/, ' and $1')} in <a href="#/profile" className="text-amber-200">your profile</a> to get a target.</p></Card>
+  if (r.missing.length > 0) return <Card title="A few things first"><p className="text-soft">Fill in your {r.missing.map((m) => MISSING[m]).join(', ').replace(/, ([^,]*)$/, ' and $1')} in <a href="#/profile" className="underline underline-offset-2">your profile</a> to get a target.</p></Card>
   const diff = r.kcal !== null && r.maintenance !== null ? r.kcal - r.maintenance : 0
   return (
-    <section className="mt-3 rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950 p-5">
+    <section className="mt-3 rounded-3xl border border-line bg-linear-135 from-hero to-raised p-5">
       {r.kcal !== null && (
         <>
           <p className="text-5xl font-bold tabular-nums tracking-tight">{r.kcal.toLocaleString()}</p>
-          <p className="mt-1 text-zinc-300">calories a day</p>
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-1 text-soft">calories a day</p>
+          <p className="mt-2 text-sm text-dim">
             About {r.maintenance!.toLocaleString()} would hold your weight.{' '}
             {diff <= -50 ? `This is ${-diff} below that, a steady pace that protects muscle.` : diff >= 50 ? (input.goal === 'muscle' ? `This adds ${diff} to build muscle without much fat.` : `This is ${diff} above that.`) : 'This matches it.'}
           </p>
@@ -106,10 +106,10 @@ function Result({ r, input }: { r: TargetResult; input: TargetInput }) {
       )}
       <dl className="mt-4 flex gap-6">
         {([['Protein', r.protein_g], ['Carbs', r.carbs_g], ['Fat', r.fat_g]] as const).filter(([, v]) => v !== null).map(([k, v]) => (
-          <div key={k}><dt className="text-sm text-zinc-400">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v} g</dd></div>
+          <div key={k}><dt className="text-sm text-dim">{k}</dt><dd className="text-xl font-semibold tabular-nums">{v} g</dd></div>
         ))}
       </dl>
-      {r.notes.length > 0 && <ul className="mt-4 space-y-1 text-sm text-zinc-300">{r.notes.map((n) => <li key={n}>{NOTES[n]}</li>)}</ul>}
+      {r.notes.length > 0 && <ul className="mt-4 space-y-1 text-sm text-soft">{r.notes.map((n) => <li key={n}>{NOTES[n]}</li>)}</ul>}
     </section>
   )
 }
@@ -126,17 +126,17 @@ function Manual({ input, start, onSave }: { input: TargetInput; start: Pick<Targ
   const fields = ([['kcal', 'Calories'], ['protein_g', 'Protein (g)'], ['carbs_g', 'Carbs (g)'], ['fat_g', 'Fat (g)']] as const).filter(([k]) => adult || k === 'protein_g')
   return (
     <Card title="Your own numbers">
-      {!adult && <p className="text-sm text-zinc-300">{input.age === null ? 'Add your age in your profile to set calories.' : NOTES['under-18']}</p>}
+      {!adult && <p className="text-sm text-soft">{input.age === null ? 'Add your age in your profile to set calories.' : NOTES['under-18']}</p>}
       <div className="grid grid-cols-2 gap-3">
         {fields.map(([k, label]) => (
-          <label key={k}><Label>{label}</Label><TextInput inputMode="decimal" className="!bg-zinc-800" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+          <label key={k}><Label>{label}</Label><TextInput inputMode="decimal" className="!bg-control" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
         ))}
       </div>
-      <p className="text-sm text-zinc-400">Leave a box empty to skip that number.</p>
-      {bad && <p role="alert" className="text-sm text-amber-200">Use plain numbers, like 150.</p>}
-      {problem === 'below-floor' && <p role="alert" className="text-sm text-amber-200">SHEA doesn’t go below {calorieFloor(input.sex).toLocaleString()} calories. Eating less than that should be planned with a doctor or dietitian.</p>}
-      {problem === 'too-high' && <p role="alert" className="text-sm text-amber-200">That’s over 7,000 calories. Check the number.</p>}
-      {problem === 'macros-exceed' && <p role="alert" className="text-sm text-amber-200">Those macros add up to more than the calories. You can still save.</p>}
+      <p className="text-sm text-dim">Leave a box empty to skip that number.</p>
+      {bad && <p role="alert" className="text-sm text-mark">Use plain numbers, like 150.</p>}
+      {problem === 'below-floor' && <p role="alert" className="text-sm text-mark">SHEA doesn’t go below {calorieFloor(input.sex).toLocaleString()} calories. Eating less than that should be planned with a doctor or dietitian.</p>}
+      {problem === 'too-high' && <p role="alert" className="text-sm text-mark">That’s over 7,000 calories. Check the number.</p>}
+      {problem === 'macros-exceed' && <p role="alert" className="text-sm text-mark">Those macros add up to more than the calories. You can still save.</p>}
       <Button variant="primary" className="w-full" disabled={bad || empty || (problem !== null && problem !== 'macros-exceed')} onClick={() => onSave({ mode: 'manual', ...t })}>Use these from today</Button>
     </Card>
   )
@@ -158,10 +158,10 @@ function About({ unit, input }: { unit: Unit; input: TargetInput }) {
     <Card title="Based on">
       <dl>
         {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-t border-zinc-800 py-2.5 first:border-0"><dt className="text-zinc-400">{k}</dt><dd className="text-right">{v ?? 'Not set'}</dd></div>
+          <div key={k} className="flex justify-between gap-4 border-t border-line py-2.5 first:border-0"><dt className="text-dim">{k}</dt><dd className="text-right">{v ?? 'Not set'}</dd></div>
         ))}
       </dl>
-      <a href="#/profile" className="flex min-h-11 items-center text-amber-200">Change in your profile ›</a>
+      <a href="#/profile" className="flex min-h-11 items-center text-soft">Change in your profile ›</a>
     </Card>
   )
 }

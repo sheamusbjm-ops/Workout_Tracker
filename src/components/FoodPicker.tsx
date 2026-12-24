@@ -10,6 +10,7 @@ import { fmtAmount, macroText, mealLabel, parseAmount, portion, readMacros, serv
 import { FoodForm, MacroInputs } from './FoodForm'
 import { ScanButton } from './ScanButton'
 import { Button, Label, TextInput } from './ui'
+import { useOnce } from './useOnce'
 
 type View = { at: 'list' } | { at: 'amount'; food: FoodItem; quantity?: number; label?: string } | { at: 'create'; name: string; barcode: string } | { at: 'quick' }
 
@@ -23,24 +24,26 @@ export function FoodPicker({ profileId, day, meal, onClose }: {
   const [scanned, setScanned] = useState<string | null>(null)
   const [added, setAdded] = useState<string[]>([])
 
+  const once = useOnce()
+
   async function log(food: FoodItem, serving: Serving, quantity: number) {
     const saved = food.ref ? food : await saveFood(food)
     await addEntry({ profile_id: profileId, day, meal, food_ref: saved.ref, name: food.name, quantity, serving_label: serving.label, ...portion(food, serving, quantity) })
     setAdded((a) => [...a, food.name]); setQ(''); setView({ at: 'list' })
   }
-  async function again(e: FoodEntry) {
+  const again = (e: FoodEntry) => once(e.food_ref ?? e.name, async () => {
     const { id: _id, logged_at: _at, ...rest } = e
     await addEntry({ ...rest, day, meal })
     setAdded((a) => [...a, e.name])
-  }
+  })
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Add to ${mealLabel(meal)}`} className="fixed inset-0 z-20 flex flex-col bg-zinc-950 pt-safe">
+    <div role="dialog" aria-modal="true" aria-label={`Add to ${mealLabel(meal)}`} className="fixed inset-0 z-20 flex flex-col bg-ink pt-safe">
       <div className="mx-auto flex w-full max-w-xl items-center justify-between px-4 pt-3">
         {view.at === 'list'
           ? <h2 className="text-xl font-bold">Add to {mealLabel(meal).toLowerCase()}</h2>
-          : <button type="button" className="min-h-11 text-amber-200" onClick={() => setView({ at: 'list' })}>‹ Back</button>}
-        <Button variant={added.length ? 'primary' : 'ghost'} onClick={onClose}>{added.length ? 'Done' : 'Cancel'}</Button>
+          : <button type="button" className="min-h-11 text-soft" onClick={() => setView({ at: 'list' })}>‹ Back</button>}
+        <Button variant={added.length ? 'secondary' : 'ghost'} onClick={onClose}>{added.length ? 'Done' : 'Cancel'}</Button>
       </div>
       <div className="mx-auto min-h-0 w-full max-w-xl flex-1 overflow-y-auto px-4 pb-8 pt-3">
         {view.at === 'list' && (
@@ -60,15 +63,15 @@ export function FoodPicker({ profileId, day, meal, onClose }: {
           </>
         )}
         {view.at === 'quick' && (
-          <Quick meal={meal} onAdd={async (name, m) => {
+          <Quick meal={meal} onAdd={(name, m) => once('quick', async () => {
             await addEntry({ profile_id: profileId, day, meal, food_ref: null, name, quantity: 1, serving_label: '1 serving', ...m })
             setAdded((a) => [...a, name]); setView({ at: 'list' })
-          }} />
+          })} />
         )}
       </div>
       {added.length > 0 && view.at === 'list' && (
-        <div className="border-t border-zinc-800 bg-zinc-900 pb-safe">
-          <p role="status" className="px-4 py-3 text-center text-sm text-zinc-200">Added {added[added.length - 1]}{added.length > 1 && ` and ${added.length - 1} more`}</p>
+        <div className="border-t border-line bg-raised pb-safe">
+          <p role="status" className="px-4 py-3 text-center text-sm text-soft">Added {added[added.length - 1]}{added.length > 1 && ` and ${added.length - 1} more`}</p>
         </div>
       )}
     </div>
@@ -107,17 +110,17 @@ function FoodList({ profileId, day, meal, q, setQ, scanned, onScan, onAgain, onP
       {!searching && usual && usual.length > 0 && (
         <Section title="Your usuals">
           {usual.map((e) => (
-            <li key={e.id} className="flex items-center border-b border-zinc-900">
+            <li key={e.id} className="flex items-center border-b border-line">
               <button type="button" className="min-h-14 min-w-0 flex-1 py-2 text-left" onClick={async () => {
                 const food = await resolveFood(e.food_ref)
                 if (food) onPick({ at: 'amount', food, quantity: e.quantity, label: e.serving_label })
                 else onAgain(e)
               }}>
                 <span className="block truncate">{e.name}</span>
-                <span className="block truncate text-sm text-zinc-400">{fmtAmount(e.quantity, e.serving_label)} · {line(e.kcal, e.protein_g)}</span>
+                <span className="block truncate text-sm text-dim">{fmtAmount(e.quantity, e.serving_label)} · {line(e.kcal, e.protein_g)}</span>
               </button>
               <button type="button" aria-label={`Add ${e.name}, ${fmtAmount(e.quantity, e.serving_label)}`} onClick={() => onAgain(e)}
-                className="ml-3 h-11 w-11 shrink-0 rounded-full bg-zinc-100 text-2xl leading-none text-zinc-950 active:bg-zinc-300">+</button>
+                className="ml-3 h-11 w-11 shrink-0 rounded-full bg-control text-2xl leading-none active:bg-line">+</button>
             </li>
           ))}
         </Section>
@@ -133,7 +136,7 @@ function FoodList({ profileId, day, meal, q, setQ, scanned, onScan, onAgain, onP
       )}
       {more.length > 0 && <Section title="More from the USDA list">{more.map(row)}</Section>}
       {searching && !barcode && results.length === 0 && more.length === 0 && (
-        <p className="mt-4 text-zinc-300">No match for “{q.trim()}”. For a packaged food, scan the barcode, or copy the label with New food.</p>
+        <p className="mt-4 text-soft">No match for “{q.trim()}”. For a packaged food, scan the barcode, or copy the label with New food.</p>
       )}
       {barcode && results.length === 0 && <Online key={q.trim()} code={q.trim()} auto={scanned === q.trim()} line={line} onCreate={create} onPick={(food) => onPick({ at: 'amount', food })} />}
     </>
@@ -143,7 +146,7 @@ function FoodList({ profileId, day, meal, q, setQ, scanned, onScan, onAgain, onP
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h3 className="text-sm font-medium text-zinc-400">{title}</h3>
+      <h3 className="text-sm font-medium text-dim">{title}</h3>
       <ul>{children}</ul>
     </section>
   )
@@ -151,10 +154,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function FoodRow({ food, note, onClick }: { food: FoodItem; note: string; onClick: () => void }) {
   return (
-    <li className="border-b border-zinc-900">
+    <li className="border-b border-line">
       <button type="button" className="min-h-14 w-full py-2 text-left" onClick={onClick}>
-        <span className="block truncate">{food.name}{food.brand && <span className="text-zinc-400"> · {food.brand}</span>}</span>
-        <span className="block truncate text-sm text-zinc-400">{note}</span>
+        <span className="block truncate">{food.name}{food.brand && <span className="text-dim"> · {food.brand}</span>}</span>
+        <span className="block truncate text-sm text-dim">{note}</span>
       </button>
     </li>
   )
@@ -180,9 +183,9 @@ function Online({ code, auto, line, onCreate, onPick }: { code: string; auto: bo
 
   if (!allowed) {
     return (
-      <section className="mt-6 rounded-2xl bg-zinc-900 p-4">
+      <section className="mt-6 rounded-2xl bg-raised p-4">
         <h3 className="font-medium">Look up this barcode online?</h3>
-        <p className="mt-1 text-sm text-zinc-300">
+        <p className="mt-1 text-sm text-soft">
           This sends the barcode and your internet address to Open Food Facts, a free public food database.
           It never includes your food log, profile or workouts. After this, scanning a barcode looks it up right away. You can turn this off in Food targets.
         </p>
@@ -196,12 +199,12 @@ function Online({ code, auto, line, onCreate, onPick }: { code: string; auto: bo
         <Button className="w-full" disabled={auto || state === 'loading'} onClick={run}>{auto || state === 'loading' ? 'Looking it up…' : 'Look up this barcode online'}</Button>
       )}
       {typeof state === 'object' && !state.ok && (
-        <><p className="text-zinc-300">{LOOKUP_ERRORS[state.reason]}</p><Button className="mt-2 w-full" onClick={run}>Try again</Button><Button className="mt-2 w-full" onClick={onCreate}>Add it by hand</Button></>
+        <><p className="text-soft">{LOOKUP_ERRORS[state.reason]}</p><Button className="mt-2 w-full" onClick={run}>Try again</Button><Button className="mt-2 w-full" onClick={onCreate}>Add it by hand</Button></>
       )}
       {typeof state === 'object' && state.ok && (state.food
         ? <><ul><FoodRow food={state.food} note={`100 g · ${line(state.food.kcal, state.food.protein_g)}`} onClick={() => state.food && onPick(state.food)} /></ul><OffCredit /></>
         : <>
-            <p className="text-zinc-300">Open Food Facts doesn’t have full nutrition facts for this one. Add it from the label once, and it’ll be there next time you scan.</p>
+            <p className="text-soft">Open Food Facts doesn’t have full nutrition facts for this one. Add it from the label once, and it’ll be there next time you scan.</p>
             <Button variant="primary" className="mt-3 w-full" onClick={onCreate}>Add this food</Button>
           </>)}
     </section>
@@ -210,9 +213,9 @@ function Online({ code, auto, line, onCreate, onPick }: { code: string; auto: bo
 
 function OffCredit() {
   return (
-    <p className="mt-3 text-xs text-zinc-400">
-      Data from <a className="text-amber-200" href="https://openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, under the{' '}
-      <a className="text-amber-200" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>.
+    <p className="mt-3 text-xs text-dim">
+      Data from <a className="underline underline-offset-2" href="https://openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, under the{' '}
+      <a className="underline underline-offset-2" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>.
       Volunteers enter it, so check it against the label.
     </p>
   )
@@ -235,32 +238,32 @@ function Amount({ view, meal, onLog, onRemoved }: {
   return (
     <div>
       <h2 className="text-2xl font-bold">{food.name}</h2>
-      {food.brand && <p className="text-zinc-400">{food.brand}</p>}
+      {food.brand && <p className="text-dim">{food.brand}</p>}
       <div role="group" aria-label="Serving" className="mt-4 flex flex-wrap gap-2">
         {choices.map((c) => (
           <button key={c.label} type="button" aria-pressed={c === serving}
-            className={`min-h-11 rounded-xl px-4 ${c === serving ? 'bg-zinc-100 font-medium text-zinc-950' : 'bg-zinc-800'}`}
+            className={`min-h-11 rounded-xl px-4 ${c === serving ? 'bg-soft font-medium text-ink' : 'bg-control'}`}
             onClick={() => { setServing(c); setText(c.label === 'g' ? '100' : '1') }}>
             {c.label === 'g' ? 'Grams' : c.label}
           </button>
         ))}
       </div>
       <div className="mt-4 flex items-center gap-2">
-        <button type="button" aria-label="Less" className="h-14 w-14 rounded-xl bg-zinc-800 text-2xl active:bg-zinc-700" onClick={() => nudge(-step)}>−</button>
+        <button type="button" aria-label="Less" className="h-14 w-14 rounded-xl bg-control text-2xl active:bg-line" onClick={() => nudge(-step)}>−</button>
         <input inputMode="decimal" aria-label={serving.label === 'g' ? 'Grams' : 'How many servings'} value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()}
-          className="h-14 min-w-0 flex-1 rounded-xl bg-zinc-900 text-center text-2xl font-semibold tabular-nums outline-none focus:ring-2 focus:ring-zinc-400" />
-        <button type="button" aria-label="More" className="h-14 w-14 rounded-xl bg-zinc-800 text-2xl active:bg-zinc-700" onClick={() => nudge(step)}>+</button>
+          className="h-14 min-w-0 flex-1 rounded-xl bg-raised text-center text-2xl font-semibold tabular-nums outline-none focus:ring-2 focus:ring-dim" />
+        <button type="button" aria-label="More" className="h-14 w-14 rounded-xl bg-control text-2xl active:bg-line" onClick={() => nudge(step)}>+</button>
       </div>
       <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
         {([['Calories', Math.round(m.kcal)], ['Protein', `${Math.round(m.protein_g)} g`], ['Carbs', `${Math.round(m.carbs_g)} g`], ['Fat', `${Math.round(m.fat_g)} g`]] as const).map(([k, v]) => (
-          <div key={k} className="flex flex-col-reverse rounded-xl bg-zinc-900 py-3"><dt className="text-xs text-zinc-400">{k}</dt><dd className="text-lg font-semibold tabular-nums">{v}</dd></div>
+          <div key={k} className="flex flex-col-reverse rounded-xl bg-raised py-3"><dt className="text-xs text-dim">{k}</dt><dd className="text-lg font-semibold tabular-nums">{v}</dd></div>
         ))}
       </dl>
       <Button variant="primary" className="mt-4 min-h-14 w-full text-lg" disabled={!ok || busy}
         onClick={async () => { if (!ok) return; setBusy(true); await onLog(food, serving, quantity) }}>Add to {mealLabel(meal).toLowerCase()}</Button>
       {food.source === 'off' && <OffCredit />}
       {food.ref?.startsWith('food:') && (
-        <button type="button" className="mt-4 min-h-11 w-full text-sm text-zinc-400"
+        <button type="button" className="mt-4 min-h-11 w-full text-sm text-dim"
           onClick={async () => { if (confirm(`Remove ${food.name} from your foods? Days you already logged stay as they are.`)) { await archiveFood(food.ref!); onRemoved() } }}>
           Remove from my foods
         </button>
@@ -276,7 +279,7 @@ function Quick({ meal, onAdd }: { meal: Meal; onAdd: (name: string, m: Macros) =
   return (
     <div className="space-y-3">
       <h2 className="text-2xl font-bold">Quick add</h2>
-      <p className="text-sm text-zinc-400">For a meal out or a rough guess. Only calories are needed.</p>
+      <p className="text-sm text-dim">For a meal out or a rough guess. Only calories are needed.</p>
       <MacroInputs value={macros} onChange={setMacros} />
       <label className="block"><Label>Name (optional)</Label><TextInput placeholder="Dinner out" value={name} onChange={(e) => setName(e.target.value)} /></label>
       <Button variant="primary" className="min-h-14 w-full" disabled={!m} onClick={() => m && onAdd(name.trim() || 'Quick add', m)}>Add to {mealLabel(meal).toLowerCase()}</Button>

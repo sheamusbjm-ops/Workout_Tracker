@@ -5,7 +5,8 @@ import { CoachAvatar } from '../components/CoachAvatar'
 import { BackupPrompt } from '../components/DataSection'
 import { ExerciseIcon } from '../components/ExerciseIcon'
 import { InstallHint } from '../components/InstallHint'
-import { ActionButton, ActionLink, cardClass, Eyebrow, Hero, TabPage } from '../components/kit'
+import { ActionButton, ActionLink, cardClass, Eyebrow, Hero } from '../components/kit'
+import { Page } from '../components/Page'
 import { useToday } from '../components/useToday'
 import { weekOpened } from '../db/coach'
 import { db } from '../db/db'
@@ -57,7 +58,7 @@ export function Train() {
     }
   }, [today])
 
-  if (!home) return <TabPage title="SHEA">{null}</TabPage>
+  if (!home) return <Page title="SHEA">{null}</Page>
   const { profile, active, days, counts, next, preview, now, streak, week, last } = home
 
   async function start(dayId: number | null) {
@@ -68,7 +69,7 @@ export function Train() {
 
   const since = sinceTile(last?.ago ?? null)
   return (
-    <TabPage title="SHEA" action={<Links name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
+    <Page title="SHEA" action={<Links name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
       <Quote />
       {active ? <InProgress workout={active} now={now} /> : (
         <Hero>
@@ -107,7 +108,7 @@ export function Train() {
         )}
       </>}
       <a href="#/splits" className="mt-2 flex min-h-12 items-center justify-center text-dim">Edit split and days</a>
-    </TabPage>
+    </Page>
   )
 }
 

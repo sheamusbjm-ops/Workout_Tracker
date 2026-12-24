@@ -13,9 +13,9 @@ export function ChangeCard({ change: c, now }: { change: CoachChange; now: numbe
   const canUndo = c.status === 'accepted' && (c.decided_at ?? 0) > now - 14 * DAY_MS
 
   return (
-    <section className={`rounded-2xl border p-4 ${c.status === 'proposed' ? 'border-zinc-700 bg-zinc-900' : 'border-zinc-800 bg-zinc-900/50'}`}>
+    <section className={`rounded-2xl border p-4 ${c.status === 'proposed' ? 'border-line bg-raised' : 'border-line bg-raised/50'}`}>
       <h3 className="font-semibold">{c.title}</h3>
-      <p className="mt-1 text-sm text-zinc-400">{c.reason}</p>
+      <p className="mt-1 text-sm text-dim">{c.reason}</p>
       {c.status === 'proposed' && !outdated && (
         <div className="mt-3 flex gap-2">
           <Button variant="primary" className="flex-1" disabled={busy}
@@ -23,15 +23,15 @@ export function ChangeCard({ change: c, now }: { change: CoachChange; now: numbe
           <Button disabled={busy} onClick={() => run(() => skipChange(c.id))}>Not now</Button>
         </div>
       )}
-      {outdated && <p role="status" className="mt-3 text-sm text-zinc-300">Your routine has changed since I suggested this, so I left it alone.</p>}
+      {outdated && <p role="status" className="mt-3 text-sm text-soft">Your routine has changed since I suggested this, so I left it alone.</p>}
       {c.status === 'accepted' && (
-        <div className="mt-3 flex items-center gap-3 border-t border-zinc-800 pt-3 text-sm">
-          <p role="status" className="flex-1"><strong className="font-semibold">Done.</strong> <span className="text-zinc-300">{changeEffect(c.change)}</span></p>
-          {canUndo && <button type="button" disabled={busy} className="min-h-10 px-2 text-amber-200" onClick={() => run(() => undoChange(c.id))}>Undo</button>}
+        <div className="mt-3 flex items-center gap-3 border-t border-line pt-3 text-sm">
+          <p role="status" className="flex-1"><strong className="font-semibold">Done.</strong> <span className="text-soft">{changeEffect(c.change)}</span></p>
+          {canUndo && <button type="button" disabled={busy} className="min-h-11 px-2 text-soft" onClick={() => run(() => undoChange(c.id))}>Undo</button>}
         </div>
       )}
-      {c.status === 'skipped' && <p role="status" className="mt-3 text-sm text-zinc-500">Skipped. Your routine stays as it was.</p>}
-      {c.status === 'undone' && <p role="status" className="mt-3 text-sm text-zinc-500">Undone.</p>}
+      {c.status === 'skipped' && <p role="status" className="mt-3 text-sm text-dim">Skipped. Your routine stays as it was.</p>}
+      {c.status === 'undone' && <p role="status" className="mt-3 text-sm text-dim">Undone.</p>}
     </section>
   )
 }

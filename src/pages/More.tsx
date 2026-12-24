@@ -12,17 +12,17 @@ const ITEMS = [
 export function More() {
   return (
     <Page title="More">
-      <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-2xl bg-zinc-900">
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-raised">
         {ITEMS.map((it) => (
           <li key={it.href}>
-            <a href={it.href} className="flex min-h-16 items-center gap-4 px-4 active:bg-zinc-800">
-              <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-zinc-300" fill="none" stroke="currentColor" strokeWidth={1.7}
+            <a href={it.href} className="flex min-h-16 items-center gap-4 px-4 active:bg-control">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-soft" fill="none" stroke="currentColor" strokeWidth={1.7}
                 strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={it.icon} /></svg>
               <span className="flex-1">
                 <span className="block font-medium">{it.title}</span>
-                <span className="block text-sm text-zinc-400">{it.note}</span>
+                <span className="block text-sm text-dim">{it.note}</span>
               </span>
-              <span className="text-zinc-500" aria-hidden>›</span>
+              <span className="text-dim" aria-hidden>›</span>
             </a>
           </li>
         ))}

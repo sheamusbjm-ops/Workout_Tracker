@@ -14,29 +14,29 @@ export function MyFoods() {
   if (!foods) return null
   return (
     <Page title="My foods" back={<BackLink href="#/food">Food</BackLink>}>
-      <a href="#/food/new" className="flex min-h-14 items-center justify-center rounded-xl bg-zinc-100 text-lg font-semibold text-zinc-950 active:bg-zinc-300">Add a food</a>
+      <a href="#/food/new" className="flex min-h-14 items-center justify-center rounded-xl bg-accent text-lg font-semibold text-on-accent active:brightness-90">Add a food</a>
       {foods.length === 0 && <div className="mt-3"><Empty>Foods you make, scan or look up are kept here, ready to log again.</Empty></div>}
       {foods.length > 8 && <TextInput className="mt-3" placeholder="Search my foods" aria-label="Search my foods" value={q} onChange={(e) => setQ(e.target.value)} />}
       <ul className="mt-3">
         {shown.map((f) => {
           const { macros, serving } = perServing(f)
           return (
-            <li key={f.ref} className="border-b border-zinc-900">
-              <a href={`#/food/edit/${f.ref!.replace('food:', '')}`} className="flex min-h-14 items-center gap-3 py-2 active:bg-zinc-900">
+            <li key={f.ref} className="border-b border-line">
+              <a href={`#/food/edit/${f.ref!.replace('food:', '')}`} className="flex min-h-14 items-center gap-3 py-2 active:bg-raised">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{f.name}{f.brand && <span className="text-zinc-400"> · {f.brand}</span>}</span>
-                  <span className="block truncate text-sm text-zinc-400">{serving.label} · {Math.round(macros.kcal)} cal · {Math.round(macros.protein_g)} g protein</span>
+                  <span className="block truncate">{f.name}{f.brand && <span className="text-dim"> · {f.brand}</span>}</span>
+                  <span className="block truncate text-sm text-dim">{serving.label} · {Math.round(macros.kcal)} cal · {Math.round(macros.protein_g)} g protein</span>
                 </span>
-                <span className="text-zinc-500" aria-hidden>›</span>
+                <span className="text-dim" aria-hidden>›</span>
               </a>
             </li>
           )
         })}
       </ul>
-      {q.trim() && shown.length === 0 && <p className="mt-3 text-zinc-300">None of your foods match “{q.trim()}”.</p>}
+      {q.trim() && shown.length === 0 && <p className="mt-3 text-soft">None of your foods match “{q.trim()}”.</p>}
       {foods.some((f) => f.source === 'off') && (
-        <p className="mt-4 text-xs text-zinc-400">Foods found by barcode come from <a className="text-amber-200" href="https://openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, under the{' '}
-          <a className="text-amber-200" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>.</p>
+        <p className="mt-4 text-xs text-dim">Foods found by barcode come from <a className="underline underline-offset-2" href="https://openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, under the{' '}
+          <a className="underline underline-offset-2" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">Open Database License</a>.</p>
       )}
     </Page>
   )
@@ -52,7 +52,7 @@ export function EditFood({ id }: { id: number | null }) {
         <>
           <FoodForm food={food} submit="Save" onSaved={done} />
           {food?.ref && (
-            <Button variant="ghost" className="mt-2 w-full !text-red-400" onClick={async () => {
+            <Button variant="ghost" className="mt-2 w-full !text-mark" onClick={async () => {
               if (confirm(`Remove ${food.name} from your foods? Days you already logged stay as they are.`)) { await archiveFood(food.ref!); done() }
             }}>Remove from my foods</Button>
           )}

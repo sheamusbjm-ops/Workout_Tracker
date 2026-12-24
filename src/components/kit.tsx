@@ -16,21 +16,6 @@ export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?:
   )
 }
 
-/** A main tab: big serif title, cards underneath. */
-export function TabPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="min-h-dvh bg-ink text-base text-soft">
-      <main className="mx-auto max-w-xl px-4 pt-safe pb-28">
-        <header className="flex min-h-11 items-center justify-between gap-3 pt-5 pb-3">
-          <h1 className="font-title text-4xl font-bold tracking-tight">{title}</h1>
-          {action}
-        </header>
-        {children}
-      </main>
-    </div>
-  )
-}
-
 /** Small capitals behind two slashes. */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (

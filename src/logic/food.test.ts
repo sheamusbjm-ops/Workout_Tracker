@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMMON_FOODS, loadUsdaFoods, searchFoods } from './commonFoods'
-import { addDays, dayKey, dayLabel, dayRange } from './day'
+import { addDays, dayKey, dayLabel, dayRange, mealFrom } from './day'
 import { fmtAmount, GRAMS, parseAmount, perServing, portion, servingChoices, sumMacros } from './macros'
 import { parseOffProduct, rateLimiter } from './openFoodFacts'
 
@@ -86,4 +86,11 @@ describe('Open Food Facts', () => {
     const ok = rateLimiter(2, 1000)
     expect([ok(0), ok(1), ok(2), ok(1001)]).toEqual([true, true, false, true])
   })
+})
+
+it('names an earlier meal by its day', () => {
+  const from = (d: string) => mealFrom('dinner', d, '2026-12-24')
+  expect(from('2026-12-23')).toBe('yesterday’s dinner')
+  expect(from('2026-12-21')).toBe('Monday’s dinner')
+  expect(from('2026-12-17')).toBe('dinner from Dec 17')
 })

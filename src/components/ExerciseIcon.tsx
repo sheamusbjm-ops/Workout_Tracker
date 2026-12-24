@@ -53,7 +53,7 @@ export function ExerciseIcon({ name, className = 'h-7 w-7' }: { name: string; cl
   const key = exerciseIcon(name)
   if (!key) return null
   return (
-    <svg viewBox="0 0 24 24" className={`shrink-0 text-zinc-300 ${className}`} fill="none" stroke="currentColor"
+    <svg viewBox="0 0 24 24" className={`shrink-0 text-soft ${className}`} fill="none" stroke="currentColor"
       strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {ICONS[key]}
     </svg>

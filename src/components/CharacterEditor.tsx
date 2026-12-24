@@ -19,7 +19,7 @@ export function CharacterEditor({ profile }: { profile: Profile }) {
     await updateProfile(profile.id, { player_look })
     setBase((b) => ({ n: b.n + 1, look: readLook(player_look) }))
   }
-  const offer = 'flex min-h-14 w-full items-center gap-3 rounded-xl bg-zinc-800 px-3 py-2 text-left active:bg-zinc-700'
+  const offer = 'flex min-h-14 w-full items-center gap-3 rounded-xl bg-control px-3 py-2 text-left active:bg-line'
   return (
     <div className="space-y-4">
       {before !== undefined ? (
@@ -30,7 +30,7 @@ export function CharacterEditor({ profile }: { profile: Profile }) {
       ) : earlier && (
         <button type="button" className={offer} onClick={async () => { const was = profile.player_look; await put(earlier); setBefore(was) }}>
           <PlayerAvatar size={44} look={earlier} alt="" />
-          <span><span className="block font-medium">Use the look you made before</span><span className="block text-sm text-zinc-400">You can keep changing it after</span></span>
+          <span><span className="block font-medium">Use the look you made before</span><span className="block text-sm text-dim">You can keep changing it after</span></span>
         </button>
       )}
       <CharacterBuilder key={base.n} start={base.look} gold={gold} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />

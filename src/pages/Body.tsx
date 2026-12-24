@@ -63,11 +63,11 @@ export function Body() {
           )}
           <ul className="mt-3">
             {[...rows].reverse().slice(0, limit).map((r) => (
-              <li key={r.id} className="flex min-h-12 items-center justify-between border-b border-zinc-900">
-                <span>{fmtDate(r.date)}{r.source === 'apple_health' && <span className="block text-xs text-zinc-500">Apple Health</span>}</span>
+              <li key={r.id} className="flex min-h-12 items-center justify-between border-b border-line">
+                <span>{fmtDate(r.date)}{r.source === 'apple_health' && <span className="block text-xs text-dim">Apple Health</span>}</span>
                 <span className="flex items-center gap-3 tabular-nums">
-                  {fmtWeight(r.weight)} {r.unit}{r.fat_percent !== null && <span className="text-zinc-400">{r.fat_percent}%</span>}
-                  <button type="button" aria-label={`Delete ${fmtDate(r.date)} entry`} className="h-10 w-10 text-zinc-400"
+                  {fmtWeight(r.weight)} {r.unit}{r.fat_percent !== null && <span className="text-dim">{r.fat_percent}%</span>}
+                  <button type="button" aria-label={`Delete ${fmtDate(r.date)} entry`} className="h-11 w-11 text-dim"
                     onClick={() => confirm('Delete this entry?') && deleteBodyWeight(r.id)}>✕</button>
                 </span>
               </li>

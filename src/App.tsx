@@ -102,11 +102,11 @@ function Screens() {
   const settings = useSettings()
   const interviewDue = useInterviewDue()
   const interview = route === '/interview' || (route === '/' && interviewDue === true)
-  if (route === '/' && interviewDue === undefined) return <div className="min-h-full bg-zinc-950" />
-  if (interview) return <div className="min-h-full bg-zinc-950 text-zinc-100"><Interview /></div>
+  if (route === '/' && interviewDue === undefined) return <div className="min-h-full bg-ink" />
+  if (interview) return <div className="min-h-full bg-ink text-soft"><Interview /></div>
   return (
     <RestTimerProvider sound={settings.restSound}>
-      <div className="min-h-full bg-zinc-950 text-zinc-100">
+      <div className="min-h-full bg-ink text-soft">
         <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
         {/* The workout screen is full height and has its own rest timer. Minimizing it brings the tabs back. */}
         {!/^\/workout\/\d+$/.test(route) && <><RestBar /><BottomNav route={route} /></>}
