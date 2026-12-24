@@ -12,6 +12,7 @@ import { Interview } from './pages/Interview'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
+import { MyGym } from './pages/MyGym'
 import { Coach } from './pages/Coach'
 import { CoachWeek } from './pages/CoachWeek'
 import { CoachLook } from './pages/CoachLook'
@@ -66,10 +67,11 @@ function Screen({ route }: { route: string }) {
       return <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
+    case 'gym': return <MyGym />
     case 'coach':
       if (param === 'look') return <CoachLook />
       return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
-    case 'done': return num ? <WorkoutDone id={num} /> : <Train />
+    case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Train />
     default: return <Train />
   }
 }
@@ -104,8 +106,8 @@ function Screens() {
     <RestTimerProvider sound={settings.restSound}>
       <div className="min-h-full bg-zinc-950 text-zinc-100">
         <Suspense fallback={null}><Screen key={route} route={route} /></Suspense>
-        <RestBar />
-        <BottomNav route={route} />
+        {/* The workout screen is full height and has its own rest timer. Minimizing it brings the tabs back. */}
+        {!/^\/workout\/\d+$/.test(route) && <><RestBar /><BottomNav route={route} /></>}
       </div>
     </RestTimerProvider>
   )

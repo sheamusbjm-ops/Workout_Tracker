@@ -1,5 +1,6 @@
 // Building blocks of the redesigned screens. Colors and font come from src/theme.css.
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { CoachTip } from '../logic/coach'
 import type { Result } from '../logic/compare'
 import { fmtResult } from '../logic/fmtResult'
 import { CoachAvatar } from './CoachAvatar'
@@ -9,7 +10,7 @@ export function Screen({ children, dock = 'nav' }: { children: ReactNode; dock?:
   const room = { nav: 'pb-28', pinned: 'pb-56', workout: 'pb-80' }[dock]
   return (
     <div className="min-h-dvh bg-ink text-base text-soft">
-      <main className={`mx-auto max-w-xl px-5 pt-safe min-[390px]:px-6 ${room}`}>{children}</main>
+      <main className={`mx-auto max-w-xl px-5 min-[390px]:px-6 ${dock === 'workout' ? '' : 'pt-safe'} ${room}`}>{children}</main>
     </div>
   )
 }
@@ -109,4 +110,16 @@ export function Check({ className = 'h-5 w-5' }: { className?: string }) {
 /** A result, or a dash when there is none. */
 export function ResultText({ result, assisted = false }: { result: Result | null; assisted?: boolean }) {
   return result ? <>{fmtResult(result, assisted)}</> : <span className="text-dim"><span aria-hidden>–</span><span className="sr-only">none</span></span>
+}
+
+/** What the built-in coach noticed, as plain text. */
+export function CoachTips({ tips, limit = 4 }: { tips: CoachTip[]; limit?: number }) {
+  if (tips.length === 0) return null
+  return (
+    <Section title="From SHEA">
+      <Rows>
+        {tips.slice(0, limit).map((t) => <li key={t.id} className="py-3"><p>{t.title}</p><p className="mt-0.5 text-sm text-dim">{t.body}</p></li>)}
+      </Rows>
+    </Section>
+  )
 }

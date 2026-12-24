@@ -1,31 +1,31 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import { ActionLink, Check, CoachTips, PinnedAction, QuietButton, ResultText, Rows, Screen, Section } from '../components/kit'
+import { TYPE_LABEL } from '../components/SetTable'
 import { db } from '../db/db'
 import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { emptyReview, recentReviews, saveReview } from '../db/review'
 import { setWorkoutTimes } from '../db/session'
-import type { LiftFeel, WorkoutReview } from '../db/types'
+import { workoutRecap, type RecapRow } from '../db/train'
+import type { LiftFeel, WorkoutReview, WorkoutSet } from '../db/types'
+import { fmtDate, fmtDuration, fmtWeight, plural } from '../format'
 import { coachTips, type CoachTip } from '../logic/coach'
+import { fmtComparison } from '../logic/fmtResult'
 import { summarize } from '../logic/stats'
-import { ExerciseIcon } from '../components/ExerciseIcon'
-import { fmtWeight } from '../format'
 import { useMuscleStats } from './Muscles'
 
-export function WorkoutDone({ id }: { id: number }) {
+/** Recap of a stored workout. `fresh` = opened straight after finishing, so Done leads back to Train. */
+export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean }) {
   const data = useLiveQuery(async () => {
     const w = await db.workouts.get(id)
     if (!w) return null
-    const wes = await db.workout_exercises.where('workout_id').equals(id).sortBy('position')
-    const exercises = await db.exercises.bulkGet(wes.map((x) => x.exercise_id))
-    const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((x) => x.id)).toArray()
-    const review = (await db.workout_reviews.get(id)) ?? emptyReview(id, w.profile_id)
     const history = await recentReviews(w.profile_id, 10)
     const feelIds = new Set(history.flatMap((r) => Object.keys(r.lift_feel ?? {}).map(Number)))
-    const named = await db.exercises.bulkGet([...feelIds])
+    const named = (await db.exercises.bulkGet([...feelIds])).filter((e) => e !== undefined)
     return {
-      w, review, history, sets,
-      exercises: exercises.filter((e) => e !== undefined),
-      names: new Map(named.filter((e) => e !== undefined).map((e) => [e!.id, e!.name])),
+      w, history, rows: await workoutRecap(id),
+      review: (await db.workout_reviews.get(id)) ?? emptyReview(id, w.profile_id),
+      names: new Map(named.map((e) => [e.id, e.name])),
     }
   }, [id])
   const stats = useMuscleStats()
@@ -38,42 +38,58 @@ export function WorkoutDone({ id }: { id: number }) {
     return coachTips({ reviews: data.history, exerciseNames: data.names, lowVolumeMuscles: low, now })
   }, [data, stats, now])
 
-  if (!data) return null
-  const { w, review, sets, exercises } = data
-  const summary = summarize(sets)
-  const minutes = w.ended_at ? Math.round((w.ended_at - w.started_at) / 60000) : 0
+  if (data === undefined) return <Screen>{null}</Screen>
+  if (data === null) return <Screen><p className="pt-10">Workout not found. <a className="underline underline-offset-4" href="#/">Back to Train</a></p></Screen>
+  const { w, review, rows } = data
+  if (w.ended_at === null) {
+    return <Screen><p className="pt-10">This workout isn’t finished yet. <a className="underline underline-offset-4" href={`#/workout/${id}`}>Open it</a></p></Screen>
+  }
+
+  const sets = rows.flatMap((r) => r.sets)
+  const summary = summarize(rows.filter((r) => !r.exercise?.is_assisted).flatMap((r) => r.sets))
+  const working = summarize(sets).workingSets
+  const units = new Set(sets.filter((s) => s.weight !== null).map((s) => s.unit))
+  const minutes = Math.round((w.ended_at - w.started_at) / 60000)
   const save = (c: Partial<WorkoutReview>) => saveReview(id, w.profile_id, c)
   const setMinutes = (m: number) => setWorkoutTimes(id, w.started_at, Math.max(1, m) * 60000)
-  const unit = sets[0]?.unit ?? 'lb'
-  const lifts = exercises.filter((e) => !e.cardio)
+  const lifts = rows.filter((r) => r.exercise && !r.exercise.cardio)
+  const facts = [
+    fmtDuration(w.ended_at - w.started_at), plural(working, 'working set'),
+    // Adding pounds to kilos would make up a number.
+    summary.volume > 0 && units.size === 1 && `${Math.round(summary.volume).toLocaleString()} ${[...units][0]} lifted`,
+  ].filter(Boolean).join(' · ')
 
   return (
-    <main className="mx-auto max-w-xl px-4 pt-safe pb-28">
-      <section className="relative mt-6 overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950 p-5">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-amber-500/25 blur-3xl" />
-        <p className="relative text-xs font-medium uppercase tracking-[0.2em] text-amber-200">Workout complete</p>
-        <h1 className="relative mt-1 text-3xl font-bold">{w.title}</h1>
-        <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
-          <Stat value={String(summary.workingSets)} label={summary.workingSets === 1 ? 'working set' : 'working sets'} />
-          <Stat value={`${fmtWeight(Math.round(summary.volume))}`} label={`${unit} moved`} />
-          <Stat value={String(exercises.length)} label={exercises.length === 1 ? 'exercise' : 'exercises'} />
-        </div>
-      </section>
+    <Screen dock="pinned">
+      <p className="flex items-center gap-2 pt-7"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-soft text-ink"><Check className="h-4 w-4" /></span>Saved on this phone</p>
+      <h1 className="mt-3 text-[1.75rem] font-semibold leading-tight">{w.title}</h1>
+      <p className="mt-1.5 text-dim">{fmtDate(w.started_at)}</p>
+      <p className="text-dim">{facts}</p>
 
-      <Card title="Duration">
+      {rows.length > 0 && (
+        <Section title="Previous vs. Current">
+          <p className="pb-3 text-sm text-dim">Your heaviest set of each exercise. Tap one to see every set.</p>
+          <Rows>{rows.map((r) => <ExerciseResult key={r.weId} row={r} />)}</Rows>
+          <a href={`#/workout/${id}`} className="mt-1 flex min-h-13 items-center text-dim underline underline-offset-4">Edit sets</a>
+        </Section>
+      )}
+
+      <Section title="Duration">
         <div className="flex items-center gap-2">
-          <button type="button" className="h-12 w-12 rounded-xl bg-zinc-800 text-xl" aria-label="5 minutes less" onClick={() => setMinutes(minutes - 5)}>−</button>
-          <label className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-950/60">
+          <QuietButton className="h-13 w-14 text-2xl" aria-label="5 minutes less" onClick={() => setMinutes(minutes - 5)}>−</QuietButton>
+          <label className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-raised">
             <input type="number" inputMode="numeric" aria-label="Duration in minutes" key={minutes} defaultValue={minutes}
-              className="h-12 w-20 bg-transparent text-center text-2xl font-semibold tabular-nums outline-none"
+              className="h-13 w-20 bg-transparent text-right text-xl font-semibold tabular-nums outline-none"
               onBlur={(e) => { const m = parseInt(e.target.value, 10); if (Number.isFinite(m) && m !== minutes) void setMinutes(m) }} />
-            <span className="text-zinc-400">min</span>
+            <span className="flex-1 text-dim">min</span>
           </label>
-          <button type="button" className="h-12 w-12 rounded-xl bg-zinc-800 text-xl" aria-label="5 minutes more" onClick={() => setMinutes(minutes + 5)}>+</button>
+          <QuietButton className="h-13 w-14 text-2xl" aria-label="5 minutes more" onClick={() => setMinutes(minutes + 5)}>+</QuietButton>
         </div>
-      </Card>
+      </Section>
 
-      <Card title="Quick check-in" note="Optional. Your answers help the coach tune your plan.">
+      <Section title="Quick check-in" aside="Optional">
+        <p className="pb-4 text-sm text-dim">Your answers help the coach tune your plan.</p>
+        <div className="space-y-5">
         <Chips label="How hard was it overall?" value={review.effort} onChange={(v) => save({ effort: v })}
           options={[[4, 'Easy'], [6, 'Moderate'], [8, 'Hard'], [10, 'All out']]} />
         <Chips label="Energy" value={review.energy} onChange={(v) => save({ energy: v })}
@@ -88,81 +104,72 @@ export function WorkoutDone({ id }: { id: number }) {
           options={[['empty', 'Quiet'], ['some', 'Normal'], ['packed', 'Packed']]} />
         <Chips label="Any pain or tweaks?" value={review.pain} onChange={(v) => save({ pain: v })}
           options={[['none', 'None'], ['minor', 'A little'], ['yes', 'Yes']]} />
-      </Card>
+        </div>
+      </Section>
 
       {lifts.length > 0 && (
-        <Card title="How did each lift feel?">
-          <ul className="space-y-3">
-            {lifts.map((e) => (
+        <Section title="How did each lift feel?">
+          <ul className="space-y-5">
+            {lifts.map(({ exercise: e }) => e && (
               <li key={e.id}>
-                <div className="mb-1.5 flex items-center gap-2 text-sm">
-                  <ExerciseIcon name={e.name} className="h-5 w-5" /><span>{e.name}</span>
-                </div>
+                <p className="mb-2">{e.name}</p>
                 <Chips value={review.lift_feel?.[e.id] ?? null}
                   onChange={(v) => { const f = { ...review.lift_feel }; if (v) f[e.id] = v; else delete f[e.id]; void save({ lift_feel: f }) }}
                   options={[['easy', 'Easy'], ['solid', 'Solid'], ['grind', 'Grind'], ['pain', 'Hurt']] as [LiftFeel, string][]} />
               </li>
             ))}
           </ul>
-        </Card>
+        </Section>
       )}
 
-      <Card title="Anything else?">
+      <Section title="Anything else?">
         <textarea rows={2} defaultValue={review.notes} placeholder="Felt strong, tweaked my shoulder, gym music was terrible…"
-          className="w-full rounded-xl bg-zinc-950/60 p-3 outline-none focus:ring-2 focus:ring-zinc-500"
+          className="w-full rounded-xl bg-raised p-3 outline-none placeholder:text-dim focus:ring-2 focus:ring-soft"
           onBlur={(e) => e.target.value !== review.notes && save({ notes: e.target.value })} />
-      </Card>
+      </Section>
 
-      <CoachCard tips={tips} />
+      <CoachTips tips={tips} />
 
-      <a href={`#/history/${id}`}
-        className="mt-5 flex min-h-14 items-center justify-center rounded-2xl bg-zinc-100 text-lg font-semibold text-zinc-950 active:bg-zinc-300">
-        Done
-      </a>
-    </main>
+      <PinnedAction><ActionLink href={fresh ? '#/' : `#/history/${id}`}>Done</ActionLink></PinnedAction>
+    </Screen>
   )
 }
 
-export function CoachCard({ tips, limit = 4 }: { tips: CoachTip[]; limit?: number }) {
-  if (tips.length === 0) return null
+function ExerciseResult({ row }: { row: RecapRow }) {
+  const { exercise, variant, sets, previous, current, change } = row
+  const assisted = !!exercise?.is_assisted
+  const unit = current?.unit ?? 'lb'
   return (
-    <section aria-label="Coach" className="mt-4 rounded-2xl bg-zinc-900 p-4">
-      <h2 className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-zinc-400">
-        <svg viewBox="0 0 24 24" className="h-4 w-4 text-amber-200" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z" /><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z" /></svg>
-        Coach
-      </h2>
-      <ul className="mt-2 space-y-3">
-        {tips.slice(0, limit).map((t) => (
-          <li key={t.id} className="flex gap-3">
-            <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${t.tone === 'heads-up' ? 'bg-amber-400' : t.tone === 'good' ? 'bg-zinc-100' : 'bg-sky-400'}`} />
-            <div>
-              <p className="font-medium">{t.title}</p>
-              <p className="text-sm text-zinc-400">{t.body}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <li>
+      <details className="group">
+        <summary className="cursor-pointer list-none py-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center justify-between gap-3">
+            <span>{exercise?.name ?? 'Unknown exercise'}{variant && <span className="block text-sm text-dim">{variant}</span>}</span>
+            <span aria-hidden className="text-dim transition-transform group-open:rotate-90">›</span>
+          </span>
+          <span className="mt-2 grid grid-cols-2 gap-4 tabular-nums">
+            <span><span className="block text-sm text-dim">Previous</span><ResultText result={previous} assisted={assisted} /></span>
+            <span className="text-right"><span className="block text-sm text-dim">Current</span><span className="font-semibold"><ResultText result={current} assisted={assisted} /></span></span>
+          </span>
+          {current && <span className="mt-1 block text-right text-sm text-dim">{fmtComparison(change, unit, assisted)}</span>}
+        </summary>
+        <ol className="pb-3" aria-label={`Every set of ${exercise?.name ?? 'this exercise'}`}>
+          {sets.map((s) => <SetLine key={s.id} s={s} cardio={!!exercise?.cardio} assisted={assisted} />)}
+        </ol>
+      </details>
+    </li>
   )
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function SetLine({ s, cardio, assisted }: { s: WorkoutSet; cardio: boolean; assisted: boolean }) {
+  const value = cardio
+    ? `${s.duration_seconds !== null ? `${Math.round(s.duration_seconds / 6) / 10} min` : '–'}${s.distance !== null ? ` · ${fmtWeight(s.distance)} ${s.unit === 'kg' ? 'km' : 'mi'}` : ''}`
+    : `${fmtWeight(s.weight)}${s.weight !== null ? ` ${s.unit}${assisted ? ' assist' : ''}` : ''} × ${s.reps ?? '–'}`
+  const notes = [s.type !== 'normal' && TYPE_LABEL[s.type], s.rpe !== null && `RPE ${s.rpe}`].filter(Boolean).join(', ')
   return (
-    <div className="rounded-2xl bg-zinc-950/50 px-2 py-3">
-      <div className="text-xl font-semibold tabular-nums">{value}</div>
-      <div className="text-xs text-zinc-400">{label}</div>
-    </div>
-  )
-}
-
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="mt-4 rounded-2xl bg-zinc-900 p-4">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-400">{title}</h2>
-      {note && <p className="mt-0.5 text-xs text-zinc-500">{note}</p>}
-      <div className="mt-3 space-y-4">{children}</div>
-    </section>
+    <li className="flex min-h-9 items-center justify-between gap-3 tabular-nums">
+      <span className="text-dim">Set {s.set_index + 1}{notes && ` · ${notes}`}</span><span>{value}</span>
+    </li>
   )
 }
 
@@ -171,12 +178,12 @@ function Chips<T extends string | number>({ label, value, options, onChange }: {
 }) {
   return (
     <div role="group" aria-label={label}>
-      {label && <p className="mb-1.5 text-sm">{label}</p>}
-      <div className="flex flex-wrap gap-1.5">
+      {label && <p className="mb-2">{label}</p>}
+      <div className="flex flex-wrap gap-2">
         {options.map(([v, l]) => (
           <button key={String(v)} type="button" aria-pressed={value === v}
             onClick={() => onChange(value === v ? null : v)}
-            className={`min-h-10 rounded-full px-4 text-sm ${value === v ? 'bg-zinc-100 font-medium text-zinc-950' : 'bg-zinc-800 text-zinc-300 active:bg-zinc-700'}`}>
+            className={`min-h-11 rounded-lg px-4 ${value === v ? 'bg-soft font-semibold text-ink' : 'bg-raised active:brightness-125'}`}>
             {l}
           </button>
         ))}
