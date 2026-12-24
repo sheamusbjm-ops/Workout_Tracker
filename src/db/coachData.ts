@@ -1,7 +1,7 @@
 // Gathers everything the coach reads into one snapshot.
 import { db as defaultDb, type WorkoutDB } from './db'
+import { getChanges, latestPlan, lightWeeks } from './coach'
 import { readMany } from './readMany'
-import { lightWeeks } from './coach'
 import { getHealthDays } from './health'
 import { getNutritionRange } from './nutrition'
 import { getActiveProfile } from './profile'
@@ -18,11 +18,15 @@ function coachProfile(p: Profile, now: number): CoachProfile {
   return { name, unit, age: currentAge(p, now), goal, experience, training_days, equipment, injuries, diet, allergies }
 }
 
-export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb): Promise<{ profileId: number; snapshot: CoachSnapshot } | null> {
+/**
+ * `forWorkout` reads only what filling in a workout needs: about seven months of training, and no food or health data.
+ * It runs each time Train opens while a plan is on, so it must stay quick for someone with years of history.
+ */
+export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb, forWorkout = false): Promise<{ profileId: number; snapshot: CoachSnapshot } | null> {
   const profile = await getActiveProfile(db)
   if (!profile) return null
   const settings = await getSettings(db)
-  const workouts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, -Infinity], [profile.id, Infinity]).toArray())
+  const workouts = (await db.workouts.where('[profile_id+started_at]').between([profile.id, forWorkout ? now - 210 * DAY_MS : -Infinity], [profile.id, forWorkout ? now : Infinity]).toArray())
     .filter((w) => w.ended_at !== null)
   const byId = new Map(workouts.map((w) => [w.id, w]))
   const wes = await readMany(db.workout_exercises, 'workout_id', [...byId.keys()])
@@ -70,10 +74,11 @@ export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb):
     nextDayId: nextSplitDay(days, lastDay?.split_day_id)?.id ?? null,
     reviews: await recentReviews(profile.id, 200, db),
     bodyweights: (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).map(({ date, weight, unit, source }) => ({ date, weight, unit, imported: source === 'apple_health' })),
-    nutrition: await getNutritionRange(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db),
-    health: (await getHealthDays(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db))
+    nutrition: forWorkout ? [] : await getNutritionRange(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db),
+    health: forWorkout ? [] : (await getHealthDays(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db))
       .map(({ day, steps, sleep_min, resting_hr }) => ({ day, steps, sleep_min, resting_hr })),
     lightWeeks: await lightWeeks(profile.id, db),
+    plan: latestPlan(await getChanges(profile.id, db)),
   }
   return { profileId: profile.id, snapshot }
 }

@@ -275,6 +275,29 @@ export type RoutineChange =
   | { kind: 'add'; dayId: number; exerciseId: number; sets: number; repMin: number; repMax: number }
   /** a week of fewer sets and lighter weights; `from` and `until` are stamped on accept */
   | { kind: 'light-week'; days: number; from: number | null; until: number | null }
+  | PlanChange
+  /** an adjustment to the running plan, each with the value it had, so it can be undone */
+  | { kind: 'plan-edit'; planId: number; light?: { from: number[]; to: number[] }; perWeek?: { from: number; to: number } }
+
+/** A training plan of several weeks. It is one accepted change, so it needs no table of its own. */
+export interface PlanChange {
+  kind: 'plan'
+  goal: Goal
+  weeks: number
+  /** workouts a week it is built around */
+  perWeek: number
+  /** planned light weeks, counted from 1 */
+  light: number[]
+  /** muscles that get extra work */
+  focus: string[]
+  /** one more working set of a lift, from the start of `week` */
+  adds: { rowId: number; dayId: number; exerciseId: number; muscle: string; week: number; from: number; to: number }[]
+  /** rep ranges changed in the routine while the plan runs */
+  ranges: { rowId: number; exerciseId: number; from: [number, number]; to: [number, number] }[]
+  /** local midnight of the day it starts, and the instant it ends; stamped on accept */
+  from: number | null
+  until: number | null
+}
 
 export interface ChangeProposal {
   /** same subject = same key, so a skipped idea isn't repeated straight away */

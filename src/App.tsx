@@ -16,6 +16,7 @@ import { MyGym } from './pages/MyGym'
 import { Wardrobe } from './pages/Wardrobe'
 import { GymItemPage } from './pages/GymItemPage'
 import { Coach } from './pages/Coach'
+import { CoachPlan } from './pages/CoachPlan'
 import { CoachWeek } from './pages/CoachWeek'
 import { Character } from './pages/Character'
 import { WorkoutDone } from './pages/WorkoutDone'
@@ -87,6 +88,7 @@ function Screen({ route }: { route: string }) {
       return param ? <GymItemPage id={param} /> : <MyGym />
     case 'coach':
       if (!showCoach) return <TurnedOff what="Coach SHEA" />
+      if (param === 'plan') return <CoachPlan />
       return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
     case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Home />
     default: return <Home />

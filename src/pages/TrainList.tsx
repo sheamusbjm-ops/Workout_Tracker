@@ -15,7 +15,7 @@ import { fmtRange } from '../logic/fmtResult'
 import { QUOTES, quoteIndexForDay } from '../logic/quotes'
 import { todayIndex } from '../logic/week'
 import { useMuscleStats } from './Muscles'
-import { useHomeTips, useReviewReady, useTrainHome } from './Train'
+import { planRowTitle, useHomeTips, useReviewReady, useTrainHome } from './Train'
 
 function AppHeader() {
   const { showGym } = useSettings()
@@ -147,7 +147,7 @@ function Ready({ home, today }: { home: Home; today: string }) {
       <Week week={week} goal={profile.training_days ?? (days.length || null)} streak={streak}
         last={last && `${last.title}, ${last.ago}`} />
       <Section title={showCoach ? 'Recovery and coach' : 'Recovery'}>
-        <Rows><RecoveryRow />{showCoach && <CoachRow profileId={profile.id} />}</Rows>
+        <Rows><RecoveryRow />{showCoach && home.plan && <Row href="#/coach/plan" chevron title={planRowTitle(home.plan, home.now)} note="Your plan, and why each weight changes" />}{showCoach && <CoachRow profileId={profile.id} />}</Rows>
       </Section>
       {showCoach && <Tips profileId={profile.id} />}
       <div className="mt-9 empty:hidden"><BackupPrompt /><InstallHint /></div>

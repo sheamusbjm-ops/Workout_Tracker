@@ -15,12 +15,14 @@ import { getActiveProfile } from '../db/profile'
 import { DEFAULT_NAME } from '../db/profileDefaults'
 import { recentReviews } from '../db/review'
 import { activeWorkout, startWorkout } from '../db/session'
+import { planAt } from '../db/coachPlan'
+import { planWeek, weekPlans } from '../logic/coachPlan'
 import { useSettings } from '../db/settings'
 import { sessionPreview } from '../db/train'
 import type { Exercise, Workout } from '../db/types'
 import { fmtDuration, plural } from '../format'
 import { coachTips } from '../logic/coach'
-import { addWeeks, lastFullWeek } from '../logic/coachData'
+import { addWeeks, lastFullWeek, type CoachPlan } from '../logic/coachData'
 import { exerciseIcon } from '../logic/exerciseIcon'
 import { initials, readyLine, sinceTile } from '../logic/home'
 import { nextSplitDay } from '../logic/nextSession'
@@ -51,7 +53,7 @@ export function useTrainHome(today: string) {
     const next = nextSplitDay(days, lastOfSplit?.split_day_id)
     const preview = next && !active ? await sessionPreview(profile.id, next.id, profile.unit, now) : null
     return {
-      profile, active, days, counts, next, preview, now, streak: weekStreak(starts, now),
+      profile, active, days, counts, next, preview, now, plan: await planAt(profile.id, now), streak: weekStreak(starts, now),
       week: trainedDays(starts.filter((t) => t >= startOfWeek(now)), now),
       last: lastAny ? { title: lastAny.title, ago: daysAgoLabel(lastAny.started_at, now) } : null,
     }
@@ -65,7 +67,7 @@ export function Train() {
   const home = useTrainHome(useToday())
 
   if (!home) return <Page title="SHEA">{null}</Page>
-  const { profile, active, days, counts, next, preview, now, streak, week, last } = home
+  const { profile, active, days, counts, next, preview, now, plan, streak, week, last } = home
 
   async function start(dayId: number | null) {
     if (starting) return // a double tap must not open two workouts
@@ -81,7 +83,7 @@ export function Train() {
         <Hero>
           <Eyebrow>Up next</Eyebrow>
           {next && preview
-            ? <Next label={next.label} dayId={next.id} exercises={preview.rows.map((r) => r.exercise)} sets={preview.sets} prefilled={preview.rows.some((r) => r.previous)} />
+            ? <Next label={next.label} dayId={next.id} exercises={preview.rows.map((r) => r.exercise)} sets={preview.sets} filled={plan ? 'set by your plan' : preview.rows.some((r) => r.previous) ? 'pre-filled from last time' : null} />
             : <><HeroTitle>No routine yet</HeroTitle><p className="mt-1 text-dim">Your split has no days. <a className="text-soft underline underline-offset-4" href="#/splits">Set one up</a>, or start an empty workout.</p></>}
           <ActionButton className="mt-4 gap-3" disabled={starting} onClick={() => start(next?.id ?? null)}>{next ? 'Start workout' : 'Start empty workout'}<Arrow /></ActionButton>
         </Hero>
@@ -97,7 +99,7 @@ export function Train() {
       </div>
       <Week week={week} last={last && `${last.title} · ${last.ago[0].toUpperCase()}${last.ago.slice(1)}`} />
       <Recovery />
-      {showCoach && <><Coach profileId={profile.id} /><Tips profileId={profile.id} /></>}
+      {showCoach && <>{plan && <PlanRow plan={plan} now={now} />}<Coach profileId={profile.id} /><Tips profileId={profile.id} /></>}
       <BackupPrompt />
       <InstallHint />
 
@@ -163,7 +165,7 @@ function InProgress({ workout, now }: { workout: Workout; now: number }) {
   )
 }
 
-function Next({ label, dayId, exercises, sets, prefilled }: { label: string; dayId: number; exercises: Exercise[]; sets: number; prefilled: boolean }) {
+function Next({ label, dayId, exercises, sets, filled }: { label: string; dayId: number; exercises: Exercise[]; sets: number; filled: string | null }) {
   const stats = useMuscleStats()
   const muscles = [...new Set(exercises.map((e) => e.primary_muscle).filter(Boolean))]
     .flatMap((m) => { const s = stats?.get(m); return s ? [{ name: MUSCLE_LABELS[m as Muscle], recovery: s.recovery }] : [] })
@@ -171,7 +173,7 @@ function Next({ label, dayId, exercises, sets, prefilled }: { label: string; day
     <HeroTitle>{label}</HeroTitle>
     {exercises.length === 0
       ? <p className="mt-1 text-dim">This day has no exercises yet. <a className="text-soft underline underline-offset-4" href={`#/day/${dayId}`}>Add some</a>.</p>
-      : <p className="mt-1 text-[0.8125rem] text-dim min-[390px]:text-sm">{plural(exercises.length, 'exercise')} · {plural(sets, 'set')}{prefilled && ' · pre-filled from last time'}</p>}
+      : <p className="mt-1 text-[0.8125rem] text-dim min-[390px]:text-sm">{plural(exercises.length, 'exercise')} · {plural(sets, 'set')}{filled && ` · ${filled}`}</p>}
     <ul className="mt-4 flex flex-wrap gap-[5px] empty:hidden min-[390px]:gap-2" aria-label="Exercises">
       {exercises.slice(0, 8).map((e, i) => (
         <li key={i} title={e.name} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-ink">
@@ -247,6 +249,20 @@ function CoachRow({ href, title, note }: { href: string; title: string; note: st
     <a href={href} className={rowClass}>
       <CoachAvatar size={44} />
       <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-dim">{note}</span></span>
+      <span aria-hidden className="text-dim">›</span>
+    </a>
+  )
+}
+
+export function planRowTitle(plan: CoachPlan, now: number): string {
+  const week = planWeek(plan, now)
+  return `Week ${week} of ${plan.weeks}: ${weekPlans(plan, () => '')[week - 1].title.toLowerCase()}`
+}
+
+function PlanRow({ plan, now }: { plan: CoachPlan; now: number }) {
+  return (
+    <a href="#/coach/plan" className={rowClass}>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{planRowTitle(plan, now)}</span><span className="block text-sm text-dim">Your plan, and why each weight changes</span></span>
       <span aria-hidden className="text-dim">›</span>
     </a>
   )

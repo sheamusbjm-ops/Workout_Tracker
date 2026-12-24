@@ -2,8 +2,8 @@
 import { db as defaultDb, type WorkoutDB } from './db'
 import { getSettings } from './settings'
 import { addDayExercise, removeDayExercise, updateDayExercise } from './repo'
-import type { ChangeProposal, CoachChange, CoachMessage } from './types'
-import { DAY_MS } from '../logic/coachData'
+import type { ChangeProposal, CoachChange, CoachMessage, PlanChange } from './types'
+import { addDays, DAY_MS, type CoachPlan } from '../logic/coachData'
 import { adjustPlan, lightenPlan, type Adjustment } from '../logic/coachPrefill'
 import type { PrefilledExercise } from '../logic/prefill'
 
@@ -91,12 +91,69 @@ export async function acceptChange(id: number, now = Date.now(), db: WorkoutDB =
       if (!(await db.exercises.get(c.exerciseId)) || (await inDay(db, c.dayId, c.exerciseId))) return 'outdated'
       addedRow = await addDayExercise(c.dayId, c.exerciseId, db)
       await updateDayExercise(addedRow, { target_sets: c.sets, rep_min: c.repMin, rep_max: c.repMax }, db)
+    } else if (c.kind === 'plan') {
+      const rows = await db.split_day_exercises.bulkGet(c.ranges.map((r) => r.rowId))
+      // One plan at a time. Stopping the old one also puts its rep ranges back, so check against those.
+      const old = (await getChanges(saved.profile_id, db)).filter((x) => x.id !== id && x.status === 'accepted' && x.change.kind === 'plan')
+      for (const [i, r] of c.ranges.entries()) if (rows[i]?.exercise_id !== r.exerciseId) return 'outdated'
+      for (const o of old) await stopPlan(o, now, db)
+      const ranges = await Promise.all(c.ranges.map(async (r) => {
+        const row = (await db.split_day_exercises.get(r.rowId))!
+        await updateDayExercise(r.rowId, { rep_min: r.to[0], rep_max: r.to[1] }, db)
+        return { ...r, from: [row.rep_min, row.rep_max] as [number, number] }
+      }))
+      const from = new Date(now).setHours(0, 0, 0, 0)
+      change = { ...c, ranges, from, until: addDays(from, 7 * c.weeks) }
+    } else if (c.kind === 'plan-edit') {
+      if (!(await editPlan(c.planId, { light: c.light?.to, perWeek: c.perWeek?.to }, now, db))) return 'outdated'
     } else {
       change = { ...c, from: now, until: now + c.days * DAY_MS }
     }
     await db.coach_changes.update(id, { status: 'accepted', decided_at: now, added_row_id: addedRow, change })
     return 'applied'
   })
+}
+
+/** End a plan. One cut short is marked undone; one that ran its course stays accepted. Rep ranges go back unless edited since. */
+async function stopPlan(c: CoachChange, now: number, db: WorkoutDB) {
+  const p = c.change as PlanChange
+  for (const r of p.ranges) {
+    const row = await db.split_day_exercises.get(r.rowId)
+    if (row?.exercise_id === r.exerciseId && row.rep_min === r.to[0] && row.rep_max === r.to[1]) {
+      await updateDayExercise(r.rowId, { rep_min: r.from[0], rep_max: r.from[1] }, db)
+    }
+  }
+  if (p.until !== null && now < p.until) await db.coach_changes.update(c.id, { status: 'undone', decided_at: now, change: { ...p, until: now } })
+}
+
+async function editPlan(id: number, o: { light?: number[]; perWeek?: number }, now: number, db: WorkoutDB): Promise<boolean> {
+  const saved = await db.coach_changes.get(id)
+  const p = saved?.change
+  if (saved?.status !== 'accepted' || p?.kind !== 'plan' || p.until === null || p.until <= now) return false
+  await db.coach_changes.update(id, { change: { ...p, light: o.light ?? p.light, perWeek: o.perWeek ?? p.perWeek } })
+  return true
+}
+
+/** The plan accepted last, running or run to its end. Null if there is none or it was stopped. */
+export function latestPlan(changes: readonly CoachChange[]): CoachPlan | null {
+  const c = changes.filter((x) => x.status === 'accepted' && x.change.kind === 'plan').sort((a, b) => b.decided_at! - a.decided_at!)[0]
+  const p = c?.change as PlanChange | undefined
+  return p?.from != null && p.until !== null ? { ...p, id: c.id, from: p.from, until: p.until } : null
+}
+
+/** Accept a proposal straight away, for buttons that are their own suggestion card. */
+export async function acceptProposal(profileId: number, p: ChangeProposal, now = Date.now(), db: WorkoutDB = defaultDb): Promise<ApplyResult> {
+  return db.transaction('rw', CHANGE_TABLES(db), async () => {
+    const id = await saveProposal(profileId, p, 'chat', null, db)
+    const result = await acceptChange(id, now, db)
+    if (result === 'outdated') await db.coach_changes.delete(id)
+    return result
+  })
+}
+
+/** Remember a "not now", so the same idea doesn't come straight back. */
+export async function skipProposal(profileId: number, p: ChangeProposal, now = Date.now(), db: WorkoutDB = defaultDb) {
+  await db.transaction('rw', db.coach_changes, async () => skipChange(await saveProposal(profileId, p, 'chat', null, db), now, db))
 }
 
 async function inDay(db: WorkoutDB, dayId: number, exerciseId: number): Promise<boolean> {
@@ -113,7 +170,9 @@ export async function undoChange(id: number, now = Date.now(), db: WorkoutDB = d
     const saved = await db.coach_changes.get(id)
     if (!saved || saved.status !== 'accepted') return
     let change = saved.change
-    if (change.kind === 'sets') {
+    if (change.kind === 'plan') return stopPlan(saved, now, db)
+    if (change.kind === 'plan-edit') await editPlan(change.planId, { light: change.light?.from, perWeek: change.perWeek?.from }, now, db)
+    else if (change.kind === 'sets') {
       const row = await db.split_day_exercises.get(change.rowId)
       if (row?.exercise_id === change.exerciseId && row.target_sets === change.to) {
         await updateDayExercise(change.rowId, { target_sets: change.from }, db)
@@ -133,11 +192,15 @@ export async function undoChange(id: number, now = Date.now(), db: WorkoutDB = d
 
 // ---- Light weeks and pre-filling ----
 
-/** Stretches of time spent in a light week, including ones ended early. */
+/** Light weeks, a running plan's included: past ones as they were, ended early or not, and the ones to come. */
 export async function lightWeeks(profileId: number, db: WorkoutDB = defaultDb): Promise<{ from: number; to: number }[]> {
   const changes = await getChanges(profileId, db)
-  return changes.flatMap((c) => (c.change.kind === 'light-week' && c.change.until !== null
-    ? [{ from: c.change.from ?? c.change.until - c.change.days * DAY_MS, to: c.change.until }] : []))
+  const { showCoach } = await getSettings(db)
+  return changes.flatMap(({ change: c }) => {
+    if (c.kind === 'light-week' && c.until !== null) return [{ from: c.from ?? c.until - c.days * DAY_MS, to: c.until }]
+    if (!showCoach || c.kind !== 'plan' || c.from === null || c.until === null) return []
+    return c.light.map((w) => ({ from: addDays(c.from!, 7 * (w - 1)), to: Math.min(c.until!, addDays(c.from!, 7 * w)) })).filter((x) => x.to > x.from)
+  })
 }
 
 /** Apply accepted changes to a new workout's pre-filled sets. Each one is used once, then history carries it on. */

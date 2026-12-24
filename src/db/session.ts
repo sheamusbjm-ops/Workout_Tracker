@@ -2,6 +2,7 @@
 import { db as defaultDb, type WorkoutDB } from './db'
 import type { WorkoutSet, SetType, Unit } from './types'
 import { applyCoachChanges, lightWeeks } from './coach'
+import { applyPlan } from './coachPlan'
 import { buildSessionPlan, newSetFrom, type PastExercise } from '../logic/prefill'
 
 /** The in-progress (unfinished) workout for a profile, if any. */
@@ -43,7 +44,7 @@ export async function lastPerformance(
   return null
 }
 
-/** What a workout for this split day starts with: last time's sets, plus any coach changes the user accepted. */
+/** What a workout for this split day starts with: last time's sets, moved on by the plan if one is running, plus any coach changes the user accepted. */
 export async function planSession(
   profileId: number, splitDayId: number | null, startedAt: number, unit: Unit, db: WorkoutDB = defaultDb,
 ) {
@@ -55,7 +56,8 @@ export async function planSession(
     const p = await lastPerformance(profileId, row.exercise_id, startedAt, splitDayId, db)
     if (p) last.set(row.exercise_id, p)
   }
-  const plan = await applyCoachChanges(buildSessionPlan(rows, last, unit), profileId, splitDayId, startedAt, db)
+  const planned = await applyPlan(buildSessionPlan(rows, last, unit), profileId, splitDayId, startedAt, db)
+  const plan = await applyCoachChanges(planned, profileId, splitDayId, startedAt, db)
   return { rows, last, plan }
 }
 

@@ -27,7 +27,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'drugs',
-    test: /\b(steroids?|(on|run|running|start|take|taking|inject\w*) (tren|sarms?)|(steroid|test|first) cycle|tren(bolone)?|testosterone (cycle|dose|injections?)|anavar|dianabol|sarms?|clenbuterol|dnp|growth hormone|hgh|bpc[- ]?157|(something|stuff|it|this|that) to inject|inject (it|this|that|myself)|(safe|how much) to inject)\b/i,
+    test: /\b(steroids?|roids|juicing|(on|hop on|run|using|take) (the )?(gear|juice|sauce)|(on|run|running|start|take|taking|inject\w*) (tren|sarms?)|(steroid|test|first) cycle|tren(bolone)?|testosterone (cycle|dose|injections?)|anavar|dianabol|sarms?|clenbuterol|dnp|growth hormone|hgh|bpc[- ]?157|(something|stuff|it|this|that) to inject|inject (it|this|that|myself)|(safe|how much) to inject)\b/i,
     text: "I don't coach steroids, SARMs or similar drugs, including doses. They carry real risks to your heart, liver and hormones. If you're using or thinking about it, a doctor can talk it through and run blood tests without judging you. I'm glad to help with training, food and sleep.",
   },
   {

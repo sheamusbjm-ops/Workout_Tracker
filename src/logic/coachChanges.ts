@@ -192,7 +192,11 @@ export function moreVolumeProposal(s: CoachSnapshot, muscle: Muscle, average: nu
 export type PastDecision = Pick<CoachChange, 'key' | 'status' | 'decided_at'>
 
 /** Up to three changes for the week after `week`, most important first. */
-export function proposeChanges(s: CoachSnapshot, week: number, decisions: readonly PastDecision[] = []): ChangeProposal[] {
+export function proposeChanges(
+  s: CoachSnapshot, week: number, decisions: readonly PastDecision[] = [],
+  /** a running plan's own suggestion, or null if it has none; leave out when no plan is running */
+  planChange?: ChangeProposal | null,
+): ChangeProposal[] {
   const end = addWeeks(week, 1)
   if (!s.workouts.some((w) => w.date >= week && w.date < end)) return []
   const resting = new Set(decisions
@@ -215,10 +219,13 @@ export function proposeChanges(s: CoachSnapshot, week: number, decisions: readon
     const name = s.exercises.get(id)?.name ?? 'This lift'
     if (hurt >= 2) {
       push(swapProposal(s, id, `You marked ${name} as painful ${hurt} times in the last 4 weeks. This trains the same muscle a different way. If it still hurts, stop and have a doctor or physical therapist look at it.`))
-    } else {
+    } else if (planChange === undefined) {
       push(lighterProposal(s, id, 0.85, `You marked ${name} as painful last time. Go about 15% lighter and slower. If it still hurts, stop that lift and get it checked.`))
     }
   }
+
+  // A running plan already handles weights, extra sets and light weeks. Only offer to adjust the plan itself.
+  if (planChange !== undefined) { push(planChange); return out.slice(0, MAX_CHANGES) }
 
   // 2. Fatigue. A light week replaces anything that would add work.
   const lately = s.lightWeeks.some((w) => w.to > s.now - 28 * DAY_MS)
@@ -259,5 +266,7 @@ export function changeEffect(c: RoutineChange): string {
     case 'swap': return 'Your routine now has the new lift.'
     case 'add': return 'It is in your routine now.'
     case 'light-week': return 'New workouts will fill in lighter for the next 7 days.'
+    case 'plan': return 'Your plan is running. Your next workout is filled in for you.'
+    case 'plan-edit': return 'Your plan is updated.'
   }
 }

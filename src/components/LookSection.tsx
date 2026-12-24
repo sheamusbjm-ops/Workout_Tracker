@@ -25,7 +25,7 @@ export function FeatureSection() {
       <h2 className="text-lg font-semibold">Keep it simple</h2>
       <Switch label="Strictly business" note="Turns off My Gym: no player, coins or badges. Just workouts and tracking."
         on={!showGym} onChange={(on) => setSetting('showGym', !on)} />
-      <Switch label="Turn off Coach SHEA" note="No chat, tips, check-in questions or weekly review, and nothing is sent to AI."
+      <Switch label="Turn off Coach SHEA" note="No chat, tips, check-in questions or weekly review, and nothing is sent to AI. A training plan stops setting your weights."
         on={!showCoach} onChange={(on) => setSetting('showCoach', !on)} />
       <p className="mt-3 text-sm text-dim">
         Nothing is deleted. Turn either one back on and it’s how you left it

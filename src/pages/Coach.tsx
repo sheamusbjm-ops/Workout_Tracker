@@ -4,7 +4,7 @@ import { ChangeCard } from '../components/ChangeCard'
 import { CoachAvatar } from '../components/CoachAvatar'
 import { useRestTimer } from '../components/RestTimer'
 import { Button } from '../components/ui'
-import { addMessage, clearMessages, getChanges, getMessages, saveProposal, weekOpened } from '../db/coach'
+import { addMessage, clearMessages, getChanges, getMessages, latestPlan, saveProposal, weekOpened } from '../db/coach'
 import { loadSnapshot } from '../db/coachData'
 import { getActiveProfile } from '../db/profile'
 import { updateProfile } from '../db/repo'
@@ -13,12 +13,13 @@ import type { CoachChange, CoachMessage } from '../db/types'
 import { aiEngine } from '../logic/coachAi'
 import { aiChatState, chatSnapshot, lastFullWeek } from '../logic/coachData'
 import { answer, shareableTurns, type EngineFailure } from '../logic/coachEngine'
+import { planWeek } from '../logic/coachPlan'
 import { NEVER_SENT, SENT_WITH_CHAT } from '../logic/coachFacts'
 import { currentAge, parseAge } from '../logic/profile'
 import { builtInEngine } from '../logic/coachRules'
 
 const AI_URL = (import.meta.env.VITE_COACH_URL as string | undefined) || null
-const STARTERS = ['What should I do today?', 'How was my week?', 'What am I ready to go up on?', 'Do I train back enough?']
+const STARTERS = ['Make me a plan', 'What should I do today?', 'How was my week?', 'Is my routine any good?']
 const FAILED: Record<EngineFailure, string> = {
   offline: "You're offline, so this is the built-in coach.",
   limit: "AI chat has hit today's free limit, so this is the built-in coach.",
@@ -41,13 +42,14 @@ export function Coach() {
       getMessages(profile.id), getChanges(profile.id), weekOpened(profile.id, lastFullWeek(now)),
     ])
     const { aiChat } = await getSettings()
-    return { profile, messages, changes: new Map(changes.map((c) => [c.id, c])), opened, aiChat }
+    return { profile, messages, changes: new Map(changes.map((c) => [c.id, c])), plan: latestPlan(changes), opened, aiChat }
   }, [now])
   const count = data?.messages.length ?? 0
   useEffect(() => { if (count > 0) end.current?.scrollIntoView({ block: 'end' }) }, [count, thinking, notice])
 
   if (!data) return null
-  const { profile, messages, changes, opened, aiChat } = data
+  const { profile, messages, changes, plan, opened, aiChat } = data
+  const running = plan !== null && now < plan.until
   const ai = aiChatState(AI_URL !== null, currentAge(profile, now), aiChat)
   const aiOffered = ai !== 'hidden'
   const aiOn = ai === 'on'
@@ -108,6 +110,13 @@ export function Coach() {
         </section>
       )}
 
+      <a href="#/coach/plan" className="mb-2 flex min-h-16 items-center gap-3 rounded-2xl bg-raised px-4 py-3 active:bg-control">
+        <span className="flex-1">
+          <span className="block font-semibold">{running ? `Your plan: week ${planWeek(plan, now)} of ${plan.weeks}` : 'Your plan'}</span>
+          <span className="block text-sm text-dim">{running ? 'This week, your next weights and why' : 'Get a plan for the next few weeks'}</span>
+        </span>
+        <span className="text-dim" aria-hidden>›</span>
+      </a>
       <a href="#/coach/week" className="flex min-h-16 items-center gap-3 rounded-2xl bg-raised px-4 py-3 active:bg-control">
         <span className="flex-1">
           <span className="block font-semibold">Weekly summary</span>
@@ -125,7 +134,7 @@ export function Coach() {
           <li className="flex justify-center"><CoachAvatar size={280} view="full" /></li>
         )}
         {count === 0 && (
-          <li><CoachBubble text="I'm SHEA. I read your log and help you train smarter. Ask me anything about your workouts, or start with one of these." /></li>
+          <li><CoachBubble text="I'm SHEA, your coach. I've been through your log like game film. Ask me anything about your training, or pick one of these." /></li>
         )}
         {messages.map((m) => <Message key={m.id} m={m} change={m.change_id !== null ? changes.get(m.change_id) : undefined} now={now} showEngine={AI_URL !== null} />)}
         {thinking && (

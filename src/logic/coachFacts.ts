@@ -4,6 +4,7 @@ import { fmtWeight, plural } from '../format'
 import { DAY_MS, lastFullWeek, type CoachProfile, type CoachSnapshot } from './coachData'
 import { attendance, lowMuscles, muscleName, recentFeels } from './coachChanges'
 import type { CoachReply } from './coachEngine'
+import { planFacts } from './coachPlanChat'
 import { liftPoints, stall, workingSets, workoutsPerWeek } from './coachLifts'
 import { weekSummary } from './coachWeek'
 import { daysAgoLabel } from './week'
@@ -13,7 +14,7 @@ import { weekStart } from './volume'
 export const SENT_WITH_CHAT = [
   'Your message and the last few in this chat',
   'Age, goal, experience, training days, equipment, injury areas, diet and allergies',
-  'Your routine and recent lifts, sets and weights',
+  'Your routine, plan and recent lifts, sets and weights',
   'Bodyweight trend, check-in answers, and calories and protein if you log them',
 ] as const
 export const NEVER_SENT = 'Your name, email, phone number, notes and anything imported from Apple Health are never sent.'
@@ -46,6 +47,8 @@ export function coachFacts(s: CoachSnapshot, rules: CoachReply): string {
   line('Last workout', last ? daysAgoLabel(last.date, s.now) : 'none')
   line('Workouts in each of the last 4 full weeks, oldest first', workoutsPerWeek(s, lastFullWeek(s.now), 4).join(', '))
   line('Workouts this week so far', String(workoutsPerWeek(s, weekStart(s.now), 1)[0]))
+
+  out.push(...planFacts(s))
 
   const feels = recentFeels(s)
   const recent = [...s.sessions].flatMap(([id, list]) => {

@@ -8,6 +8,7 @@ import { getChanges, markWeekOpened, syncWeekProposals } from '../db/coach'
 import { loadSnapshot } from '../db/coachData'
 import { fmtDuration } from '../format'
 import { proposeChanges } from '../logic/coachChanges'
+import { planCheck, runningPlan } from '../logic/coachPlan'
 import { addWeeks, lastFullWeek } from '../logic/coachData'
 import { weekSummary, type WeekPoint } from '../logic/coachWeek'
 import { weekStart } from '../logic/volume'
@@ -26,8 +27,11 @@ export function CoachWeek({ week: asked }: { week: number | null }) {
 
   // Suggestions are made for the last full week only, from the routine as it is today.
   const profileId = data?.profileId
-  const proposals = useMemo(() => (data && week === latest
-    ? proposeChanges(data.snapshot, week, data.changes.filter((c) => c.week_start !== week)) : null), [data, week, latest])
+  const proposals = useMemo(() => {
+    if (!data || week !== latest) return null
+    const plan = runningPlan(data.snapshot)
+    return proposeChanges(data.snapshot, week, data.changes.filter((c) => c.week_start !== week), plan ? planCheck(data.snapshot, plan).proposal : undefined)
+  }, [data, week, latest])
   useEffect(() => {
     if (profileId === undefined || proposals === null) return
     void markWeekOpened(profileId, week)

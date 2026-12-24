@@ -15,6 +15,7 @@ import {
   addExerciseToWorkout, addSet, applyToWorkingSets, completeAllSets, deleteWorkout, finishWorkout, incompleteSetCount, lastPerformance,
   removeSet, removeWorkoutExercise, swapWorkoutExercise, updateSet,
 } from '../db/session'
+import { planReasons } from '../db/coachPlan'
 import { useSettings } from '../db/settings'
 import type { WorkoutSet } from '../db/types'
 import { fmtDate, fmtDuration, fmtWeight, plural } from '../format'
@@ -84,6 +85,17 @@ export function Workout({ id }: { id: number }) {
     return { workout, items }
   }, [id])
 
+  // Why the plan filled in these numbers. Read once: it depends only on what came before this workout.
+  const started = data?.workout
+  const [reasons, setReasons] = useState<Awaited<ReturnType<typeof planReasons>>>(null)
+  const startedAt = started?.started_at, dayOf = started?.split_day_id, owner = started?.profile_id
+  useEffect(() => {
+    if (startedAt === undefined || owner === undefined) return
+    let on = true
+    void planReasons(owner, dayOf ?? null, startedAt).then((r) => { if (on) setReasons(r) })
+    return () => { on = false }
+  }, [owner, dayOf, startedAt])
+
   if (!data) return <Screen>{null}</Screen>
   const { workout, items } = data
   if (!workout) return <Screen><p className="pt-10">Workout not found. <a className="underline underline-offset-4" href="#/">Back to Train</a></p></Screen>
@@ -113,6 +125,8 @@ export function Workout({ id }: { id: number }) {
       increments: { upperLb: settings.incUpperLb, lowerLb: settings.incLowerLb, upperKg: settings.incUpperKg, lowerKg: settings.incLowerKg },
     })
     : { kind: 'none' }
+  const planNote = live && exercise && !cardio
+    ? reasons?.lifts.get(exercise.id) ?? (reasons?.light ? 'A light week: fewer sets and about 10% less weight. Every rep should feel easy.' : null) : null
   // The current set's warning, or the one for the set just saved.
   const warnSet = [set, sets.find((s) => s.id === undo?.setId)].find((s) => s && highRepWarning(s, settings.highRepLimit, increment))
   const warning = !cardio && warnSet ? highRepWarning(warnSet, settings.highRepLimit, assisted ? -increment : increment) : null
@@ -267,7 +281,8 @@ export function Workout({ id }: { id: number }) {
           </div>
         </div>
 
-        {hint.kind !== 'none' && !allSaved && (
+        {planNote && !allSaved && <p className="mb-4 text-sm text-dim"><a href="#/coach/plan" className="font-semibold text-soft">Your plan</a> · {planNote}</p>}
+        {hint.kind !== 'none' && !planNote && !allSaved && (
           <div className="mb-4 flex items-center gap-3 text-sm">
             <p className="flex-1 text-dim">
               {hint.kind === 'increase' && <>You hit {target!.rep_max} or more on every set last time. {assisted ? 'Drop assistance to' : 'Go up to'} <span className="text-soft">{fmtWeight(hint.to)} {hint.unit}</span> for {target!.rep_min} or more.</>}
