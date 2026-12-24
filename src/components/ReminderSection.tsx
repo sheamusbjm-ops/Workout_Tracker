@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { buildReminderIcs, WEEKDAYS, type Weekday } from '../logic/ics'
 import { saveFile } from '../download'
+import { isNativeApp, WEBSITE_URL } from '../platform'
 import { Button, TextInput } from './ui'
 
 const LABELS: Record<Weekday, string> = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' }
@@ -13,7 +14,7 @@ export function ReminderSection() {
 
   async function create() {
     try {
-      const appUrl = `${location.origin}${location.pathname}`
+      const appUrl = isNativeApp() ? WEBSITE_URL : `${location.origin}${location.pathname}`
       const ics = buildReminderIcs({
         days, time, durationMinutes: 75, appUrl, from: new Date(), now: new Date(),
         uid: `${crypto.randomUUID()}@workout-tracker`,

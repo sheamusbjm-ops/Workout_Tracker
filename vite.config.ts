@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 // BASE_PATH lets the same build work at a domain root (Cloudflare Pages)
 // or under /<repo>/ (GitHub Pages).
 const base = process.env.BASE_PATH ?? '/'
+// `npm run build:native` (store app): files ship inside the app, so no service worker.
+const native = process.env.NATIVE === '1'
 
 export default defineConfig({
   base,
@@ -14,6 +16,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      disable: native,
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {

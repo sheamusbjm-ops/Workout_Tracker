@@ -5,7 +5,8 @@
   "ai": { "binding": "AI" },
   // Messages one connection may send per minute.
   "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
-  "vars": { "ALLOWED_ORIGINS": "https://sheamusbjm-ops.github.io" },
+  // capacitor://localhost is the iPhone store app.
+  "vars": { "ALLOWED_ORIGINS": "https://sheamusbjm-ops.github.io,capacitor://localhost" },
   // No request logs: messages can contain health details.
   "observability": { "enabled": false }
 }
