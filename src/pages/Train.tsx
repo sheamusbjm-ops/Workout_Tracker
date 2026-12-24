@@ -135,7 +135,7 @@ function Ready({ home, today }: { home: Home; today: string }) {
       )}
 
       {day && (
-        <Section title="Exercises" aside="Previous">
+        <Section title="Exercises" aside="Previous heaviest set">
           <Rows>
             {shown?.rows.map((r, i) => (
               <Row key={i} title={r.exercise.name}

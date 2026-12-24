@@ -29,6 +29,7 @@ function Cardio({ s }: { s: PastSet }) {
   )
 }
 
+const blank = (s: WorkoutSet) => s.weight === null && s.reps === null && s.duration_seconds === null && s.distance === null
 const Dash = () => <span className="block text-right text-dim"><span aria-hidden>–</span><span className="sr-only">none</span></span>
 const COLS = 'grid grid-cols-[2.25rem_1fr_1fr_2.75rem] items-center gap-x-2'
 
@@ -61,9 +62,14 @@ export function SetTable({ sets, previous, current, cardio, assisted, onPick, on
                   {TYPE_LETTER[s.type] && <span className="ml-1 text-sm text-dim" aria-label={TYPE_LABEL[s.type]}>{TYPE_LETTER[s.type]}</span>}
                 </span>
                 <span className="text-dim"><span className="sr-only">Previous </span>{prev ? <Value s={prev} unit={unit} /> : <Dash />}</span>
-                <span className={on ? 'font-semibold' : ''}>
+                {/* Saved numbers are bold with a check. Filled-in ones say so in words, so nobody has to go by color. */}
+                <span className={s.completed ? 'font-semibold' : ''}>
                   <span className="sr-only">Current </span><Value s={s} unit={unit} />
-                  {s.rpe !== null && <span className="block text-right text-sm font-normal text-dim">RPE {s.rpe}</span>}
+                  {(s.rpe !== null || (!s.completed && !blank(s))) && (
+                    <span className="block text-right text-sm font-normal text-dim">
+                      {[!s.completed && !blank(s) && 'Planned', s.rpe !== null && `RPE ${s.rpe}`].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                 </span>
               </button>
               <button type="button" aria-pressed={s.completed} aria-label={s.completed ? `Set ${s.set_index + 1} saved. Mark as not done` : `Save set ${s.set_index + 1}`}
