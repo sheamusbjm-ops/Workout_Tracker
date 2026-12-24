@@ -43,6 +43,22 @@ export async function lastPerformance(
   return null
 }
 
+/** What a workout for this split day starts with: last time's sets, plus any coach changes the user accepted. */
+export async function planSession(
+  profileId: number, splitDayId: number | null, startedAt: number, unit: Unit, db: WorkoutDB = defaultDb,
+) {
+  const rows = splitDayId !== null
+    ? await db.split_day_exercises.where('split_day_id').equals(splitDayId).sortBy('position')
+    : []
+  const last = new Map<number, PastExercise>()
+  for (const row of rows) {
+    const p = await lastPerformance(profileId, row.exercise_id, startedAt, splitDayId, db)
+    if (p) last.set(row.exercise_id, p)
+  }
+  const plan = await applyCoachChanges(buildSessionPlan(rows, last, unit), profileId, splitDayId, startedAt, db)
+  return { rows, last, plan }
+}
+
 /** Start a workout for a split day, pre-filled from the last time. `startedAt` allows backfilling. */
 export async function startWorkout(
   profileId: number, splitDayId: number | null, opts: { startedAt?: number; unit?: Unit } = {}, db: WorkoutDB = defaultDb,
@@ -51,15 +67,7 @@ export async function startWorkout(
   const profile = await db.profiles.get(profileId)
   const unit = opts.unit ?? profile?.unit ?? 'lb'
   const day = splitDayId !== null ? await db.split_days.get(splitDayId) : undefined
-  const planRows = splitDayId !== null
-    ? await db.split_day_exercises.where('split_day_id').equals(splitDayId).sortBy('position')
-    : []
-  const last = new Map<number, PastExercise>()
-  for (const row of planRows) {
-    const p = await lastPerformance(profileId, row.exercise_id, startedAt, splitDayId, db)
-    if (p) last.set(row.exercise_id, p)
-  }
-  const plan = await applyCoachChanges(buildSessionPlan(planRows, last, unit), profileId, splitDayId, startedAt, db)
+  const { plan } = await planSession(profileId, splitDayId, startedAt, unit, db)
 
   return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, async () => {
     const workoutId = await db.workouts.add({
