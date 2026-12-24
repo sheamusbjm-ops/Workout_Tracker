@@ -27,7 +27,9 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    # Intel Mac: GitHub's Apple-silicon Macs were too busy to start a job (Dec 2026).
+    # Both images have Xcode 26. Switch back to macos-26 if this one queues too long.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
