@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { Look } from '../db/types'
-import { BEARDS, BUILDS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/look'
+import { BANDS, BEARDS, BUILDS, FACES, HAIR_COLORS, HAIRS, randomLook, SHIRTS, SKINS, type Swatch } from '../logic/look'
 import type { Option } from '../logic/profile'
 import { PlayerAvatar } from './PlayerAvatar'
 
-const TABS = ['Body', 'Hair', 'Face', 'Shirt'] as const
+const TABS = ['Body', 'Hair', 'Face', 'Outfit'] as const
 
 /** Pick how the player looks. Every tap saves, so the character on screen changes right away. */
-export function CharacterBuilder({ start, onChange }: { start: Look; onChange: (look: Look) => void }) {
+export function CharacterBuilder({ start, gold, onChange }: { start: Look; gold: boolean; onChange: (look: Look) => void }) {
   const [look, setLook] = useState(start)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Body')
   function apply(next: Look) { setLook(next); onChange(next) }
@@ -42,7 +42,12 @@ export function CharacterBuilder({ start, onChange }: { start: Look; onChange: (
             Glasses
           </button>
         </>}
-        {tab === 'Shirt' && <Colors label="Shirt color" options={SHIRTS} value={look.shirt} onPick={(shirt) => set({ shirt })} />}
+        {tab === 'Outfit' && <>
+          <p className="mb-1 text-sm text-zinc-400">Shirt</p>
+          <Colors label="Shirt color" options={SHIRTS} value={look.shirt} onPick={(shirt) => set({ shirt })} />
+          <p className="mb-1 text-sm text-zinc-400">Headband and shoes{!gold && '. Gold comes with the First try badge.'}</p>
+          <Colors label="Headband and shoe color" options={BANDS} value={look.band} locked={gold ? undefined : 'gold'} onPick={(band) => set({ band })} />
+        </>}
       </div>
     </div>
   )
@@ -65,14 +70,14 @@ function Pictures<T extends string>({ label, options, value, preview, onPick, vi
   )
 }
 
-function Colors<T extends string>({ label, options, value, onPick }: {
-  label: string; options: readonly Swatch<T>[]; value: T; onPick: (v: T) => void
+function Colors<T extends string>({ label, options, value, locked, onPick }: {
+  label: string; options: readonly Pick<Swatch<T>, 'value' | 'label' | 'dot'>[]; value: T; locked?: T; onPick: (v: T) => void
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-3 p-1">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-label={o.label} aria-pressed={value === o.value} onClick={() => onPick(o.value)}
-          className={`h-11 w-11 rounded-full ${value === o.value ? 'ring-2 ring-zinc-100 ring-offset-4 ring-offset-zinc-900' : 'ring-1 ring-zinc-600'}`}
+        <button key={o.value} type="button" aria-label={o.label} aria-pressed={value === o.value} disabled={o.value === locked} onClick={() => onPick(o.value)}
+          className={`h-11 w-11 rounded-full disabled:opacity-25 ${value === o.value ? 'ring-2 ring-zinc-100 ring-offset-4 ring-offset-zinc-900' : 'ring-1 ring-zinc-600'}`}
           style={{ background: o.dot }} />
       ))}
     </div>

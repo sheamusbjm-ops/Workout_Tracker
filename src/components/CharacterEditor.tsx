@@ -1,4 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { db } from '../db/db'
 import { updateProfile } from '../db/repo'
 import type { Look, Profile } from '../db/types'
 import { earlierLook, readLook } from '../logic/look'
@@ -12,6 +14,7 @@ export function CharacterEditor({ profile }: { profile: Profile }) {
   // The builder keeps its own copy while tapping; a new key makes it start again from the look just put in.
   const [base, setBase] = useState(() => ({ n: 0, look: readLook(profile.player_look) }))
   const earlier = earlierLook(profile)
+  const gold = useLiveQuery(() => db.gym_entries.where('[profile_id+key]').equals([profile.id, 'badge:first']).count(), [profile.id], 0) > 0
   async function put(player_look: Look | null) {
     await updateProfile(profile.id, { player_look })
     setBase((b) => ({ n: b.n + 1, look: readLook(player_look) }))
@@ -30,7 +33,7 @@ export function CharacterEditor({ profile }: { profile: Profile }) {
           <span><span className="block font-medium">Use the look you made before</span><span className="block text-sm text-zinc-400">You can keep changing it after</span></span>
         </button>
       )}
-      <CharacterBuilder key={base.n} start={base.look} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />
+      <CharacterBuilder key={base.n} start={base.look} gold={gold} onChange={(player_look) => void updateProfile(profile.id, { player_look })} />
     </div>
   )
 }

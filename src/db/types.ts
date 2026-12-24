@@ -63,6 +63,8 @@ export interface Look {
   beard: 'none' | 'stubble' | 'mustache' | 'full'
   glasses: boolean
   shirt: 'white' | 'black' | 'red' | 'blue' | 'purple' | 'gold' | 'green'
+  /** headband and shoes of the moving player */
+  band: 'red' | 'blue' | 'black' | 'white' | 'gold'
 }
 
 /** The app's one user. Bodyweight is not here: it lives in body_weights, one entry per day. */
@@ -337,7 +339,7 @@ export interface GymEntry {
   profile_id: number
   /** what the line is for; storage allows each one once per person */
   key: string
-  kind: 'workout' | 'unlock' | 'upgrade'
+  kind: 'workout' | 'unlock' | 'upgrade' | 'badge'
   /** coins: above zero earned, below zero spent */
   amount: number
   item: string | null
