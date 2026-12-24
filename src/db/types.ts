@@ -152,6 +152,8 @@ export interface BodyWeight {
   weight: number
   unit: Unit
   fat_percent: number | null
+  /** set when imported; a weight typed in by hand has none */
+  source?: 'apple_health'
 }
 
 export type LiftFeel = 'easy' | 'solid' | 'grind' | 'pain'
@@ -296,4 +298,17 @@ export interface CoachWeek {
   profile_id: number
   week_start: number
   opened_at: number
+}
+
+// ---- Imported health data (Dexie v7) ----
+
+/** One day of numbers from Apple Health. null = no data that day. */
+export interface HealthDayRow {
+  id: number
+  profile_id: number
+  /** local YYYY-MM-DD; for sleep, the day you woke up */
+  day: string
+  steps: number | null
+  sleep_min: number | null
+  resting_hr: number | null
 }

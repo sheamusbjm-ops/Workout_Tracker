@@ -3,6 +3,7 @@ import { fmtWeight, plural } from '../format'
 import { addWeeks, DAY_MS, inLightWeek, isMinor, listWords, round1, type CoachSnapshot } from './coachData'
 import { attendance, lowMuscles, muscleName, WEEKLY_SETS_GOAL } from './coachChanges'
 import { dropOff, liftPoints, muscleWeeks, newBest, workingSets, workoutsPerWeek } from './coachLifts'
+import { fmtMinutes, healthRead } from './health'
 import { convert } from './progress'
 
 export interface WeekPoint { tone: 'good' | 'heads-up' | 'info'; text: string }
@@ -136,6 +137,18 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
     recovery.push({ tone: 'heads-up', text: `Under 7 hours of sleep before ${short} of ${slept.length} workouts.` })
     focus.push('Get 7 or more hours of sleep the night before you train.')
   } else if (slept.length >= 2 && short === 0) recovery.push({ tone: 'good', text: `7 or more hours of sleep before all ${slept.length} workouts you checked in on.` })
+  const from = localDay(week), to = localDay(end - 1)
+  const nights = healthRead(s.health, 'sleep_min', from, to)
+  if (nights) {
+    const enough = isMinor(s.profile) ? 480 : 420
+    const low = nights.average < enough
+    recovery.push({ tone: low ? 'heads-up' : 'good', text: `You slept ${fmtMinutes(nights.average)} a night on average, over ${nights.days} nights in Apple Health.` })
+    if (low && short < 2) focus.push(`Aim for ${enough / 60} or more hours of sleep. Going to bed 30 minutes earlier is a good start.`)
+  }
+  const rhr = healthRead(s.health, 'resting_hr', from, to)
+  if (rhr?.usual && rhr.average - rhr.usual >= 5) {
+    recovery.push({ tone: 'heads-up', text: `Resting heart rate averaged ${rhr.average}, about ${rhr.average - rhr.usual} above your usual. Short sleep, stress, alcohol or getting sick can all do that, so go easier if you feel run down. If it stays high or you feel unwell, check with a doctor.` })
+  }
   const energy = reviews.flatMap((r) => (r.energy === null ? [] : [r.energy]))
   if (energy.length >= 2) {
     const e = avg(energy)
@@ -150,7 +163,7 @@ export function weekSummary(s: CoachSnapshot, week: number): WeekSummary {
   }
   add('recovery', 'Recovery', recovery)
   if (workouts.length > 0 && reviews.length < 2) {
-    unseen.push(`Sleep, energy and soreness. ${reviews.length === 0 ? 'No check-ins' : 'Only one check-in'} this week. It takes 20 seconds after a workout.`)
+    unseen.push(`${nights ? 'Energy' : 'Sleep, energy'} and soreness. ${reviews.length === 0 ? 'No check-ins' : 'Only one check-in'} this week. It takes 20 seconds after a workout.`)
   }
 
   // Bodyweight

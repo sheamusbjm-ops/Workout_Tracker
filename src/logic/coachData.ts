@@ -2,6 +2,8 @@
 import type { Equipment, Profile, SetType, Unit, WorkoutReview } from '../db/types'
 import { weekStart } from './volume'
 
+import type { HealthNumbers } from './health'
+
 export const DAY_MS = 86_400_000
 
 export interface CoachSet {
@@ -58,7 +60,7 @@ export interface CoachNutritionDay {
   /** local YYYY-MM-DD */
   day: string
   totals: CoachMacros
-  target: { kcal: number | null; protein_g: number | null } | null
+  target: { kcal: number | null; protein_g: number | null; mode?: string } | null
   entry_count: number
   /** too little logged to read anything into */
   looks_partial: boolean
@@ -80,11 +82,28 @@ export interface CoachSnapshot {
   /** newest first */
   reviews: readonly (WorkoutReview & { started_at: number })[]
   /** oldest first */
-  bodyweights: readonly { date: number; weight: number; unit: Unit }[]
+  bodyweights: readonly { date: number; weight: number; unit: Unit; imported?: boolean }[]
   /** one row per day, empty days included */
   nutrition: readonly CoachNutritionDay[]
+  /** imported from Apple Health, last 60 days */
+  health: readonly HealthNumbers[]
+  /** set by chatSnapshot when there was imported data to leave out */
+  healthLeftOut?: boolean
   /** light weeks the user accepted; their numbers never count as a loss of strength */
   lightWeeks: readonly { from: number; to: number }[]
+}
+
+/**
+ * The snapshot for chat, where answers can be sent to the AI. Leaves out everything imported from Apple Health,
+ * including food targets worked out from an imported weight. The weekly summary page keeps using the full snapshot.
+ */
+export function chatSnapshot(s: CoachSnapshot): CoachSnapshot {
+  const imported = s.bodyweights.some((b) => b.imported)
+  return {
+    ...s, health: [], bodyweights: s.bodyweights.filter((b) => !b.imported),
+    healthLeftOut: s.healthLeftOut || imported || s.health.length > 0,
+    nutrition: imported ? s.nutrition.map((d) => (d.target?.mode === 'auto' ? { ...d, target: null } : d)) : s.nutrition,
+  }
 }
 
 /** Move whole weeks in local time, so daylight saving changes don't shift the boundary. */

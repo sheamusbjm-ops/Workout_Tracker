@@ -7,6 +7,7 @@ import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
 import { Import } from './pages/Import'
 import { Profile } from './pages/Profile'
+import { Health } from './pages/Health'
 import { Interview } from './pages/Interview'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
@@ -52,6 +53,7 @@ function Screen({ route }: { route: string }) {
     case 'day': return num ? <DayEdit id={num} /> : <Splits />
     case 'workout': return num ? <Workout id={num} /> : <Train />
     case 'import': return <Import />
+    case 'health': return <Health />
     case 'profile': return <Profile />
     case 'food':
       if (param === 'targets') return <FoodTargets />

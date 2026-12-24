@@ -38,7 +38,7 @@ export function snap(log: Log[], o: Partial<CoachSnapshot> = {}): CoachSnapshot 
     secondaryWeight: 0.5, increments: { upperLb: 5, lowerLb: 10, upperKg: 2.5, lowerKg: 5 }, steps: { lb: 5, kg: 2.5 },
     workouts: [...workouts.values()].sort((a, b) => a.date - b.date), exercises: new Map(EXERCISES.map((e) => [e.id, e])), sessions,
     routine: [{ id: 10, label: 'Push', rows: day.map((exerciseId, i) => ({ rowId: 100 + i, exerciseId, sets: 3, repMin: 6, repMax: 10 })) }],
-    nextDayId: 10, reviews: [], bodyweights: [], nutrition: [], lightWeeks: [], ...o,
+    nextDayId: 10, reviews: [], bodyweights: [], nutrition: [], health: [], lightWeeks: [], ...o,
   }
 }
 

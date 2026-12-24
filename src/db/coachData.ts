@@ -1,6 +1,7 @@
 // Gathers everything the coach reads into one snapshot.
 import { db as defaultDb, type WorkoutDB } from './db'
 import { lightWeeks } from './coach'
+import { getHealthDays } from './health'
 import { getNutritionRange } from './nutrition'
 import { getActiveProfile } from './profile'
 import { recentReviews } from './review'
@@ -67,8 +68,10 @@ export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb):
     })),
     nextDayId: nextSplitDay(days, lastDay?.split_day_id)?.id ?? null,
     reviews: await recentReviews(profile.id, 200, db),
-    bodyweights: (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).map(({ date, weight, unit }) => ({ date, weight, unit })),
+    bodyweights: (await db.body_weights.where('profile_id').equals(profile.id).sortBy('date')).map(({ date, weight, unit, source }) => ({ date, weight, unit, imported: source === 'apple_health' })),
     nutrition: await getNutritionRange(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db),
+    health: (await getHealthDays(profile.id, localDay(now - 60 * DAY_MS), localDay(now), db))
+      .map(({ day, steps, sleep_min, resting_hr }) => ({ day, steps, sleep_min, resting_hr })),
     lightWeeks: await lightWeeks(profile.id, db),
   }
   return { profileId: profile.id, snapshot }

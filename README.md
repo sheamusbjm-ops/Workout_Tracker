@@ -9,6 +9,7 @@ A free, phone-first, offline workout log with a built-in coach, also named SHEA 
 - Warning when a working set goes above 12 reps, and progression hints with one-tap Apply
 - History, editing, deleting and logging past workouts
 - e1RM (Epley) and top-set charts, PRs, weekly hard sets per muscle
+- Apple Health import (weight, body fat, sleep, steps, resting heart rate) read on the device from the Health app's export
 - Hevy CSV import (idempotent, with day review, unmapped-exercise and merge screens)
 - Food log with calorie and macro targets, one-tap repeat of usual meals, about 5,900 built-in foods that work offline, and optional barcode lookup
 - JSON backup/restore, CSV export, backup reminders, calendar (.ics) gym reminder
