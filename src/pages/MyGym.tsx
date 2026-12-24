@@ -7,6 +7,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar'
 import { useGym } from '../components/useGym'
 import { useActiveProfile } from '../db/profile'
 import { plural } from '../format'
+import { useSettings } from '../db/settings'
 import { BADGES } from '../logic/badges'
 import { COINS_PER_WORKOUT, gymItem, nextUp, STAGES } from '../logic/gym'
 import { kitEarned, KITS, newKits } from '../logic/kits'
@@ -15,6 +16,7 @@ import { SAID } from '../logic/playerSheet'
 /** The one place with game elements: a room that grows with training. Nothing here changes or limits training. */
 export function MyGym() {
   const { gym, news } = useGym()
+  const { showCoach } = useSettings()
   const profile = useActiveProfile()
   if (!gym) return <Screen><GymHeader back="#/" backLabel="Back to Train" coins={undefined} /></Screen>
   const next = STAGES[gym.stage + 1]
@@ -93,7 +95,7 @@ export function MyGym() {
           <Row href="#/gym/character" title={profile?.player_look ? 'Edit character' : 'Create your character'} chevron
             note={profile?.player_look || !profile?.coach_look ? 'You, in your gym' : 'You can start from the look you made before'} value={<PlayerAvatar size={44} alt="" />} />
           <Row href="#/gym/wardrobe" title="Wardrobe" note="Outfits you’ve earned" chevron value={`${KITS.filter((k) => kitEarned(k, gym)).length} of ${KITS.length}`} />
-          <Row href="#/coach" title="Talk to SHEA" note="Your coach" chevron value={<CoachAvatar size={44} alt="" />} />
+          {showCoach && <Row href="#/coach" title="Talk to SHEA" note="Your coach" chevron value={<CoachAvatar size={44} alt="" />} />}
         </Rows>
       </Section>
       <p className="pt-6 text-sm text-dim">

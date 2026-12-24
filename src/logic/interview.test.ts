@@ -5,7 +5,7 @@ import { currentStep, goalChange, picksProgram, progress, stepAfter, stepBefore,
 
 const now = Date.UTC(2026, 11, 23)
 const ctx = (p: Partial<Profile> = {}, rest: Partial<InterviewContext> = {}): InterviewContext =>
-  ({ profile: { ...withProfileDefaults({ id: 1, name: 'Me', unit: 'lb', split_id: 1 }), ...p }, weight: null, workouts: 0, now, ...rest })
+  ({ profile: { ...withProfileDefaults({ id: 1, name: 'Me', unit: 'lb', split_id: 1 }), ...p }, weight: null, workouts: 0, gym: true, now, ...rest })
 
 describe('interview', () => {
   it('starts with creating the player and reaches the end', () => {
@@ -16,6 +16,15 @@ describe('interview', () => {
     while (id !== 'done') { id = stepAfter(id, c); seen.push(id) }
     expect(seen).toEqual(STEPS.map((s) => s.id))
     expect(stepAfter('done', c)).toBe('done')
+  })
+
+  it('leaves the player out when My Gym is off, and still says hello', () => {
+    const c = ctx({}, { gym: false })
+    expect(currentStep(c).id).toBe('name')
+    expect(currentStep(c).ask(c)).toMatch(/^Hey, I’m SHEA/)
+    expect(stepBefore('name', c)).toBeNull()
+    expect(currentStep(ctx({ interview_step: 'player' }, { gym: false })).id).toBe('name')
+    expect(progress(c)).toBe(0)
   })
 
   it('resumes where it stopped and shows skipped answers', () => {

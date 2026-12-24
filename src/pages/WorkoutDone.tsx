@@ -6,6 +6,7 @@ import { db } from '../db/db'
 import { MUSCLE_LABELS, type Muscle } from '../db/muscles'
 import { emptyReview, recentReviews, saveReview } from '../db/review'
 import { setWorkoutTimes } from '../db/session'
+import { useSettings } from '../db/settings'
 import { workoutRecap, type RecapRow } from '../db/train'
 import type { LiftFeel, WorkoutReview, WorkoutSet } from '../db/types'
 import { fmtDate, fmtDuration, fmtWeight, plural } from '../format'
@@ -29,6 +30,7 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
     }
   }, [id])
   const stats = useMuscleStats()
+  const { showCoach } = useSettings()
   const [now] = useState(() => Date.now())
 
   const tips = useMemo<CoachTip[]>(() => {
@@ -87,6 +89,8 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
         </div>
       </Section>
 
+      {/* Only the coach reads these answers. Ones given before stay saved. */}
+      {showCoach && <>
       <Section title="Quick check-in" aside="Optional">
         <p className="pb-4 text-sm text-dim">Your answers help the coach tune your plan.</p>
         <div className="space-y-5">
@@ -121,6 +125,7 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
           </ul>
         </Section>
       )}
+      </>}
 
       <Section title="Anything else?">
         <textarea rows={2} defaultValue={review.notes} placeholder="Felt strong, tweaked my shoulder, gym music was terrible…"
@@ -128,7 +133,7 @@ export function WorkoutDone({ id, fresh = false }: { id: number; fresh?: boolean
           onBlur={(e) => e.target.value !== review.notes && save({ notes: e.target.value })} />
       </Section>
 
-      <CoachTips tips={tips} />
+      {showCoach && <CoachTips tips={tips} />}
 
       <PinnedAction><ActionLink href={fresh ? '#/' : `#/history/${id}`}>Done</ActionLink></PinnedAction>
     </Screen>

@@ -60,7 +60,8 @@ export function Coach() {
     try {
       await addMessage({ profile_id: profile.id, role: 'user', text: message })
       const loaded = await loadSnapshot()
-      if (!loaded) return
+      // Turned off meanwhile, say in another tab: nothing may leave the phone.
+      if (!loaded || !(await getSettings()).showCoach) return
       const { reply, engine, failure } = await answer({
         // The built-in coach's replies can be sent later as chat history, so it gets the same limited view.
         text: message, snapshot: chatSnapshot(loaded.snapshot), history: shareableTurns(messages),

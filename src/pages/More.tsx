@@ -6,7 +6,7 @@ const ITEMS = [
   { href: '#/splits', title: 'Split and days', note: 'Edit your program', icon: 'M4 5h16v14H4zM4 10h16M10 10v9' },
   { href: '#/health', title: 'Health data', note: 'Sleep, steps and heart rate from Apple Health', icon: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' },
   { href: '#/import', title: 'Import from Hevy', note: 'Workouts and measurements CSV', icon: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16' },
-  { href: '#/settings', title: 'Settings', note: 'Timer, reps, sounds, backup', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
+  { href: '#/settings', title: 'Settings', note: 'Colors, layout, features, timer, backup', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' },
 ]
 
 export function More() {

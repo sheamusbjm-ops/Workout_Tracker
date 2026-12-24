@@ -15,6 +15,7 @@ import { getActiveProfile } from '../db/profile'
 import { DEFAULT_NAME } from '../db/profileDefaults'
 import { recentReviews } from '../db/review'
 import { activeWorkout, startWorkout } from '../db/session'
+import { useSettings } from '../db/settings'
 import { sessionPreview } from '../db/train'
 import type { Exercise, Workout } from '../db/types'
 import { fmtDuration, plural } from '../format'
@@ -29,11 +30,9 @@ import { fatigueStep, useMuscleStats } from './Muscles'
 
 const rowClass = `${cardClass} mt-3 flex min-h-16 w-full items-center gap-3 text-left active:brightness-125`
 
-export function Train() {
-  const today = useToday()
-  const [choosing, setChoosing] = useState(false)
-  const [starting, setStarting] = useState(false)
-  const home = useLiveQuery(async () => {
+/** What both Train layouts show. undefined while loading. */
+export function useTrainHome(today: string) {
+  return useLiveQuery(async () => {
     const profile = await getActiveProfile()
     if (!profile) return null
     const now = Date.now()
@@ -57,6 +56,13 @@ export function Train() {
       last: lastAny ? { title: lastAny.title, ago: daysAgoLabel(lastAny.started_at, now) } : null,
     }
   }, [today])
+}
+
+export function Train() {
+  const { showCoach, showGym } = useSettings()
+  const [choosing, setChoosing] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const home = useTrainHome(useToday())
 
   if (!home) return <Page title="SHEA">{null}</Page>
   const { profile, active, days, counts, next, preview, now, streak, week, last } = home
@@ -69,7 +75,7 @@ export function Train() {
 
   const since = sinceTile(last?.ago ?? null)
   return (
-    <Page title="SHEA" action={<Links name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
+    <Page title="SHEA" action={<Links gym={showGym} name={profile.name === DEFAULT_NAME ? 'Profile' : profile.name} />}>
       <Quote />
       {active ? <InProgress workout={active} now={now} /> : (
         <Hero>
@@ -80,7 +86,7 @@ export function Train() {
           <ActionButton className="mt-4 gap-3" disabled={starting} onClick={() => start(next?.id ?? null)}>{next ? 'Start workout' : 'Start empty workout'}<Arrow /></ActionButton>
         </Hero>
       )}
-      {!active && profile.interview_done_at === null && (
+      {showCoach && !active && profile.interview_done_at === null && (
         <CoachRow href="#/interview" title="Finish your interview with SHEA" note="A few more answers and I can coach you properly." />
       )}
 
@@ -91,8 +97,7 @@ export function Train() {
       </div>
       <Week week={week} last={last && `${last.title} · ${last.ago[0].toUpperCase()}${last.ago.slice(1)}`} />
       <Recovery />
-      <Coach profileId={profile.id} />
-      <Tips profileId={profile.id} />
+      {showCoach && <><Coach profileId={profile.id} /><Tips profileId={profile.id} /></>}
       <BackupPrompt />
       <InstallHint />
 
@@ -112,10 +117,10 @@ export function Train() {
   )
 }
 
-function Links({ name }: { name: string }) {
+function Links({ name, gym }: { name: string; gym: boolean }) {
   return (
     <nav aria-label="You" className="flex min-w-0 items-center gap-1 text-sm">
-      <a href="#/gym" className="flex min-h-11 shrink-0 items-center px-2">My Gym</a>
+      {gym && <a href="#/gym" className="flex min-h-11 shrink-0 items-center px-2">My Gym</a>}
       <a href="#/profile" aria-label="Your profile" className="flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-raised py-1 pr-3.5 pl-1.5 font-semibold">
         <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-line">{name.slice(0, 1).toUpperCase()}</span>
         <span className="max-w-24 truncate">{name}</span>
@@ -247,28 +252,37 @@ function CoachRow({ href, title, note }: { href: string; title: string; note: st
   )
 }
 
-/** Way in to the coach. Says so when last week's summary hasn't been opened. */
-function Coach({ profileId }: { profileId: number }) {
+/** Is there a weekly summary of last week that hasn't been opened? */
+export function useReviewReady(profileId: number) {
   const [now] = useState(() => Date.now())
-  const fresh = useLiveQuery(async () => {
+  return useLiveQuery(async () => {
     const week = lastFullWeek(now)
     const trained = await db.workouts.where('[profile_id+started_at]')
       .between([profileId, week], [profileId, addWeeks(week, 1)], true, false).filter((w) => w.ended_at !== null).count()
     return trained > 0 && !(await weekOpened(profileId, week))
   }, [profileId, now])
-  return fresh
+}
+
+/** Way in to the coach. */
+function Coach({ profileId }: { profileId: number }) {
+  return useReviewReady(profileId)
     ? <CoachRow href="#/coach/week" title="Your weekly review is ready" note="What went well and what to change" />
     : <CoachRow href="#/coach" title="Talk to SHEA" note="Ask about your training" />
 }
 
-function Tips({ profileId }: { profileId: number }) {
+/** The two things the coach would bring up today. */
+export function useHomeTips(profileId: number) {
   const [now] = useState(() => Date.now())
-  const tips = useLiveQuery(async () => {
+  return useLiveQuery(async () => {
     const reviews = await recentReviews(profileId, 10)
     const ids = [...new Set(reviews.flatMap((r) => Object.keys(r.lift_feel ?? {}).map(Number)))]
     const named = (await db.exercises.bulkGet(ids)).filter((e) => e !== undefined)
     return coachTips({ reviews, exerciseNames: new Map(named.map((e) => [e.id, e.name])), now }).filter((t) => t.tone !== 'good').slice(0, 2)
   }, [profileId, now])
+}
+
+function Tips({ profileId }: { profileId: number }) {
+  const tips = useHomeTips(profileId)
   if (!tips?.length) return null
   return (
     <section className={`${cardClass} mt-3`}>
