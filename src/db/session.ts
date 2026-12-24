@@ -72,7 +72,7 @@ export async function startWorkout(
   return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, async () => {
     const workoutId = await db.workouts.add({
       profile_id: profileId, split_day_id: splitDayId, started_at: startedAt, ended_at: null,
-      notes: '', title: day?.label ?? 'Workout', source_key: null,
+      notes: '', title: day?.label ?? 'Workout',
     })
     for (const [position, ex] of plan.entries()) {
       const weId = await db.workout_exercises.add({
