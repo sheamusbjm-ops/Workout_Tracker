@@ -37,7 +37,7 @@ export function Wardrobe() {
       {header}
       <Title note="Tap an outfit to try it on. Only your shirt, headband and shoes change.">Wardrobe</Title>
       <CharacterPreview trying={kit && wear(look, kit)} />
-      <div className="mt-4 min-h-28">
+      <div className="mt-4 min-h-14">
         {!kit ? <p className="py-3 text-center text-dim">You’re wearing your own mix of colors.</p>
           : kit === worn ? <p role="status" className="flex min-h-14 items-center justify-center gap-2"><Check /> You’re wearing {kit.name}</p>
             : mine ? <ActionButton disabled={busy} onClick={() => void save(async () => { if (await wearKit(profileId, kit.id)) { setBefore(look); setPicked(null) } else setProblem('That outfit isn’t yours yet.') })}>Wear {kit.name}</ActionButton>
