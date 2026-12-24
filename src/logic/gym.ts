@@ -70,7 +70,7 @@ export const workoutCounts = (w: GymWorkout) => w.some((x) => x.sets.some((s) =>
 /** One workout counts once per achievement, however many matching sets it has. */
 export const countsToward = (item: GymItem, w: GymWorkout) => w.some((x) => item.matches(x.exercise) && x.sets.some((s) => setCounts(s, x.exercise)))
 
-export interface GymLine { kind: 'workout' | 'unlock' | 'upgrade'; amount: number; item: string | null; level: number | null }
+export interface GymLine { kind: 'workout' | 'unlock' | 'upgrade' | 'badge'; amount: number; item: string | null; level: number | null }
 
 export const balanceOf = (lines: readonly GymLine[]) => lines.reduce((n, l) => n + l.amount, 0)
 /** 0 = not unlocked */

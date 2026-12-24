@@ -1,43 +1,46 @@
 // My Gym storage. Coins and equipment are lines in one list that is only ever added to: the balance is their sum.
 // Training data is read here and never written.
 import { db as defaultDb, type WorkoutDB } from './db'
+import { BADGES, earnedBadges, type BadgeId, type HistoryWorkout } from '../logic/badges'
+import type { Act } from '../logic/playerSheet'
 import type { GymEntry } from './types'
 import {
-  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, stageFor, workoutCounts, type GymWorkout, type UpgradeAnswer,
+  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, stageFor, workoutCounts, type UpgradeAnswer,
 } from '../logic/gym'
 
 const mine = (profileId: number, db: WorkoutDB) => db.gym_entries.where('profile_id').equals(profileId)
 
-/** Workouts finished in SHEA, oldest first. Imported ones carry a source key and are left out. */
-async function sheaWorkouts(profileId: number, db: WorkoutDB) {
-  const workouts = await db.workouts.where('profile_id').equals(profileId)
-    .filter((w) => w.ended_at !== null && w.source_key == null).sortBy('started_at')
+/** Finished workouts, oldest first. Imported ones carry a source key: they are history to compare with, but never earn anything. */
+async function finishedWorkouts(profileId: number, db: WorkoutDB) {
+  const workouts = await db.workouts.where('profile_id').equals(profileId).filter((w) => w.ended_at !== null).sortBy('started_at')
   const wes = await db.workout_exercises.where('workout_id').anyOf(workouts.map((w) => w.id)).toArray()
   const sets = await db.sets.where('workout_exercise_id').anyOf(wes.map((we) => we.id)).toArray()
   const exercises = new Map((await db.exercises.bulkGet([...new Set(wes.map((we) => we.exercise_id))])).flatMap((e) => (e ? [[e.id, e]] : [])))
   const setsOf = new Map<number, typeof sets>()
   for (const s of sets) setsOf.set(s.workout_exercise_id, [...(setsOf.get(s.workout_exercise_id) ?? []), s])
-  const byWorkout = new Map<number, GymWorkout[number][]>()
+  const byWorkout = new Map<number, HistoryWorkout['lifts'][number][]>()
   for (const we of wes) {
     const exercise = exercises.get(we.exercise_id)
     if (!exercise) continue
     const list = byWorkout.get(we.workout_id) ?? []
-    list.push({ exercise, sets: setsOf.get(we.id) ?? [] })
+    list.push({ exerciseId: we.exercise_id, variant: we.variant, exercise, sets: setsOf.get(we.id) ?? [] })
     byWorkout.set(we.workout_id, list)
   }
-  return workouts.map((w) => ({ id: w.id, started_at: w.started_at, content: byWorkout.get(w.id) ?? [] }))
+  return workouts.map((w) => ({ id: w.id, started_at: w.started_at, shea: w.source_key == null, content: byWorkout.get(w.id) ?? [] }))
     .filter((w) => workoutCounts(w.content))
 }
+const doneInShea = async (profileId: number, db: WorkoutDB) => (await finishedWorkouts(profileId, db)).filter((w) => w.shea)
 
 /**
  * Pay for workouts that haven't been paid yet and hand out unlocks. Safe to run any time, any number of times.
  * What was earned stays, even if a workout is deleted later.
  */
-export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<{ coins: number; workouts: number; unlocked: string[] }> {
+export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<{ coins: number; workouts: number; unlocked: string[]; badges: BadgeId[] }> {
   // One read-write transaction: a second tab waits for this one, then sees what it added.
-  return db.transaction('rw', [db.gym_entries, db.workouts, db.workout_exercises, db.sets, db.exercises], async () => {
+  return db.transaction('rw', [db.gym_entries, db.workouts, db.workout_exercises, db.sets, db.exercises, db.profiles], async () => {
     const lines = await mine(profileId, db).toArray()
-    const workouts = await sheaWorkouts(profileId, db)
+    const all = await finishedWorkouts(profileId, db)
+    const workouts = all.filter((w) => w.shea)
     const add: Omit<GymEntry, 'id'>[] = []
     for (const w of workouts) {
       // Moving a paid workout to another date doesn't pay again. The date check is for a restored phone,
@@ -51,9 +54,13 @@ export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB
       unlocked.push(item.id)
       add.push({ profile_id: profileId, key: `unlock:${item.id}`, kind: 'unlock', amount: 0, item: item.id, level: 1, workout_id: null, created_at: now })
     }
+    const goal = (await db.profiles.get(profileId))?.training_days ?? null
+    const badges = earnedBadges(all.map((w) => ({ at: w.started_at, shea: w.shea, lifts: w.content })), goal)
+      .filter((id) => !lines.some((l) => l.kind === 'badge' && l.item === id))
+    for (const id of badges) add.push({ profile_id: profileId, key: `badge:${id}`, kind: 'badge', amount: 0, item: id, level: null, workout_id: null, created_at: now })
     if (add.length > 0) await db.gym_entries.bulkAdd(add)
     const paid = add.filter((a) => a.kind === 'workout')
-    return { coins: paid.reduce((n, a) => n + a.amount, 0), workouts: paid.length, unlocked }
+    return { coins: paid.reduce((n, a) => n + a.amount, 0), workouts: paid.length, unlocked, badges }
   })
 }
 
@@ -63,16 +70,38 @@ export interface Gym {
   stage: number
   /** level 0 = locked */
   items: { id: string; level: number; count: number }[]
+  badges: BadgeId[]
+  /** training days a week from the profile, which the streak badge needs */
+  goal: number | null
+  /** what was logged today, oldest first, each kind once */
+  today: Act[]
 }
 
-export async function loadGym(profileId: number, db: WorkoutDB = defaultDb): Promise<Gym> {
+/** What the player acts out: only things logged in SHEA today. Imports and health data are never looked at. */
+async function loggedToday(profileId: number, now: number, db: WorkoutDB): Promise<Act[]> {
+  const midnight = new Date(now); midnight.setHours(0, 0, 0, 0)
+  const today = (t: number | null) => t !== null && t >= midnight.getTime() && t <= now
+  const [workouts, food, reviews] = await Promise.all([
+    db.workouts.where('profile_id').equals(profileId).filter((w) => w.source_key == null && today(w.ended_at)).toArray(),
+    db.food_entries.where('profile_id').equals(profileId).filter((f) => today(f.logged_at)).toArray(),
+    db.workout_reviews.where('profile_id').equals(profileId).filter((r) => today(r.created_at)).toArray(),
+  ])
+  const last = (times: number[]) => Math.max(...times)
+  return ([['train', workouts.map((w) => w.ended_at!)], ['eat', food.map((f) => f.logged_at)], ['check-in', reviews.map((r) => r.created_at)]] as [Act, number[]][])
+    .filter(([, times]) => times.length > 0).sort((a, b) => last(a[1]) - last(b[1])).map(([act]) => act)
+}
+
+export async function loadGym(profileId: number, db: WorkoutDB = defaultDb, now = Date.now()): Promise<Gym> {
   const lines = await mine(profileId, db).toArray()
-  const done = await sheaWorkouts(profileId, db)
+  const done = await doneInShea(profileId, db)
   // Paid workouts, not current ones: a room never goes back a stage.
   const workouts = lines.filter((l) => l.kind === 'workout').length
   return {
     coins: balanceOf(lines), workouts, stage: stageFor(workouts),
     items: GYM_ITEMS.map((i) => ({ id: i.id, level: levelOf(lines, i.id), count: done.filter((w) => countsToward(i, w.content)).length })),
+    badges: BADGES.map((b) => b.id).filter((id) => lines.some((l) => l.kind === 'badge' && l.item === id)),
+    goal: (await db.profiles.get(profileId))?.training_days ?? null,
+    today: await loggedToday(profileId, now, db),
   }
 }
 

@@ -35,11 +35,11 @@ const rack = async () => (await loadGym(me, db)).items.find((i) => i.id === 'dum
 
 it('unlocks the rack on the third dumbbell workout and pays each workout once', async () => {
   await log(9); await log(7); await log(6, barbell)
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 75, workouts: 3, unlocked: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 75, workouts: 3, unlocked: [], badges: ['first'] })
   expect(await rack()).toMatchObject({ level: 0, count: 2 })
   await log(5)
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 25, workouts: 1, unlocked: ['dumbbell-rack'] })
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 25, workouts: 1, unlocked: ['dumbbell-rack'], badges: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [] })
   expect(await loadGym(me, db)).toMatchObject({ coins: 100, workouts: 4, stage: 0 })
 })
 
@@ -47,7 +47,7 @@ it('gives nothing for imports, warm-ups, unsaved sets or a workout still going',
   for (let i = 1; i < 6; i++) await log(i, dumbbell, {}, `hevy-${i}`)
   await log(10, dumbbell, { type: 'warmup' }); await log(11, dumbbell, { completed: false })
   await db.workouts.update(await log(0), { ended_at: null })
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [] })
   expect(await rack()).toMatchObject({ level: 0, count: 0 })
 })
 
@@ -121,4 +121,38 @@ it('never changes training data', async () => {
   const before = await training()
   await syncGym(me, NOW, db); await buyUpgrade(me, 'dumbbell-rack', 2, NOW, db); await loadGym(me, db)
   expect(await training()).toBe(before)
+})
+
+it('gives each badge once, from two tabs, after more records and on a restored phone', async () => {
+  await log(20); await log(18, dumbbell, { weight: 60 })
+  const tab2 = new WorkoutDB(db.name); open.push(tab2)
+  const got = await Promise.all([syncGym(me, NOW, db), syncGym(me, NOW, tab2)])
+  expect(got.flatMap((g) => g.badges)).toEqual(['pr'])
+  tab2.close()
+  await log(16, dumbbell, { weight: 70 })
+  expect((await syncGym(me, NOW, db)).badges).toEqual([])
+  await expect(db.gym_entries.add({ profile_id: me, key: 'badge:pr', kind: 'badge', amount: 0, item: 'pr', level: null, workout_id: null, created_at: NOW })).rejects.toThrow()
+  const phone = new WorkoutDB(`gym-${Math.random()}`); open.push(phone)
+  await restoreBackup(JSON.parse(JSON.stringify(await exportBackup(db))), phone)
+  expect((await syncGym(me, NOW, phone)).badges).toEqual([])
+  expect(await loadGym(me, phone, NOW)).toMatchObject({ badges: ['pr'], coins: 75 })
+})
+
+it('keeps a badge when its workout is deleted or the goal changes', async () => {
+  await db.profiles.update(me, { training_days: 1 })
+  const ids = [await log(14), await log(7)]
+  expect((await syncGym(me, NOW, db)).badges).toEqual(['streak'])
+  await s.deleteWorkout(ids[0], db); await db.profiles.update(me, { training_days: 6 })
+  await syncGym(me, NOW, db)
+  expect(await loadGym(me, db, NOW)).toMatchObject({ badges: ['streak'], goal: 6 })
+})
+
+it('acts out only what was logged in SHEA today', async () => {
+  await log(1); await log(0.1, dumbbell, {}, 'hevy-today')
+  expect((await loadGym(me, db, NOW)).today).toEqual([])
+  const id = await log(0.2)
+  await db.workout_reviews.add({ workout_id: id, profile_id: me, created_at: NOW - 60_000 } as never)
+  await db.food_entries.add({ profile_id: me, day: '2026-12-23', logged_at: NOW - 9 * 3600_000 } as never)
+  expect((await loadGym(me, db, NOW)).today).toEqual(['eat', 'train', 'check-in'])
+  expect((await loadGym(me, db, NOW + DAY)).today).toEqual([])
 })

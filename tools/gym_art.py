@@ -1,8 +1,7 @@
 """Cuts the My Gym room into layers. Usage: python tools/gym_art.py SHEA-Gym-Equipment.png SHEA-Gym-Progression.png
 
 The two sheets are flat pictures by ChatGPT with an example character painted in. This removes the character and the
-rack, lifts out the rack levels and the milestone decor, recolors the Elite rack and draws a front desk, because the
-player's own coach is drawn from the waist up. Clean layers from the artist should replace all of it.
+rack, lifts out the rack levels and the milestone decor, and recolors the Elite rack. Clean layers from the artist should replace all of it.
 Writes src/assets/gym/*.webp, all 595 by 516 pixels so they stack without offsets. Needs numpy and Pillow.
 """
 import sys
@@ -70,20 +69,9 @@ s1=(int(t1.width*.75),int(t1.height*.75))
 tr=lift(P[2],(58,60,142,117),gold_,5)
 ne=lift(P[3],(298,44,466,99),neon,3)
 d1=layer((t1.resize(s1,0),(552,130)));d2=layer((t2.resize((43,77),0),(549,130)),(tr,(8,95)));d3=layer((t3.resize((45,84),0),(548,130)),(tr,(8,95)),(ne,(322,104)))
-# a front desk: the coach is drawn from the waist up
-desk=Image.new('RGBA',(80,72),(0,0,0,0));g=ImageDraw.Draw(desk);K=(20,14,14,255)
-g.rectangle((0,0,79,9),fill=K);g.rectangle((1,1,78,3),fill=(205,133,69,255));g.rectangle((1,4,78,8),fill=(150,86,42,255))
-for x in (9,30,52,70):g.line((x,1,x+3,3),fill=(174,106,54,255))
-g.rectangle((3,10,76,71),fill=K)
-for i,x in enumerate(range(4,76,12)):
-    g.rectangle((x,10,min(x+10,75),70),fill=[(116,67,35,255),(106,60,32,255),(124,73,38,255)][i%3]);g.line((x,10,x,70),fill=(146,88,48,255))
-    for y in range(17+i%3*5,68,19):g.line((x+4,y,x+7,y),fill=(88,49,27,255))
-g.rectangle((4,10,75,12),fill=(74,42,25,255));g.rectangle((3,66,76,71),fill=K);g.rectangle((4,67,75,70),fill=(62,58,62,255))
-desk=desk.resize((160,144),0);sh=Image.new('RGBA',L.size,(0,0,0,0));ImageDraw.Draw(sh).polygon([(178,489),(350,489),(362,497),(190,497)],fill=(20,12,14,120))
-dk=layer((sh,(0,0)),(desk,(185,350)))
 
 OUT.mkdir(parents=True, exist_ok=True)
-layers = dict(room=c, rack1=r1, rack2=r2, rack3=r3, decor1=d1, decor2=d2, decor3=d3, desk=dk)
+layers = dict(room=c, rack1=r1, rack2=r2, rack3=r3, decor1=d1, decor2=d2, decor3=d3)
 for name, img in layers.items():
     img.save(OUT / f'{name}.webp', lossless=False, quality=88, method=6, alpha_quality=100, exact=False)
 coin = equipment.crop((486, 69, 534, 119)).convert('RGBA')

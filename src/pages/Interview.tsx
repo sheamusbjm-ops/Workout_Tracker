@@ -9,8 +9,8 @@ import { DEFAULT_SPLIT_NAME } from '../db/seed'
 import { setActiveSplit, updateProfile } from '../db/repo'
 import type { Profile, Unit } from '../db/types'
 import { CharacterEditor } from '../components/CharacterEditor'
+import { CharacterPreview } from '../components/CharacterPreview'
 import { CoachAvatar } from '../components/CoachAvatar'
-import { PlayerAvatar } from '../components/PlayerAvatar'
 import { ChoiceList, HeightInput, MultiChips, NumberChips, UnitToggle } from '../components/ProfileFields'
 import { Button, TextInput } from '../components/ui'
 import { readLook } from '../logic/look'
@@ -72,7 +72,7 @@ export function Interview() {
       </header>
 
       <div className="flex flex-1 flex-col justify-end gap-3 py-4">
-        {step.id === 'player' && <PlayerAvatar size={180} view="full" alt="Your character" className="mx-auto" />}
+        {step.id === 'player' && <CharacterPreview className="w-full" />}
         {transcript(ctx).map((t) => (
           <div key={t.id} className="space-y-3">
             <Bubble>{t.ask}</Bubble>

@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { loadGym, syncGym } from '../db/gym'
 import { useActiveProfile } from '../db/profile'
+import type { BadgeId } from '../logic/badges'
 
-export interface GymNews { coins: number; workouts: number; unlocked: string[] }
+export interface GymNews { coins: number; workouts: number; unlocked: string[]; badges: BadgeId[] }
 
 /** The gym's state. Opening it collects coins for workouts finished since last time. */
 export function useGym() {
@@ -15,7 +16,7 @@ export function useGym() {
     let gone = false
     void syncGym(profileId).then((n) => {
       if (gone) return
-      if (n.coins > 0 || n.unlocked.length > 0) setNews(n)
+      if (n.coins > 0 || n.unlocked.length > 0 || n.badges.length > 0) setNews(n)
     }).finally(() => { if (!gone) setCollected(true) })
     return () => { gone = true }
   }, [profileId])

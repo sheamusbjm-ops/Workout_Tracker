@@ -1,29 +1,31 @@
-import { useMemo } from 'react'
 import coinArt from '../assets/gym/coin.webp'
 import decor1 from '../assets/gym/decor1.webp'
 import decor2 from '../assets/gym/decor2.webp'
 import decor3 from '../assets/gym/decor3.webp'
-import desk from '../assets/gym/desk.webp'
 import rack1 from '../assets/gym/rack1.webp'
 import rack2 from '../assets/gym/rack2.webp'
 import rack3 from '../assets/gym/rack3.webp'
 import room from '../assets/gym/room.webp'
-import { lookImage } from '../logic/look'
+import kitchen from '../assets/player/kitchen.webp'
 import { gymItem, STAGES } from '../logic/gym'
+import type { Act } from '../logic/playerSheet'
+import { PlayerFigure, usePlayedActs } from './PlayerFigure'
 import { usePlayerLook } from './playerLookContext'
 
 const RACKS = [rack1, rack2, rack3]
 const DECOR = [undefined, decor1, decor2, decor3]
+const NOTHING: readonly Act[] = []
+const DOING: Record<Act, string> = { train: 'lifting dumbbells', eat: 'having a meal in the kitchen', 'check-in': 'writing in a journal', idle: 'checking your watch' }
 const layer = 'pointer-events-none absolute inset-0 h-full w-full select-none [image-rendering:pixelated]'
 
-/** The room with the player at the desk. `rack` is a level, 0 = empty spot. */
-export function GymRoom({ stage, rack, children }: { stage: number; rack: number; children?: React.ReactNode }) {
+/** The room with the player in it. `rack` is a level, 0 = empty spot. `acts` is what they do first, before standing around. */
+export function GymRoom({ stage, rack, acts = NOTHING, children }: { stage: number; rack: number; acts?: readonly Act[]; children?: React.ReactNode }) {
   const look = usePlayerLook()
-  const player = useMemo(() => look && lookImage(look, 'cutout'), [look])
+  const { act, next } = usePlayedActs(acts)
   const rackName = rack > 0 ? `${gymItem('dumbbell-rack')!.levels[rack - 1].name} dumbbell rack` : 'an empty spot for a dumbbell rack'
   return (
     // Edge to edge on phones: undo the page's side gutters.
-    <div role="img" aria-label={`Your gym, ${STAGES[stage].name} room: you at the front desk, ${rackName}`}
+    <div role="img" aria-label={`Your gym, ${STAGES[stage].name} room: you ${DOING[act]}, ${rackName}`}
       className="relative -mx-5 aspect-[595/516] overflow-hidden bg-raised min-[390px]:-mx-6">
       <img src={room} alt="" className={layer} />
       {DECOR[stage] && <img src={DECOR[stage]} alt="" className={layer} />}
@@ -31,8 +33,10 @@ export function GymRoom({ stage, rack, children }: { stage: number; rack: number
       {RACKS.map((src, i) => (
         <img key={src} src={src} alt="" className={`${layer} motion-safe:transition-opacity motion-safe:duration-300 ${rack === i + 1 ? '' : 'opacity-0'}`} />
       ))}
-      {player && <img src={player} alt="" className="pointer-events-none absolute left-[27.9%] top-[29.8%] w-[33.3%] select-none [image-rendering:pixelated]" />}
-      <img src={desk} alt="" className={layer} />
+      {act === 'eat' && <img src={kitchen} alt="" className={layer} />}
+      {/* The sheets are drawn for a wide room, so the figure's box is wider than this one. */}
+      {look && <PlayerFigure look={look} act={act} onLoop={next}
+        className={`absolute max-w-none ${act === 'eat' ? 'left-[-36.7%] top-0 h-full w-[173.4%]' : 'left-[-27.4%] top-[21.3%] h-[77.5%] w-[134.5%]'}`} />}
       {children}
     </div>
   )

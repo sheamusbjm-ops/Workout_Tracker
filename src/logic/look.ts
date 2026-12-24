@@ -34,6 +34,12 @@ export const SHIRTS: readonly Swatch<Look['shirt']>[] = [
   { value: 'green', label: 'Green', dot: '#2c5434', colors: ['#2c5434', '#142a1c', PALE] },
 ]
 
+/** Headband and shoes. Only the moving player wears them. Gold comes with the First try badge. */
+export const BANDS: readonly (Option<Look['band']> & { dot: string })[] = [
+  { value: 'red', label: 'Red', dot: '#cc1836' }, { value: 'blue', label: 'Blue', dot: '#2f5fc4' }, { value: 'black', label: 'Black', dot: '#36363f' },
+  { value: 'white', label: 'White', dot: '#ececf0' }, { value: 'gold', label: 'Gold', dot: '#eab52f' },
+]
+
 export const BUILDS: readonly Option<Look['build']>[] = [
   { value: 'lean', label: 'Lean' }, { value: 'jacked', label: 'Jacked' },
 ]
@@ -50,10 +56,10 @@ export const BEARDS: readonly Option<Look['beard']>[] = [
 
 /** The player until someone creates their own. */
 export const DEFAULT_LOOK: Look = {
-  build: 'jacked', face: 'strong', skin: 'tone3', hair: 'short', hair_color: 'black', beard: 'none', glasses: false, shirt: 'white',
+  build: 'jacked', face: 'strong', skin: 'tone3', hair: 'short', hair_color: 'black', beard: 'none', glasses: false, shirt: 'white', band: 'red',
 }
 
-const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: SHIRTS } as const
+const CHOICES = { build: BUILDS, face: FACES, skin: SKINS, hair: HAIRS, hair_color: HAIR_COLORS, beard: BEARDS, shirt: SHIRTS, band: BANDS } as const
 
 /** A saved look, with the default for anything missing or unknown (old backups, removed options). */
 export function readLook(saved: Partial<Look> | null | undefined): Look {
@@ -68,7 +74,8 @@ export function readLook(saved: Partial<Look> | null | undefined): Look {
 /** The design saved for the coach in an older version, when it can still give the player something new. */
 export function earlierLook(p: Pick<ProfileDetails, 'player_look' | 'coach_look'>): Look | null {
   if (!p.coach_look) return null
-  const earlier = readLook(p.coach_look)
+  // The coach never had a headband, so that choice stays as it is.
+  const earlier = { ...readLook(p.coach_look), band: readLook(p.player_look).band }
   return JSON.stringify(earlier) === JSON.stringify(readLook(p.player_look)) ? null : earlier
 }
 
@@ -76,7 +83,7 @@ export function randomLook(random: () => number = Math.random): Look {
   const pick = <T,>(options: readonly { value: T }[]) => options[Math.floor(random() * options.length)].value
   return {
     build: pick(BUILDS), face: pick(FACES), skin: pick(SKINS), hair: pick(HAIRS), hair_color: pick(HAIR_COLORS),
-    beard: pick(BEARDS), glasses: random() < 0.3, shirt: pick(SHIRTS),
+    beard: pick(BEARDS), glasses: random() < 0.3, shirt: pick(SHIRTS), band: pick(BANDS.filter((b) => b.value !== 'gold')),
   }
 }
 
@@ -114,14 +121,13 @@ function partPaths(name: string) {
   return paths
 }
 
-/** `cutout` is the whole character with nothing behind them, to stand in a scene. */
-export type LookView = 'face' | 'full' | 'cutout'
-const CROP: Record<LookView, string> = { face: '16 3 37 37', full: '0 0 79 79', cutout: '0 0 79 79' }
+export type LookView = 'face' | 'full'
+const CROP: Record<LookView, string> = { face: '16 3 37 37', full: '0 0 79 79' }
 
 /** A whole character as one image address, so a long chat repeats a picture and not hundreds of shapes. */
 export function lookImage(look: Look, view: LookView): string {
   const colors = lookColors(look)
   const shapes = lookLayers(look).flatMap((name) => partPaths(name).map(([role, d]) => `<path fill="${colors[role]}" d="${d}"/>`))
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges">${view === 'cutout' ? '' : `<path fill="${BACKDROP}" d="M0 0h79v79H0z"/>`}${shapes.join('')}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CROP[view]}" shape-rendering="crispEdges"><path fill="${BACKDROP}" d="M0 0h79v79H0z"/>${shapes.join('')}</svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

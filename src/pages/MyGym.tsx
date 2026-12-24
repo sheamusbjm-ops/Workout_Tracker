@@ -1,3 +1,5 @@
+import { BadgeArt } from '../components/BadgeArt'
+import { BadgeReveal } from '../components/BadgeReveal'
 import { CoachAvatar } from '../components/CoachAvatar'
 import { GymHeader, GymRoom } from '../components/GymRoom'
 import { Check, Row, Rows, Screen, Section } from '../components/kit'
@@ -5,7 +7,9 @@ import { PlayerAvatar } from '../components/PlayerAvatar'
 import { useGym } from '../components/useGym'
 import { useActiveProfile } from '../db/profile'
 import { plural } from '../format'
+import { BADGES } from '../logic/badges'
 import { COINS_PER_WORKOUT, gymItem, STAGES } from '../logic/gym'
+import { SAID } from '../logic/playerSheet'
 
 /** The one place with game elements: a room that grows with training. Nothing here changes or limits training. */
 export function MyGym() {
@@ -17,8 +21,10 @@ export function MyGym() {
   return (
     <Screen>
       <GymHeader back="#/" backLabel="Back to Train" coins={gym.coins} />
-      <GymRoom stage={gym.stage} rack={rack} />
-      {news && (
+      <GymRoom stage={gym.stage} rack={rack} acts={gym.today} />
+      {gym.today.length > 0 && <p className="pt-3 text-sm text-dim">{gym.today.map((a) => SAID[a]).join(' ')}</p>}
+      {news && <BadgeReveal ids={news.badges} />}
+      {news && (news.coins > 0 || news.unlocked.length > 0) && (
         <p role="status" className="border-b border-line py-3">
           {[news.coins > 0 && `+${news.coins} coins for ${plural(news.workouts, 'workout')}.`,
             news.unlocked.length > 0 && `Unlocked: ${news.unlocked.map((id) => gymItem(id)!.name).join(', ')}.`].filter(Boolean).join(' ')}
@@ -35,6 +41,22 @@ export function MyGym() {
               : item.drawn ? `Level ${level} · ${item.levels[level - 1].name}` : 'Unlocked. Its picture is on the way.'
             return <Row key={id} title={item.name} note={note} chevron={item.drawn} href={item.drawn ? `#/gym/${id}` : undefined}
               value={locked ? <span className="text-dim">Locked</span> : up ? `${up.cost} coins` : <Check />} />
+          })}
+        </Rows>
+      </Section>
+
+      <Section title="Badges" aside={`${gym.badges.length} of ${BADGES.length}`}>
+        <Rows>
+          {BADGES.map((b) => {
+            const earned = gym.badges.includes(b.id)
+            const goal = b.id !== 'streak' || earned ? '' : gym.goal ? ` Your goal is ${plural(gym.goal, 'day')} a week.` : ' Set your training days in your profile first.'
+            return (
+              <li key={b.id} className="flex items-center gap-4 py-3">
+                <BadgeArt id={b.id} size={48} earned={earned} />
+                <span className="min-w-0 flex-1"><span className="block">{b.name}</span><span className="block text-sm text-dim">{earned ? b.earned : b.how + goal}</span></span>
+                {earned && <><Check /><span className="sr-only">Earned</span></>}
+              </li>
+            )
           })}
         </Rows>
       </Section>

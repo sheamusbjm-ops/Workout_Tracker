@@ -18,3 +18,7 @@ body {
   .done-pop { animation: done-pop 0.8s ease-out both; }
   .done-draw { stroke-dasharray: 1; animation: done-draw 0.28s 0.12s ease-out both; }
 }
+
+/* A badge's 24 frames, one below the other. */
+@keyframes badge-turn { from { background-position-y: 0; } to { background-position-y: 100%; } }
+@media (prefers-reduced-motion: no-preference) { .badge-turn { animation: badge-turn 1.92s steps(24, jump-none) infinite; } }
