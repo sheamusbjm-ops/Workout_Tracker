@@ -16,6 +16,7 @@ import type { FoodEntry, Meal } from '../db/types'
 import { addDays, dayLabel, dayToDate, mealFrom } from '../logic/day'
 import { fmtAmount, mealForHour, MEALS, mealLabel, parseAmount, scaleMacros, sumMacros } from '../logic/macros'
 import { plural } from '../format'
+import { selectOnTap } from '../components/selectOnTap'
 
 const ICONS: Record<Meal, string> = {
   breakfast: 'M3 18h18M6 14.5a6 6 0 0 1 12 0M12 4v2.5M4.5 7.5 6 9M19.5 7.5 18 9M7 21h10',
@@ -82,7 +83,7 @@ export function Food() {
               </div>
               {list.length > 0 && <p className="font-semibold tabular-nums">{Math.round(sumMacros(list).kcal).toLocaleString()} <span className="text-sm font-normal text-dim">cal</span></p>}
               <button type="button" aria-label={`Add to ${m.label.toLowerCase()}`} onClick={() => setAdding(m.id)}
-                className="-mr-1 h-11 w-11 shrink-0 rounded-full bg-raised text-2xl leading-none active:bg-control">+</button>
+                className="h-11 w-11 shrink-0 rounded-full border border-line bg-raised text-2xl leading-none active:bg-control">+</button>
             </div>
             {list.length > 0 && (
               <ul className="mt-1 pl-14">
@@ -108,7 +109,7 @@ export function Food() {
                 const ids = await repeatEntries(before.entries, day, m.id)
                 if (ids.length > 0) setRepeated({ day, meal: m.id, ids })
               })}
-                className="mt-2 flex min-h-13 w-full items-center gap-3 rounded-xl bg-raised px-3 py-2 text-left active:bg-control">
+                className="mt-2 mb-1 flex min-h-[70px] w-full items-center gap-3.5 rounded-2xl border border-line bg-raised p-4 text-left active:bg-control">
                 <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5v5h5M4.6 14a8 8 0 1 0 1.3-7.5L4 10" /></svg>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">Repeat {mealFrom(m.label.toLowerCase(), before.day, today)}</span>
@@ -221,7 +222,7 @@ function EditEntry({ entry, onClose }: { entry: FoodEntry; onClose: () => void }
         <h2 className="text-xl font-bold">{entry.name}</h2>
         <p className="text-sm tabular-nums text-dim">{Math.round(m.kcal)} cal · {Math.round(m.protein_g)} g protein · {Math.round(m.carbs_g)} g carbs · {Math.round(m.fat_g)} g fat</p>
         <label className="mt-4 block"><Label>{entry.serving_label === 'g' ? 'Grams' : `How many (${entry.serving_label})`}</Label>
-          <TextInput inputMode="decimal" className="!bg-control" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} /></label>
+          <TextInput inputMode="decimal" className="!bg-control" value={text} onChange={(e) => setText(e.target.value)} {...selectOnTap} /></label>
         <div role="group" aria-label="Meal" className="mt-3 grid grid-cols-4 gap-1.5">
           {MEALS.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === meal} onClick={() => setMeal(x.id)}

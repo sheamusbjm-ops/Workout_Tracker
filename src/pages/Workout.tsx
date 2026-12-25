@@ -9,6 +9,7 @@ import { useRestTimer } from '../components/RestTimer'
 import { SetOptions } from '../components/SetOptions'
 import { SetTable } from '../components/SetTable'
 import { playDing } from '../components/sound'
+import { useKeepTyping } from '../components/useKeepTyping'
 import { useKeyboardLift } from '../components/useKeyboardLift'
 import { db } from '../db/db'
 import {
@@ -65,6 +66,7 @@ export function Workout({ id }: { id: number }) {
   const checkTap = useRef({ set: 0, at: 0 })
   const controls = useRef<HTMLDivElement>(null)
   useKeyboardLift(controls)
+  useKeepTyping()
   const writing = useRef<Promise<unknown>>(Promise.resolve())
 
   const data = useLiveQuery(async () => {
@@ -364,16 +366,16 @@ export function Workout({ id }: { id: number }) {
           {set && (
             <div key={`${set.id}:${rev}`} className={`mb-3 grid gap-2 ${cardio && exercise?.cardio !== 'distance' ? '' : 'grid-cols-[1.25fr_1fr]'}`}>
               {cardio ? <>
-                <NumberField label="Minutes" value={set.duration_seconds === null ? null : Math.round(set.duration_seconds / 6) / 10} step={5} decimal placeholder="–"
+                <NumberField label="Minutes" value={set.duration_seconds === null ? null : Math.round(set.duration_seconds / 6) / 10} step={5} decimal placeholder="–" keep={!set.completed}
                   onCommit={(m) => { setNote(null); void write(updateSet(set.id, { duration_seconds: m === null ? null : Math.round(m * 60) })) }} />
                 {exercise?.cardio === 'distance' && (
-                  <NumberField label={`Distance, ${set.unit === 'kg' ? 'km' : 'mi'}`} value={set.distance} step={0.25} decimal placeholder="–"
+                  <NumberField label={`Distance, ${set.unit === 'kg' ? 'km' : 'mi'}`} value={set.distance} step={0.25} decimal placeholder="–" keep={!set.completed}
                     onCommit={(distance) => void write(updateSet(set.id, { distance }))} />
                 )}
               </> : <>
-                <NumberField label={`${assisted ? 'Assistance' : 'Weight'}, ${set.unit}`} value={set.weight} step={step} decimal placeholder={exercise?.equipment === 'bodyweight' ? 'BW' : '–'}
+                <NumberField label={`${assisted ? 'Assistance' : 'Weight'}, ${set.unit}`} value={set.weight} step={step} decimal placeholder={exercise?.equipment === 'bodyweight' ? 'BW' : '–'} keep={!set.completed}
                   onCommit={(weight) => void write(updateSet(set.id, { weight }))} />
-                <NumberField label="Reps" value={set.reps} step={1} decimal={false} placeholder="–"
+                <NumberField label="Reps" value={set.reps} step={1} decimal={false} placeholder="–" keep={!set.completed}
                   onCommit={(reps) => { setNote(null); void write(updateSet(set.id, { reps })) }} />
               </>}
             </div>
