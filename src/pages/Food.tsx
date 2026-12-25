@@ -83,7 +83,7 @@ export function Food() {
               </div>
               {list.length > 0 && <p className="font-semibold tabular-nums">{Math.round(sumMacros(list).kcal).toLocaleString()} <span className="text-sm font-normal text-dim">cal</span></p>}
               <button type="button" aria-label={`Add to ${m.label.toLowerCase()}`} onClick={() => setAdding(m.id)}
-                className="-mr-1 h-11 w-11 shrink-0 rounded-full bg-raised text-2xl leading-none active:bg-control">+</button>
+                className="h-11 w-11 shrink-0 rounded-full border border-line bg-raised text-2xl leading-none active:bg-control">+</button>
             </div>
             {list.length > 0 && (
               <ul className="mt-1 pl-14">
@@ -109,7 +109,7 @@ export function Food() {
                 const ids = await repeatEntries(before.entries, day, m.id)
                 if (ids.length > 0) setRepeated({ day, meal: m.id, ids })
               })}
-                className="mt-2 flex min-h-13 w-full items-center gap-3 rounded-xl bg-raised px-3 py-2 text-left active:bg-control">
+                className="mt-2 mb-1 flex min-h-[70px] w-full items-center gap-3.5 rounded-2xl border border-line bg-raised p-4 text-left active:bg-control">
                 <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5v5h5M4.6 14a8 8 0 1 0 1.3-7.5L4 10" /></svg>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">Repeat {mealFrom(m.label.toLowerCase(), before.day, today)}</span>

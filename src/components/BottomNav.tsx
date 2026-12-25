@@ -19,7 +19,7 @@ export function BottomNav({ route, coach }: { route: string; coach: boolean }) {
               <a
                 href={`#${t.path}`}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs ${
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[13px] ${
                   active ? 'font-semibold text-soft' : 'text-dim'
                 }`}
               >
