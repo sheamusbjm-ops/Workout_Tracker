@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { ChangeCard } from '../components/ChangeCard'
+import { HealthNote } from '../components/HealthNote'
 import { CoachAvatar } from '../components/CoachAvatar'
 import { useRestTimer } from '../components/RestTimer'
 import { Button } from '../components/ui'
@@ -107,6 +108,8 @@ export function Coach() {
             onClick={async () => { if (confirm('Clear this conversation? Your routine and logs stay.')) { await clearMessages(profile.id); setOptions(false) } }}>
             Clear conversation
           </Button>
+          <HealthNote />
+          <a href="#/privacy" className="block text-xs text-dim underline underline-offset-2">Privacy and safety</a>
         </section>
       )}
 

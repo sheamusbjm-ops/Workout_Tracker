@@ -2,6 +2,7 @@ import { BottomNav } from './components/BottomNav'
 import { Food } from './pages/Food'
 import { EditFood, MyFoods } from './pages/MyFoods'
 import { FoodTargets } from './pages/FoodTargets'
+import { Privacy } from './pages/Privacy'
 import { DayEdit } from './pages/DayEdit'
 import { HistoryDetail } from './pages/HistoryDetail'
 import { LogPast } from './pages/LogPast'
@@ -81,6 +82,7 @@ function Screen({ route }: { route: string }) {
       return <Food />
     case 'settings': return <Settings />
     case 'more': return <More />
+    case 'privacy': return <Privacy />
     case 'gym':
       if (!showGym) return <TurnedOff what="My Gym" />
       if (param === 'character') return <Character />

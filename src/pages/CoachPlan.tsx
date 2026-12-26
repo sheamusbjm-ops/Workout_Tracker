@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ActionButton, cardClass, Eyebrow, Hero, QuietButton } from '../components/kit'
+import { HealthNote } from '../components/HealthNote'
 import { Page } from '../components/Page'
 import { BackLink, Button } from '../components/ui'
 import { acceptProposal, getChanges, skipProposal, undoChange } from '../db/coach'
@@ -85,6 +86,7 @@ function Setup({ s, profileId, replacing, onDone, onCancel }: { s: CoachSnapshot
           {replacing ? 'This ends the plan you\'re on now.' : 'Starts today. You can stop any time.'}
         </p>
         {problem && <p role="alert" className="mt-2 text-center text-sm">{problem}</p>}
+        <HealthNote className="mt-3 text-center" />
         {onCancel && <QuietButton className="mt-3 w-full" onClick={onCancel}>Go back</QuietButton>}
       </div>
     </Page>

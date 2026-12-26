@@ -13,7 +13,7 @@ export function BottomNav({ route, coach }: { route: string; coach: boolean }) {
         {tabs.filter((t) => coach || t.path !== '/coach').map((t) => {
           const active = t.path === '/' ? route === '/' || route.startsWith('/workout') || route.startsWith('/done') || route.startsWith('/gym')
             : route.startsWith(t.path) || (t.path === '/progress' && /^\/(lift|muscles|history|log-past)/.test(route))
-              || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profile|health)/.test(route))
+              || (t.path === '/more' && /^\/(exercises|settings|import|splits|day|profile|health|privacy)/.test(route))
           return (
             <li key={t.path} className="flex-1">
               <a
