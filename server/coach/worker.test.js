@@ -16,7 +16,7 @@ describe('chat server', () => {
     const spent = async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons') }
     expect((await worker.fetch(post({ message: 'hi' }), env(spent))).status).toBe(429)
     expect((await worker.fetch(post({ message: 'hi' }), env(ok, false))).status).toBe(429)
-    expect((await worker.fetch(post({ message: 'hi', facts: 'x'.repeat(30_000) }), env(ok))).status).toBe(413)
+    expect((await worker.fetch(post({ message: 'hi', facts: 'x'.repeat(40_000) }), env(ok))).status).toBe(413)
     expect((await worker.fetch(post({ nope: 1 }), env(ok))).status).toBe(400)
     expect((await worker.fetch(post({ message: 'hi' }), env(async () => ({})))).status).toBe(502)
   })

@@ -39,6 +39,7 @@ export function Privacy() {
         <p>AI chat is off until you turn it on. Then each message you send goes to SHEA’s chat server, which runs on Cloudflare and passes it to an AI model run by Cloudflare Workers AI. With each message:</p>
         <ul className="list-disc space-y-1 pl-5">{SENT_WITH_CHAT.map((x) => <li key={x}>{x}</li>)}</ul>
         <p>{NEVER_SENT} Anything you type in a message is sent, so leave out details you don’t want shared.</p>
+        <p>SHEA picks up short facts about your training from what you type, like when you train, and keeps them on this phone. It never saves health details there. You can see and delete them in Coach → Options, and choose there whether AI chat may see them.</p>
         <p>Our server keeps no record of your messages. Your internet address is held for about a minute to limit how fast messages can be sent.
           Cloudflare states that Workers AI doesn’t keep your messages after replying and doesn’t use them to train AI models.
           Turn AI chat off any time in Coach → Options, or hide the coach in Settings. Nothing is sent while it’s off.</p>

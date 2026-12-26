@@ -87,6 +87,7 @@ export async function loadSnapshot(now = Date.now(), db: WorkoutDB = defaultDb, 
       .map(({ day, steps, sleep_min, resting_hr }) => ({ day, steps, sleep_min, resting_hr })),
     lightWeeks: await lightWeeks(profile.id, db),
     plan: latestPlan(await getChanges(profile.id, db)),
+    memory: settings.coachMemory.map((m) => m.text), shareMemory: settings.aiMemory === true,
   }
   return { profileId: profile.id, snapshot }
 }

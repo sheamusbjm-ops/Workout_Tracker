@@ -11,8 +11,11 @@ import {
 } from './coachChanges'
 import type { CoachEngine, CoachReply, CoachRequest } from './coachEngine'
 import { liftGoal, lightWeekPlan, nextLifts, nextTarget, onTrack, planAnswer, reviewRoutine, targetText, timeOff, weekAhead, whenUp, whyPlan, whyWeight } from './coachPlanChat'
-import { foodCheck } from './coachFood'
-import { brag, bulkOrCut, findTerm, joke, roast, termReply } from './coachKnowledge'
+import { CAREFUL_TEXT, foodCheck } from './coachFood'
+import { brag, bulkOrCut, findTerm, joke, roast, termReply, type Term } from './coachKnowledge'
+import { askedPrivate, notice } from './coachMemory'
+import { allowed, findNotes, levelOf, noteFor, noteText, sourceLink, tokens } from './coachScience'
+import { PAIN_AREAS, type Note } from './science'
 import { hash, withVoice } from './coachVoice'
 import { runningPlan } from './coachPlan'
 import { alternatives, comparableSessions, lastSessionFor, liftPoints, muscleWeeks, stall, workingSets, workoutsPerWeek } from './coachLifts'
@@ -108,6 +111,12 @@ function proteinRange(s: CoachSnapshot): string | null {
   if (!w) return null
   const kg = convert(w.weight, w.unit, 'kg')
   return `${Math.round((kg * 1.6) / 5) * 5}–${Math.round((kg * 2.2) / 5) * 5} g`
+}
+
+/** What often feels better for the sore body part, if they named one. */
+function painArea(text: string): string {
+  const a = PAIN_AREAS.find((x) => x.test.test(text.toLowerCase()))
+  return a ? ` ${a.text}` : ''
 }
 
 // ---- Answers ----
@@ -257,10 +266,10 @@ const HANDLERS = {
     }
   },
 
-  pain: ({ snapshot: s }, lift) => ({
+  pain: ({ snapshot: s, text }, lift) => ({
     text: `Sorry to hear that. Don't push through pain. ${lift
       ? `Leave ${lift.name} out until it feels normal, and only do versions that don't hurt.`
-      : 'Skip any lift that brings it on, and keep training what feels fine.'} If it is sharp, lasts more than a week or two, or bothers you at rest, see a doctor or physical therapist. I can't diagnose it from here.`,
+      : 'Skip any lift that brings it on, and keep training what feels fine.'}${painArea(text)} If it is sharp, lasts more than a week or two, or bothers you at rest, see a doctor or physical therapist. I can't diagnose it from here.`,
     proposal: lift ? swapProposal(s, lift.id, `You said ${lift.name} hurts. This trains the same muscle a different way. If it hurts too, stop.`) : null,
     chips: lift ? [] : ['Bench hurts', 'Squats hurt'],
   }),
@@ -407,11 +416,11 @@ const INTENTS: [Intent, RegExp][] = [
   ['pain', /\b(hurts?|hurting|pain(ful)?|ache[sd]?|aching|injur\w*|tweak\w*|strain\w*|pinch\w*)\b/],
   ['swap', /\b(swap|replace\w*|alternatives?|substitut\w*|instead of|other than|(machine|rack|bench|station) (is )?(busy|taken|broken))\b/],
   ['plan', /\bonly (have|got|do) (\d|one|two|three|four|five) (days?|workouts?) (a|per|each|every) week\b/],
-  ['short_time', /\b(\d+ min\w*|short on time|no time|quick workout|only have|in a hurry)\b/],
+  ['short_time', /\b(\d+ min\w*|short on time|no time|quick workout|only (have|got) (\d+|an hour|half an hour|a few min\w*|a little time)|in a hurry)\b/],
   ['motivation', /\b(don'?t|do not) (really )?(want to|feel like) (go(ing)?|train(ing)?|lift(ing)?|work(ing)? ?out|the gym|it)\b/],
   ['light_week', /\b(de-?load\w*|light(er)? week|week off|burn(ed|t) out|overtrain\w*|exhausted|run down|so tired|worn out|(i'?m|im|i am|feel(ing)?) (so |really |totally )?(cooked|gassed|fried|smoked|beat up|wiped))\b/],
   ['when_up', /\bwhen\b.*\b(add|increase|go up|raise|move up|heavier)\b/],
-  ['time_off', /\b((missed|skipped|took|had|been) (a |an |the |my )?(whole |few |couple (of )?|\d+ |two |three |last )?(weeks?|days? off|months?|time off)|(was|been|got|am|i'm) (really |so )?(sick|ill)|(back|return\w*) (from|after|to (the gym|training|lifting))|(week|weeks|time|month) (off|away)|(going|leaving) (on|for) (vacation|holiday|a trip)|travel\w*|haven'?t (trained|lifted|been|worked out))\b/],
+  ['time_off', /\b((missed|skipped|took|had|been) (a |an |the |my )?(whole |few |couple (of )?|\d+ |two |three |last )?(weeks?|days? off|months?|time off)|(was|been|got|am|i'm) (really |so )?(sick|ill)|(back|return\w*) (from|after|to (the gym|training|lifting))|(week|weeks|time|month) (off|away)|(going|leaving) (on|for) (vacation|holiday|a trip)|travel\w* (next|this|for a|until)|haven'?t (trained|lifted|been|worked out))\b/],
   ['goal_lift', /\b(how long|when (will|can)|(get|hit|reach|take) .*\bto\b|want to (hit|reach|bench|squat|deadlift|press)|goal|how do i (get|hit|reach))\b.*\d/],
   ['on_track', /\b(on track|how('?s| is) (my|the) (plan|program) going|what week|which week|behind schedule)\b/],
   ['routine_check', /\b(is|are|does|rate|judge|review|check)\b.*\b(my |the )?(program|routine|split)\b.*\b(good|ok|okay|enough|work|bad|any|balanced|right)\b|\b(rate|review|check|judge) my (program|routine|split)\b/],
@@ -427,7 +436,7 @@ const INTENTS: [Intent, RegExp][] = [
   ['recovered', /\b(recover\w*|sore|soreness|doms|ready to train|fresh)\b/],
   ['stuck', /\b(stuck|plateau\w*|stall\w*|not (progressing|improving|getting stronger)|going nowhere)\b/],
   ['protein', /\bprotein\b/],
-  ['calories', /\b(calories?|kcal|bulk\w*|cut|cutting|deficit|surplus|lose (weight|fat)|gain (weight|muscle)|fat loss|get lean|diet|what should i eat)\b/],
+  ['calories', /\b(calories?|kcal|bulk\w*|cut(?! (it|them|volume|sets|back|out|down|the|my))|cutting(?! (it|volume|sets|back|out|down))|deficit|surplus|lose (weight|fat)|gain (weight|muscle)|fat loss|get lean|diet|what should i eat)\b/],
   ['bodyweight', /\b(body ?weight|weigh|scale|my weight)\b/],
   ['sleep', /\b(sleep\w*|slept|insomnia)\b/],
   ['supplements', /\b(creatine|supplements?|pre-?workout|bcaas?|caffeine|vitamins?)\b/],
@@ -438,10 +447,10 @@ const INTENTS: [Intent, RegExp][] = [
   ['reps', /\b(reps?|rep range|sets)\b/],
   ['consistency', /\b(missed|skipped|skip|consisten\w*|how often|days (a|per) week|streak)\b/],
   ['motivation', /\b(motivat\w*|hype me|pep talk|fire me up|pump me up|lazy|don'?t (want|feel like)|can'?t be bothered|give up|quit)\b/],
-  ['progress', /\b(gain[sz]|progress\w*|pr|prs|stronger|improv\w*|going up|how('?s| is| are| am)|best|record|max|1rm)\b/],
-  ['help', /\b(help|what can you|who are you|what do you do|are you (an? )?(ai|real|human|bot))\b/],
+  ['progress', /\b(gain[sz]|progress\w*|pr|prs|stronger|improv\w*|going up|how('?s| is| are| am)|(my|personal|all[- ]time) best|record|max|1rm)\b/],
+  ['help', /^\W*(please )?help( me)?\W*$|\b(what can you|who are you|what do you do|are you (an? )?(ai|real|human|bot))\b/],
   ['thanks', /\b(thanks?|thank you|thx|cheers|appreciate)\b/],
-  ['hello', /^\W*(hi|hey|hello|yo|sup|good (morning|evening|afternoon))\b/],
+  ['hello', /^\W*(hi|hey|hello|yo|sup|good (morning|evening|afternoon))\b(\W+\w+){0,3}\W*$/],
 ]
 
 const WHY: Partial<Record<Intent, string>> = {
@@ -475,13 +484,36 @@ export function ruleReply(r: CoachRequest): CoachReply {
     const why = WHY[known]
     if (why) return finish({ text: why }, known, lastId)
   }
-  const pain = INTENTS.find(([i]) => i === 'pain')![1].test(t)
+  const pain = INTENTS.find(([i]) => i === 'pain')![1].test(t.replace(NO_PAIN, ' ')) && !PAIN_GENERAL.test(t)
+  const last = noteFor(r.lastTopic)
+  if (last && !pain) {
+    // "yes" to a question SHEA asked at the end of an answer
+    const said = /^\W*(yes|yeah|yep|yup|sure|i do|i am|it is|no|nope|nah|not really|i don'?t|i'm not)\b.{0,20}$/.exec(t)?.[1]
+    if (said && last.ask) return ruleReply({ ...r, text: /^(yes|yeah|yep|yup|sure|i do|i am|it is)$/.test(said) ? last.ask.yes : last.ask.no, lastTopic: null })
+    if (MORE.test(t)) return last.more
+      ? { text: last.more, links: sourceLink(last), chips: last.chips ?? [], proposal: null, topic: `note:${last.id}` }
+      : { text: `That's the short of it. ${last.src ? 'The research I lean on is linked below if you want to read it yourself.' : 'It comes from what coaches see work, more than from studies.'} What part are you stuck on?`, links: sourceLink(last), chips: last.chips ?? [], proposal: null, topic: `note:${last.id}` }
+  }
+  if (/\b(what|do) (do )?you (remember|know) about me\b|\bwhat have i told you\b/.test(t)) return aboutYou(r.snapshot)
+  if (!pain && !t.includes('?')) {
+    const told = notice(r.text, r.snapshot.now).filter((m) => m.kind !== 'goal')
+    if (told.length > 0 && (findNotes(t, null, 1)[0]?.score ?? 0) < 0.75) {
+      return finish({ text: `Got it. I'll keep that in mind: ${listWords(told.map((m) => m.text.charAt(0).toLowerCase() + m.text.slice(1)))}. What do you want to work on?`, chips: ['What should I do today?', 'Make me a plan'] }, 'memory' as Intent)
+    }
+    if (askedPrivate(t)) return finish({ text: 'I don\'t keep health or personal details from chat. If it\'s an area to work around, add it under injuries in your profile and I\'ll respect it everywhere.', links: [{ label: 'Open your profile', href: '#/profile' }] }, 'memory' as Intent)
+  }
+  const two = pain ? null : bothParts(r)
+  if (two) return two
+
   const term = pain ? null : findTerm(t)
+  let intent = pain ? 'pain' as const : INTENTS.find(([i, re]) => i !== 'pain' && re.test(t))?.[0] ?? null
+  const note = pain ? null : pickNote(r, intent, term, last, lift)
+  if (note && !allowed(note, r.snapshot)) return finish({ text: CAREFUL_TEXT }, 'food_target')
+  if (note) return noteReply(note, r, lift)
   if (term) {
     const o = termReply(term, r.snapshot)
     return { text: o.text, links: [], chips: o.chips ?? [], proposal: null, topic: `term:${term.id}` }
   }
-  let intent = pain ? 'pain' as const : INTENTS.find(([, re]) => re.test(t))?.[0] ?? null
   // "what about squats?" keeps the last question and changes the lift or muscle
   if (known && (lift || muscles.length > 0) && (intent === null || /^\W*(and|what about|how about)\b/.test(t)) && !(intent && intent !== 'progress')) intent = known
   // "swap it" keeps the lift and changes the question
@@ -494,14 +526,96 @@ export function ruleReply(r: CoachRequest): CoachReply {
   if (intent === 'progress' && !lift && muscles.length > 0) intent = 'volume'
 
   if (intent === null) {
-    return finish({
-      text: "That one's outside my playbook. I'm best with your lifts, routine, recovery, sleep and protein.",
-      chips: ['What should I do today?', 'How was my week?', 'What can you do?'],
-    }, null)
+    const close = findNotes(t).filter((x) => x.score >= 0.3).map((x) => x.note.title)
+    return finish(close.length > 0
+      ? { text: "I'm not sure I caught that one. Is it one of these? If not, say it another way and tell me a bit more.", chips: close }
+      : { text: "That one's outside my playbook. I'm best with training, technique, recovery, food and your own log.", chips: ['What should I do today?', 'How was my week?', 'What can you do?'] }, null)
   }
   const out = withPlan(HANDLERS[intent](r, lift, muscles), r.snapshot)
   if (intent === 'food_target') return finish(out, intent) // "raise my calories" isn't about lateral raises
   return finish(out, intent, lift ? String(lift.id) : muscles.length === 1 ? muscles[0] : undefined)
+}
+
+// ---- General questions: what the research says ----
+
+/** Asks about pain in general, or a joint that clicks, rather than reporting pain. */
+const PAIN_GENERAL = /\b(train|work|lift|push)\w* (through|with|around) (the |an? |my )?(pain|injury|ache)|\bhow much pain\b|\b(chronic|long[- ]term|bad) \w* ?(back|knee|shoulder)s?\b.*\b(want|can|start|safe)\b|\b(avoid|prevent)\w* .*\binjur|\b(getting|get) injured\b|\bback from an injury\b|\bbad for (your|my) (knees|back|shoulders|joints)\b/
+/** "they don't hurt", "no pain": said to rule it out. */
+const NO_PAIN = /\b(no|not|without( any)?|never|(does|do|did|is|are|was)(n'?t| not)|zero)( really| actually| even| in)?( any)? (hurts?|hurting|pain(ful)?|ach(e|es|ing))\b/g
+const MORE = /^\W*(but |ok(ay)? |and )?(why|how come|tell me more|more( info| detail\w*)?|explain( more| that)?|go on|like what|what do you mean|says who|what('?s| is) the (science|evidence|research|source)|source|really|how (strong|good|solid) is the (evidence|research|science)|is that proven)\b.{0,20}$/
+/** Answers with no numbers of their own, so a closer note beats them easily. */
+const GENERAL = new Set<Intent>(['form', 'warmup', 'rest', 'reps', 'supplements', 'cardio', 'sleep'])
+/** Also cover general questions, but hold numbers from the log. A note needs to be a near-exact match. */
+const MIXED = new Set<Intent>(['plan', 'progress', 'volume', 'calories', 'stuck', 'weight', 'change', 'focus', 'help', 'recovered', 'consistency', 'motivation', 'swap', 'protein', 'bodyweight', 'today', 'routine_check'])
+
+function pickNote(r: CoachRequest, intent: Intent | null, term: Term | null, last: Note | null, lift: CoachExercise | null): Note | null {
+  const t = r.text.toLowerCase()
+  // They asked what a word means, and the glossary has it.
+  if (term && !term.any) return null
+  let top = findNotes(t, last, 1)[0]
+  // "when should I take it?" after an answer about creatine
+  if (last && (!top || top.score < 0.6) && t.split(/\s+/).length <= 9 && /\b(it|that|this|them|one|those)\b|^(and|so|but|ok(ay)?|then|when|how|what about)\b/.test(t)) {
+    const again = findNotes(`${last.title} ${t}`, last, 1)[0]
+    // The new message has to fit that note too, or "I hate it" would get the same answer twice.
+    const fits = again && findNotes(t, last, 40).some((h) => h.note === again.note && h.score >= 0.2)
+    if (fits && again.score > (top?.score ?? 0)) top = again
+  }
+  if (!top) return null
+  const need = term ? 0.9 : intent === null ? 0.55 : GENERAL.has(intent) ? 0.55 : MIXED.has(intent) ? 0.75 : intent === 'time_off' && (r.snapshot.workouts.length === 0 || /\b(months?|years?|sick|ill)\b/.test(t)) ? 0.75 : 2
+  if (intent && !GENERAL.has(intent)) {
+    // About their own log, whatever else it sounds like
+    if (/\bhow('?s| is| are| was) my\b|\bam i\b.*\b(ready|recovered|on track|progress\w*|stronger|consistent)\b|\bdo i train\b|\b(am|do) i\b.*\benough\b|\bmake me a\b/.test(t)) return null
+    // "bench?", "get stronger": one word is too little to go on. A lift's own weight comes from the log.
+    if (tokens(t).filter((w) => w !== 'howto').length < 2 && (intent === 'plan' || intent === 'calories')) return null
+    if (intent === 'weight' && lift && !/\b(strong|strength|percent\w*|%)/.test(t)) return null
+  }
+  if (lift && tokens(t).length < 2) return null
+  return top.score >= need ? top.note : null
+}
+
+function noteReply(n: Note, r: CoachRequest, lift: CoachExercise | null): CoachReply {
+  const s = r.snapshot
+  const level = /\b(beginner|new to|never|just (started|joined|signed)|first (time|day))\b/i.test(r.text) ? 'new' : levelOf(s)
+  let text = noteText(n, s, level)
+  let proposal: Out['proposal'] = null
+  const links = sourceLink(n)
+  if (n.own === 'stall') {
+    const o = lift ? HANDLERS.progress(r, lift) : HANDLERS.stuck(r, null)
+    if (o.proposal) { text = `${o.text}\n\n${text}`; proposal = o.proposal }
+  } else if (n.own === 'volume' && n.muscles && workoutsPerWeek(s, lastFullWeek(s.now), 4).filter((x) => x > 0).length >= 2) {
+    const o = HANDLERS.volume(r, null, n.muscles)
+    text = `${text}\n\n${o.text}`; proposal = o.proposal
+  }
+  const o = withPlan({ text, proposal }, s)
+  // Asked once: not again when the same note comes back.
+  const ask = n.ask && r.lastTopic !== `note:${n.id}` ? n.ask : null
+  return {
+    text: ask ? `${o.text} ${ask.q}` : o.text, links, proposal: (o.proposal as ChangeProposal | null | undefined) ?? null,
+    chips: ask ? ['Yes', 'No', ...(n.chips ?? [])] : n.chips ?? (n.more ? ['Tell me more'] : []), topic: `note:${n.id}`,
+  }
+}
+
+/** Two questions in one message get two answers. */
+function bothParts(r: CoachRequest): CoachReply | null {
+  const parts = r.text.split(/[?.!]+\s+|,? (?:and|also|plus) (?=(?:how|what|should|is|are|do|does|can|when|which)\b)/i).filter((p) => p.trim().split(/\s+/).length >= 3)
+  if (parts.length < 2) return null
+  const hits = parts.map((p) => findNotes(p, null, 1)[0]).filter((h) => h && h.score >= 0.7 && allowed(h.note, r.snapshot)).map((h) => h.note)
+  const two = [...new Set(hits)].slice(0, 2)
+  if (two.length < 2) return null
+  return {
+    text: `Two good questions. ${two.map((n) => noteText(n, r.snapshot)).join('\n\n')}`.replace(/^Two good questions\. (?=.*)/, two.some((n) => n.care) ? '' : 'Two good questions. '),
+    links: two.flatMap(sourceLink), chips: two.flatMap((n) => n.chips ?? []).slice(0, 3), proposal: null, topic: `note:${two[1].id}`,
+  }
+}
+
+function aboutYou(s: CoachSnapshot): CoachReply {
+  const p = s.profile, m = s.memory ?? []
+  const known = [p.goal && `your goal is ${{ muscle: 'building muscle', strength: 'getting stronger', fat_loss: 'losing fat', recomp: 'building muscle and losing fat', health: 'general health' }[p.goal]}`,
+    p.experience && `you're ${p.experience === 'beginner' ? 'new to lifting' : `at ${p.experience} level`}`, p.training_days !== null && `you want to train ${plural(p.training_days, 'day')} a week`].filter(Boolean) as string[]
+  return finish({
+    text: `${known.length > 0 ? `From your profile: ${listWords(known)}. ` : ''}${m.length > 0 ? `From our talks:\n${m.map((x) => `• ${x}`).join('\n')}\nYou can delete any of it under Options.` : 'You haven\'t told me much else yet. Tell me when you train, what you have to train with, or what you\'re working toward, and I\'ll keep it in mind.'}`,
+    links: [{ label: 'Open your profile', href: '#/profile' }],
+  }, 'memory' as Intent)
 }
 
 /** While a plan runs it already sets the weights, so a separate card for one would compete with it. */
