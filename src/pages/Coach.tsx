@@ -151,7 +151,6 @@ export function Coach() {
       </WeekCard>
       {ai === 'ask_age' && <AgeFirst profileId={profile.id} />}
       {ai === 'ask_consent' && <Consent />}
-      {aiOn && aiMemory === null && coachMemory.length > 0 && <ShareMemory first={coachMemory[0].text} />}
 
       <ol className="mt-5 space-y-4" aria-live="polite">
         {count === 0 && (
@@ -179,6 +178,7 @@ export function Coach() {
           ))}
         </div>
       )}
+      {aiOn && aiMemory === null && coachMemory.length > 0 && <ShareMemory first={coachMemory[0].text} />}
       {notice && <p role="status" className="mt-3 pl-9 text-sm text-dim">{notice}</p>}
       <div ref={end} className="scroll-mb-44" />
 
