@@ -1,3 +1,6 @@
+import type { Look } from '../../db/types'
+import { paintFor, rolePixels } from '../../logic/playerSheet'
+
 // Gym world art has two pixels for each of the screen's points. An iPhone has three, and stretching two pixels over
 // three makes some of them twice as thick as others. So: enlarge by whole steps, then average down to the real size.
 
@@ -21,6 +24,8 @@ export function sharp(art: Art, dense = density()): HTMLCanvasElement {
   big.pen.drawImage(art, 0, 0, big.canvas.width, big.canvas.height)
   to.pen.imageSmoothingQuality = 'high'
   to.pen.drawImage(big.canvas, 0, 0, to.canvas.width, to.canvas.height)
+  // Give its memory back at once: phones allow only so much.
+  big.canvas.width = big.canvas.height = 0
   return to.canvas
 }
 
@@ -33,4 +38,13 @@ export function picture(src: string): Promise<HTMLImageElement> {
     loaded.set(src, p)
   }
   return p
+}
+
+/** Repaints the player's key colors with someone's own. */
+export function inColors(canvas: HTMLCanvasElement, look: Look): HTMLCanvasElement {
+  const pen = canvas.getContext('2d')!, data = pen.getImageData(0, 0, canvas.width, canvas.height)
+  const px = new Uint32Array(data.data.buffer), roles = rolePixels(), paint = paintFor(look)
+  for (let i = 0; i < px.length; i++) { const role = roles.get(px[i]); if (role !== undefined) px[i] = paint[role] }
+  pen.putImageData(data, 0, 0)
+  return canvas
 }

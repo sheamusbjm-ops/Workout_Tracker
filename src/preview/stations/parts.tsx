@@ -16,14 +16,12 @@ import { SCENARIOS, WORKOUTS, type WorkoutKind } from './fixtures'
 import { MedalReveal } from './MedalReveal'
 import { awardText, lastDays, preview, useStations } from './store'
 
-// ChatGPT's Station art 01. The names beside the pictures say what they are, so the pictures stay silent.
+// ChatGPT's Gym world 01 and 02. The names beside the pictures say what they are, so the pictures stay silent.
 export const ART: Record<StationId, string> = { 'squat-rack': squatRack, 'bench-press': benchPress, 'pull-up-bar': pullUpBar, dumbbells: dumbbellRack }
-/** Drawn at 288 x 208, for Gym world 01. The others still have half that. */
-export const DETAILED: ReadonlySet<string> = new Set<StationId>(['bench-press'])
 const MEDALS: Record<TierId, string> = { bronze, silver, gold, diamond, emerald }
-/** 144 x 104 pixels at scale 1. */
+/** 144 x 104 points at scale 1, drawn at 288 x 208. */
 export function StationArt({ id, scale }: { id: StationId; scale: number }) {
-  return <img src={ART[id]} alt="" width={144 * scale} height={104 * scale} className={`shrink-0 select-none ${DETAILED.has(id) ? '' : '[image-rendering:pixelated]'}`} />
+  return <img src={ART[id]} alt="" width={144 * scale} height={104 * scale} className="shrink-0 select-none" />
 }
 /** Always next to the tier's name. */
 export function Medal({ tier, earned, scale = 1 }: { tier: TierId; earned: boolean; scale?: number }) {

@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { QuietButton } from '../../components/kit'
 import { usePlayerLook } from '../../components/playerLookContext'
-import { dayStatuses, progressAt, station, STATIONS } from '../../logic/stations'
-import locker from './art/locker.png'
-import radio from './art/radio.png'
-import rest from './art/rest.png'
-import room from './art/world.webp'
+import { dayStatuses, progressAt, station, STATIONS, type StationId } from '../../logic/stations'
+import lockerClosed from './art/locker-closed.png'
+import lockerOpen from './art/locker-open.png'
+import radioOff from './art/radio-off.png'
+import radioA from './art/radio-play-a.png'
+import radioB from './art/radio-play-b.png'
+import restBench from './art/rest-bench.png'
+import room from './art/room.png'
 import { gymMusic } from './gymMusic'
-import { ART, DETAILED, Medal, stillNeeds } from './parts'
+import { LIFT } from './lifts'
+import { ART, Medal, stillNeeds } from './parts'
 import { preview, useStations } from './store'
 import { picture, sharp } from './sharp'
 import { createWalker, FRAME, type Place, type Style } from './walker'
 import { ROOM, spot, spotAt, SPOTS, START, type Facing, type SpotId } from './world'
 import './stations.css'
 
-const PICTURE: Record<SpotId, string> = { ...ART, locker, radio, rest }
 const KEYS: Record<string, Facing> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -27,12 +30,16 @@ export function GymWorld() {
   const { record, today } = useStations()
   const [using, setUsing] = useState(left.using)
   const [style, setStyle] = useState(left.style)
-  const canvas = useRef<HTMLCanvasElement>(null), floor = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLCanvasElement>(null), floor = useRef<HTMLDivElement>(null)
+  const [lifting, setLifting] = useState<StationId | null>(null)
   const walker = useRef<ReturnType<typeof createWalker>>(null)
   useEffect(() => { left = { ...left, using, style } }, [using, style])
   useEffect(() => {
     if (!look) return
-    const w = createWalker(canvas.current!, look, style, left.place, calm, (place) => { left = { ...left, place } })
+    const w = createWalker({
+      canvas: canvas.current!, stage: stage.current!, look, style, start: left.place, calm, lifting: setLifting,
+      moved: (place) => { left = { ...left, place } },
+    })
     walker.current = w
     return () => w.stop()
   }, [look, style])
@@ -41,7 +48,9 @@ export function GymWorld() {
     const s = spot(id)
     if (!walker.current) { setUsing(id); return }
     if (using !== id) setUsing(null)
-    walker.current.walkTo(s.stand, s.facing, () => setUsing(id))
+    const machine = station(id)?.id
+    if (machine) walker.current.prepare(machine)
+    walker.current.walkTo(s.stand, s.facing, () => { setUsing(id); if (machine) walker.current?.lift(machine) })
   }
   function wear(next: Style) {
     // Turn around to show it.
@@ -68,18 +77,26 @@ export function GymWorld() {
       <div role="group" aria-label="Your gym. Pick something to walk over to it, or use the arrow keys." tabIndex={0} onKeyDown={(e) => onKey(e, true)} onKeyUp={(e) => onKey(e, false)}
         onBlur={() => walker.current?.hold(null)} className="relative select-none overflow-hidden bg-raised outline-offset-[-3px]" style={{ height: ROOM.h }}>
         {/* Whole pixels from the left, so the art stays sharp at every width. */}
-        <div ref={floor} onClick={walkHere} className="gym-floor absolute top-0" style={{ width: ROOM.w, height: ROOM.h, backgroundImage: `url(${room})` }}>
+        <div ref={floor} onClick={walkHere} className="gym-floor absolute top-0" style={{ width: ROOM.w, height: ROOM.h }}>
+          <SharpArt src={room} w={ROOM.w} h={ROOM.h} />
           {SPOTS.map((s) => {
             const at = station(s.id), top = at && progressAt(record, at, today).top
             return (
               <button key={s.id} type="button" onClick={(e) => { e.stopPropagation(); visit(s.id) }}
                 aria-label={at ? `${at.name}, ${at.trains}. ${top ? `${top.name} medal` : 'No medal yet'}` : NAMES[s.id as keyof typeof NAMES]}
                 className="absolute rounded-lg outline-offset-2 active:brightness-125" style={{ left: s.x - s.w / 2, top: s.y - s.h, width: s.w, height: s.h, zIndex: s.y }}>
-                {DETAILED.has(s.id) ? <SharpArt src={PICTURE[s.id]} w={s.w} h={s.h} /> : <img src={PICTURE[s.id]} alt="" width={s.w} height={s.h} draggable={false} className="[image-rendering:pixelated]" />}
-                {top && <span className="pointer-events-none absolute -bottom-6 left-0"><Medal tier={top.id} earned /></span>}
+                {s.id === 'radio' ? <Radio w={s.w} h={s.h} /> : (
+                  <span className={lifting === s.id ? 'invisible' : ''}><SharpArt src={at ? ART[at.id] : s.id === 'rest' ? restBench : using === 'locker' ? lockerOpen : lockerClosed} w={s.w} h={s.h} /></span>
+                )}
               </button>
             )
           })}
+          {/* Above the weights, so a medal is never covered by a set. */}
+          {STATIONS.map((at) => {
+            const { top } = progressAt(record, at, today), s = spot(at.id)
+            return top && <span key={at.id} className="pointer-events-none absolute" style={{ left: s.x - s.w / 2, top: s.y - 16, zIndex: s.y + 2 }}><Medal tier={top.id} earned /></span>
+          })}
+          <canvas ref={stage} aria-hidden hidden style={{ width: LIFT.w, height: LIFT.h }} className="pointer-events-none absolute left-0 top-0" />
           <canvas ref={canvas} aria-hidden style={{ width: FRAME.w, height: FRAME.h }} className="pointer-events-none absolute left-0 top-0" />
         </div>
       </div>
@@ -88,20 +105,36 @@ export function GymWorld() {
   )
 }
 
-/** A machine drawn at double size. */
+/** Art drawn at double size, kept ready so nothing blinks when it changes. */
+const ready = new Map<string, HTMLCanvasElement>()
 function SharpArt({ src, w, h }: { src: string; w: number; h: number }) {
   const box = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     let gone = false
+    const put = (art: HTMLCanvasElement) => box.current!.replaceChildren(art)
+    const kept = ready.get(src)
+    if (kept) { put(kept); return }
     void picture(src).then((image) => {
-      if (gone) return
       const art = sharp(image)
-      art.style.cssText = 'width:100%;height:100%'
-      box.current!.replaceChildren(art)
+      art.style.cssText = 'display:block;width:100%;height:100%'
+      ready.set(src, art)
+      if (!gone) put(art)
     }, () => { /* the button still has its name */ })
     return () => { gone = true }
   }, [src])
   return <span ref={box} aria-hidden className="block" style={{ width: w, height: h }} />
+}
+
+/** Its bars jump while music plays. */
+function Radio({ w, h }: { w: number; h: number }) {
+  const on = useSyncExternalStore(gymMusic.subscribe, gymMusic.get) === 'on'
+  const [beat, setBeat] = useState(false)
+  useEffect(() => {
+    if (!on || calm()) return
+    const timer = setInterval(() => setBeat((b) => !b), 300)
+    return () => clearInterval(timer)
+  }, [on])
+  return <SharpArt src={!on ? radioOff : beat ? radioB : radioA} w={w} h={h} />
 }
 
 const NAMES = { locker: 'Locker: your outfits', radio: 'Gym radio', rest: 'Rest bench: log a rest day' }
@@ -111,7 +144,7 @@ function TalkBox({ using, onUse, style, onStyle }: { using: SpotId | null; onUse
   const { record, today } = useStations()
   const music = useSyncExternalStore(gymMusic.subscribe, gymMusic.get)
   const at = station(using ?? undefined)
-  let title = 'My Gym', words = 'Tap a machine to walk over to it.', action: ReactNode = null
+  let title = 'My Gym', words = 'Tap a machine to walk over and do a set.', action: ReactNode = null
   if (at) {
     const { top, next } = progressAt(record, at, today)
     title = at.name

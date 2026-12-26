@@ -1,13 +1,14 @@
 // Draws and moves the walking player. React only hears about arrivals.
 import type { Look } from '../../db/types'
-import { paintFor, rolePixels } from '../../logic/playerSheet'
+import type { StationId } from '../../logic/stations'
 import band from './art/walk-band.png'
 import front from './art/walk-front.png'
 import body from './art/walk-jacked-body.png'
 import waves from './art/walk-messy-hair.png'
 import short from './art/walk-short-hair.png'
-import { canvasOf, density, picture, sharp } from './sharp'
-import { facingTo, findPath, stepFrom, type Facing, type Point } from './world'
+import { LIFT, liftSheet } from './lifts'
+import { canvasOf, density, inColors, picture, sharp } from './sharp'
+import { facingTo, findPath, spot, stepFrom, type Facing, type Point } from './world'
 
 /** ChatGPT's Gym world 01, the approved Player 03 in the room. Only these two are drawn so far. */
 export type Style = 'waves' | 'headband'
@@ -25,20 +26,66 @@ const STRIDE = 11.5
 async function sheetOf(look: Look, style: Style, dense: number): Promise<HTMLCanvasElement> {
   const layers = await Promise.all(LAYERS[style].map(picture)), { canvas, pen } = canvasOf(layers[0].width, layers[0].height)
   for (const layer of layers) pen.drawImage(layer, 0, 0)
-  const data = pen.getImageData(0, 0, canvas.width, canvas.height), px = new Uint32Array(data.data.buffer), roles = rolePixels(), paint = paintFor(look)
-  for (let i = 0; i < px.length; i++) { const role = roles.get(px[i]); if (role !== undefined) px[i] = paint[role] }
-  pen.putImageData(data, 0, 0)
-  return sharp(canvas, dense)
+  return sharp(inColors(canvas, look), dense)
 }
 
 export interface Place { at: Point; facing: Facing }
 
-export function createWalker(canvas: HTMLCanvasElement, look: Look, style: Style, start: Place, calm: () => boolean, moved: (place: Place) => void) {
+interface Walker {
+  /** The walking player, and the one using a machine. Only one of the two shows. */
+  canvas: HTMLCanvasElement; stage: HTMLCanvasElement
+  look: Look; style: Style; start: Place; calm: () => boolean
+  moved: (place: Place) => void
+  /** Which machine is part of the lifting picture right now, so its own picture has to hide. */
+  lifting: (id: StationId | null) => void
+}
+
+export function createWalker({ canvas, stage, look, style, start, calm, moved, lifting }: Walker) {
   const pen = canvas.getContext('2d')!, dense = density()
   canvas.width = Math.round(FRAME.w * dense); canvas.height = Math.round(FRAME.h * dense)
   let { at, facing } = start
   let path: Point[] = [], held: Facing | null = null, arrive: (() => void) | null = null
   let sheet: HTMLCanvasElement | null = null, tick = 0, last = 0, walked = 0, shown = '', gone = false
+  const lifts = new Map<StationId, Promise<HTMLCanvasElement>>()
+  let set = 0, reps = 0
+  const sheetFor = (id: StationId) => {
+    if (!lifts.has(id)) lifts.set(id, liftSheet(id, look, style, dense))
+    return lifts.get(id)!
+  }
+
+  function putDown() {
+    set++ // whatever is still loading is for nobody now
+    cancelAnimationFrame(reps)
+    if (stage.hidden) return
+    stage.hidden = true; canvas.hidden = false
+    lifting(null)
+  }
+  function pickUp(id: StationId, lift: HTMLCanvasElement) {
+    const at = spot(id), show = stage.getContext('2d')!, w = Math.round(LIFT.w * dense), h = Math.round(LIFT.h * dense)
+    let on = -1, begun = 0
+    const frame = (n: number) => {
+      if (n === on) return
+      on = n
+      show.clearRect(0, 0, w, h)
+      show.drawImage(lift, (n % LIFT.columns) * w, Math.floor(n / LIFT.columns) * h, w, h, 0, 0, w, h)
+    }
+    stage.width = w; stage.height = h
+    stage.style.transform = `translate(${at.x - LIFT.w / 2}px, ${at.y - LIFT.h}px)`
+    stage.style.zIndex = String(at.y + 1)
+    frame(0)
+    stage.hidden = false; canvas.hidden = true
+    lifting(id)
+    // People who prefer no motion see the start of the lift until they walk on.
+    if (calm()) return
+    const go = (now: number) => {
+      begun ||= now
+      const n = Math.floor((now - begun) / LIFT.ms)
+      if (n >= LIFT.frames * LIFT.reps) { putDown(); return }
+      frame(n % LIFT.frames)
+      reps = requestAnimationFrame(go)
+    }
+    reps = requestAnimationFrame(go)
+  }
 
   function draw(frame: number) {
     canvas.style.transform = `translate(${Math.round(at.x - FRAME.w / 2)}px, ${Math.round(at.y - SOLES)}px)${facing === 'left' ? ' scaleX(-1)' : ''}`
@@ -93,6 +140,7 @@ export function createWalker(canvas: HTMLCanvasElement, look: Look, style: Style
   return {
     /** Walk there, turn, then say so. People who prefer no motion are there at once. */
     walkTo(to: Point, turn?: Facing, done?: () => void) {
+      putDown()
       held = null
       path = findPath(at, to)
       arrive = () => { if (turn) { facing = turn; draw(0); moved({ at, facing }) } done?.() }
@@ -102,10 +150,18 @@ export function createWalker(canvas: HTMLCanvasElement, look: Look, style: Style
     hold(way: Facing | null, done?: () => void) {
       held = way
       if (!way) return
+      putDown()
       path = path.slice(0, 1)
       arrive = done ?? null
       if (calm()) { facing = way; at = stepFrom(at, way) ?? at; held = null; path = []; rest() } else go()
     },
-    stop() { gone = true; cancelAnimationFrame(tick) },
+    /** Get the lift's pictures ready while walking there. */
+    prepare(id: StationId) { sheetFor(id).catch(() => lifts.delete(id)) },
+    /** One short set, then stand again. */
+    lift(id: StationId) {
+      const mine = ++set
+      sheetFor(id).then((sheet) => { if (mine === set && !gone) pickUp(id, sheet) }, () => { /* no picture: just stand there */ })
+    },
+    stop() { gone = true; cancelAnimationFrame(tick); putDown() },
   }
 }
