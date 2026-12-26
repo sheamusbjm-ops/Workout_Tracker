@@ -1,111 +1,11 @@
-"""STAND-IN art for the walkable My Gym preview, until ChatGPT's room and walking player arrive.
+"""STAND-IN art for the walkable My Gym preview, until ChatGPT's room arrives.
 Cuts pieces out of pictures the app already has and draws the rest. Run from the project folder:
 python3 tools/gym_world_art.py"""
 import random
 from PIL import Image, ImageDraw
 
 OUT = 'src/preview/stations/art'
-DARK, SKIN, SHADE, LIGHT = '#1a1424', '#ffbb82', '#cb7153', '#ffdc9c'
-HAIR, HAIR2, BAND, BAND3 = '#4b2927', '#854333', '#fa0209', '#fa0309'
-SHIRT, SHIRT3, NUMBER = '#fa0200', '#fa0300', '#fa0400'
-SHORTS, SHORTS2, SOCK, SOLE = '#2f334b', '#555776', '#fff9ec', '#cac6c4'
-W, H = 60, 64  # one walking frame; the soles stand on its last row
-TOP = 12  # sheet row where a frame starts
-
-
-# ---- the walking player: three directions of four frames ----
-def rgb(c):
-    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
-
-
-def front():
-    """The standing player from the app's own sheet, without the shadow."""
-    cell = Image.open('src/assets/player/idle.png').convert('RGBA').crop((50, 0, 110, 80))
-    px = cell.load()
-    for y in range(80):
-        for x in range(60):
-            if px[x, y] == rgb('#311f2c') and y > 60:
-                px[x, y] = (0, 0, 0, 0)
-    return cell.crop((0, TOP, W, TOP + H))
-
-
-LEGS = 53  # frame row where the legs start
-
-
-def walk(body, legs):
-    """Stand, left step, stand, right step. The lifted foot goes up and the body bobs."""
-    frames = []
-    for lift in (None, 0, None, 1):
-        f = Image.new('RGBA', (W, H))
-        for side, (x0, x1) in enumerate(legs):
-            leg = body.crop((x0, LEGS, x1, H))
-            f.alpha_composite(leg, (x0, LEGS - (3 if lift == side else 0)))
-        up = 0 if lift is None else 1
-        top = body.crop((0, 0, W, LEGS))
-        f.alpha_composite(top, (0, 0)) if not up else f.alpha_composite(top.crop((0, 1, W, LEGS)), (0, 0))
-        frames.append(f)
-    return frames
-
-
-def back(f):
-    f = f.copy()
-    d, o = ImageDraw.Draw(f), 12  # rows below are written as in the sheet
-    r = lambda x0, y0, x1, y1, c: d.rectangle((x0, y0 - o, x1, y1 - o), fill=c)
-    r(20, 25, 39, 41, HAIR)
-    r(19, 28, 40, 30, BAND); r(19, 30, 40, 30, BAND3); r(28, 27, 31, 32, BAND); r(27, 32, 28, 35, BAND3); r(31, 32, 32, 36, BAND3)
-    for x, y in ((22, 34), (26, 37), (34, 35), (37, 38), (23, 39), (31, 39)):
-        r(x, y, x + 2, y, HAIR2)
-    r(20, 42, 39, 42, DARK); r(24, 42, 36, 43, SHADE); r(24, 44, 36, 44, DARK)
-    r(18, 30, 19, 37, DARK); r(40, 30, 41, 37, DARK)
-    return f
-
-
-def side(step):
-    """Facing right. step: 0 = feet together, 1 and 3 = apart."""
-    f = Image.new('RGBA', (W, H))
-    head = front().crop((0, 0, W, 34))
-    d, o = ImageDraw.Draw(f), 12
-    r = lambda x0, y0, x1, y1, c: d.rectangle((x0, y0 - o, x1, y1 - o), fill=c)
-
-    def leg(x, y, shade):
-        r(x - 1, 63, x + 7, 71 - y, DARK); r(x, 64, x + 6, 70 - y, SOCK); r(x, 67 - y, x + 6, 67 - y, BAND)
-        r(x - 2, 69 - y, x + 10, 75 - y, DARK); r(x - 1, 70 - y, x + 9, 72 - y, '#fff2ce'); r(x + 1, 71 - y, x + 6, 72 - y, BAND); r(x - 1, 73 - y, x + 9, 73 - y, SOLE)
-
-    if step == 0:
-        leg(27, 0, True)
-    else:
-        a, b = (20, 32) if step == 1 else (32, 20)
-        leg(a, 2 if a < b else 0, True); leg(b, 2 if b < a else 0, False)
-    up = 0 if step == 0 else 1
-    o += up
-    r(21, 44, 39, 65, DARK); r(22, 46, 38, 57, SHIRT); r(22, 46, 24, 57, SHIRT3)
-    r(21, 58, 39, 65, DARK); r(22, 60, 38, 63, SHORTS); r(22, 63, 38, 64, SHORTS2); r(29, 60, 30, 64, SOCK)
-    swing = {0: 0, 1: 3, 3: -3}[step]
-    r(25, 46, 34, 53, DARK); r(26, 47, 33, 53, SKIN); r(26, 47, 27, 53, SHADE); r(29, 48, 31, 48, LIGHT)
-    r(25 + swing, 53, 34 + swing, 63, DARK); r(26 + swing, 53, 33 + swing, 62, SKIN); r(26 + swing, 53, 27 + swing, 62, SHADE); r(26 + swing, 60, 33 + swing, 62, SHADE)
-    r(26, 52, 33, 53, SKIN)
-    f.alpha_composite(head.crop((0, up, W, 34)), (0, 0))
-    # The front view's shoulders don't belong here.
-    r(0, 42, 19, 46, (0, 0, 0, 0)); r(41, 42, W, 46, (0, 0, 0, 0))
-    # Turn the face: hair behind, one ear, one eye, a nose.
-    r(17, 31, 27, 40, DARK); r(18, 31, 27, 39, HAIR); r(20, 34, 22, 34, HAIR2); r(21, 37, 24, 37, HAIR2)
-    r(21, 40, 28, 44, DARK); r(24, 41, 28, 43, SHADE)
-    r(28, 32, 39, 42, SKIN); r(28, 32, 39, 32, LIGHT); r(28, 43, 38, 43, SHADE)
-    r(25, 36, 29, 41, DARK); r(26, 37, 28, 40, SKIN); r(26, 40, 28, 40, SHADE)
-    r(34, 32, 38, 32, HAIR); r(34, 34, 38, 37, SOCK); r(36, 34, 38, 37, DARK); r(36, 34, 36, 34, SOCK)
-    r(40, 33, 41, 43, (0, 0, 0, 0)); r(42, 33, 44, 44, (0, 0, 0, 0)); r(40, 32, 40, 42, DARK); r(40, 37, 41, 39, SKIN); r(41, 36, 41, 36, DARK); r(42, 37, 42, 39, DARK); r(41, 40, 41, 40, DARK)
-    r(36, 41, 39, 41, '#4b2928'); r(33, 39, 35, 39, '#ed895f'); r(27, 44, 39, 44, DARK)
-    return f
-
-
-f = front()
-legs = ((16, 31), (31, 46))
-rows = [walk(f, legs), walk(back(f), legs), [side(0), side(1), side(0), side(3)]]
-sheet = Image.new('RGBA', (W * 4, H * 3))
-for y, row in enumerate(rows):
-    for x, frame in enumerate(row):
-        sheet.alpha_composite(frame, (x * W, y * H))
-sheet.save(f'{OUT}/walker.png', optimize=True)
+DARK = '#1a1424'
 
 # ---- the room, drawn at twice its size on screen (576 x 440) ----
 random.seed(7)

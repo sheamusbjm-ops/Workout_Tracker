@@ -7,9 +7,10 @@ import radio from './art/radio.png'
 import rest from './art/rest.png'
 import room from './art/world.webp'
 import { gymMusic } from './gymMusic'
-import { ART, Medal, stillNeeds } from './parts'
+import { ART, DETAILED, Medal, stillNeeds } from './parts'
 import { preview, useStations } from './store'
-import { createWalker, FRAME, type Place } from './walker'
+import { picture, sharp } from './sharp'
+import { createWalker, FRAME, type Place, type Style } from './walker'
 import { ROOM, spot, spotAt, SPOTS, START, type Facing, type SpotId } from './world'
 import './stations.css'
 
@@ -18,28 +19,34 @@ const KEYS: Record<string, Facing> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLe
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Where the player was, so coming back from a station doesn't start at the door. */
-let left: { place: Place; using: SpotId | null } = { place: { at: START, facing: 'down' }, using: null }
+let left: { place: Place; using: SpotId | null; style: Style } = { style: 'waves', place: { at: START, facing: 'down' }, using: null }
 
 /** My Gym as a room to walk around in. Every machine is a button: the player walks over, then the box below speaks. */
 export function GymWorld() {
   const look = usePlayerLook()
   const { record, today } = useStations()
   const [using, setUsing] = useState(left.using)
+  const [style, setStyle] = useState(left.style)
   const canvas = useRef<HTMLCanvasElement>(null), floor = useRef<HTMLDivElement>(null)
   const walker = useRef<ReturnType<typeof createWalker>>(null)
-  useEffect(() => { left = { ...left, using } }, [using])
+  useEffect(() => { left = { ...left, using, style } }, [using, style])
   useEffect(() => {
     if (!look) return
-    const w = createWalker(canvas.current!, look, left.place, calm, (place) => { left = { ...left, place } })
+    const w = createWalker(canvas.current!, look, style, left.place, calm, (place) => { left = { ...left, place } })
     walker.current = w
     return () => w.stop()
-  }, [look])
+  }, [look, style])
 
   function visit(id: SpotId) {
     const s = spot(id)
     if (!walker.current) { setUsing(id); return }
     if (using !== id) setUsing(null)
     walker.current.walkTo(s.stand, s.facing, () => setUsing(id))
+  }
+  function wear(next: Style) {
+    // Turn around to show it.
+    left = { ...left, place: { ...left.place, facing: 'down' } }
+    setStyle(next)
   }
   function walkHere(e: React.MouseEvent) {
     const box = floor.current!.getBoundingClientRect()
@@ -68,23 +75,39 @@ export function GymWorld() {
               <button key={s.id} type="button" onClick={(e) => { e.stopPropagation(); visit(s.id) }}
                 aria-label={at ? `${at.name}, ${at.trains}. ${top ? `${top.name} medal` : 'No medal yet'}` : NAMES[s.id as keyof typeof NAMES]}
                 className="absolute rounded-lg outline-offset-2 active:brightness-125" style={{ left: s.x - s.w / 2, top: s.y - s.h, width: s.w, height: s.h, zIndex: s.y }}>
-                <img src={PICTURE[s.id]} alt="" width={s.w} height={s.h} draggable={false} className="[image-rendering:pixelated]" />
+                {DETAILED.has(s.id) ? <SharpArt src={PICTURE[s.id]} w={s.w} h={s.h} /> : <img src={PICTURE[s.id]} alt="" width={s.w} height={s.h} draggable={false} className="[image-rendering:pixelated]" />}
                 {top && <span className="pointer-events-none absolute -bottom-6 left-0"><Medal tier={top.id} earned /></span>}
               </button>
             )
           })}
-          <canvas ref={canvas} aria-hidden width={FRAME.w} height={FRAME.h} className="pointer-events-none absolute left-0 top-0 [image-rendering:pixelated]" />
+          <canvas ref={canvas} aria-hidden style={{ width: FRAME.w, height: FRAME.h }} className="pointer-events-none absolute left-0 top-0" />
         </div>
       </div>
-      <TalkBox using={using} onUse={visit} />
+      <TalkBox using={using} onUse={visit} style={style} onStyle={wear} />
     </div>
   )
+}
+
+/** A machine drawn at double size. */
+function SharpArt({ src, w, h }: { src: string; w: number; h: number }) {
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    let gone = false
+    void picture(src).then((image) => {
+      if (gone) return
+      const art = sharp(image)
+      art.style.cssText = 'width:100%;height:100%'
+      box.current!.replaceChildren(art)
+    }, () => { /* the button still has its name */ })
+    return () => { gone = true }
+  }, [src])
+  return <span ref={box} aria-hidden className="block" style={{ width: w, height: h }} />
 }
 
 const NAMES = { locker: 'Locker: your outfits', radio: 'Gym radio', rest: 'Rest bench: log a rest day' }
 
 /** The box under the room, as in old handheld games. Always there, so nothing jumps. */
-function TalkBox({ using, onUse }: { using: SpotId | null; onUse: (id: SpotId) => void }) {
+function TalkBox({ using, onUse, style, onStyle }: { using: SpotId | null; onUse: (id: SpotId) => void; style: Style; onStyle: (style: Style) => void }) {
   const { record, today } = useStations()
   const music = useSyncExternalStore(gymMusic.subscribe, gymMusic.get)
   const at = station(using ?? undefined)
@@ -95,8 +118,11 @@ function TalkBox({ using, onUse }: { using: SpotId | null; onUse: (id: SpotId) =
     words = next ? `${top ? `You have ${top.name}. ` : ''}${next.name}: ${stillNeeds(next, at)}.` : 'Every medal earned. This one is all yours.'
     action = <a href={`#/gym/station/${at.id}`} className={LINK}>See medals</a>
   } else if (using === 'locker') {
-    title = 'Locker'; words = 'Your outfits hang in here.'
-    action = <a href="#/gym/wardrobe" className={LINK}>Open wardrobe</a>
+    title = 'Locker'; words = `You’re wearing ${style === 'waves' ? 'Waves' : 'Headband'}. Your outfits hang in here too.`
+    action = <>
+      <QuietButton className="bg-control" onClick={() => onStyle(style === 'waves' ? 'headband' : 'waves')}>Try {style === 'waves' ? 'Headband' : 'Waves'}</QuietButton>
+      <a href="#/gym/wardrobe" className={LINK}>Wardrobe</a>
+    </>
   } else if (using === 'radio') {
     title = 'Gym radio'
     words = music === 'empty' ? 'Nothing but static. There’s no track yet.' : music === 'on' ? 'Turned up.' : 'Want some music? It only plays in My Gym.'
