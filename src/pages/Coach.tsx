@@ -285,7 +285,7 @@ function AgeFirst({ profileId }: { profileId: number }) {
   )
 }
 
-/** For people who turned AI chat on before SHEA could remember things: the list isn't sent until they agree. */
+/** Asked once there is something on the list. It isn't sent until they agree, and turning on AI chat isn't agreeing. */
 function ShareMemory({ first }: { first: string }) {
   return (
     <section aria-label="Memory" className="mt-3 rounded-2xl border border-line bg-raised p-4">
@@ -308,7 +308,7 @@ function Consent() {
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-soft">{SENT_WITH_CHAT.map((x) => <li key={x}>{x}</li>)}</ul>
       <p className="mt-2 text-sm text-soft">{NEVER_SENT} Cloudflare says it doesn't train AI on it. For ages 18 and up. You can turn it off any time.</p>
       <div className="mt-3 flex gap-2">
-        <Button variant="primary" className="flex-1" onClick={async () => { await setSetting('aiMemory', true); await setSetting('aiChat', true) }}>Turn on AI chat</Button>
+        <Button variant="primary" className="flex-1" onClick={() => setSetting('aiChat', true)}>Turn on AI chat</Button>
         <Button onClick={() => setSetting('aiChat', false)}>Keep it off</Button>
       </div>
     </section>
