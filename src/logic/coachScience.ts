@@ -50,14 +50,17 @@ export function tokens(text: string): string[] {
   return [...new Set(t.split(/\s+/).filter((w) => w && !STOP.has(w)).map(stem))]
 }
 
-const INDEX = NOTES.flatMap((n) => [...n.q, n.title].map((q) => ({ n, t: tokens(q) }))).filter((x) => x.t.length > 0)
-const WEIGHT = (() => {
+/** Built on the first question, so opening the app doesn't pay for it. */
+let ready: { index: { n: Note; t: string[] }[]; weights: Map<string, number> } | null = null
+function lookup() {
+  if (ready) return ready
+  const index = NOTES.flatMap((n) => [...n.q, n.title].map((q) => ({ n, t: tokens(q) }))).filter((x) => x.t.length > 0)
   const seen = new Map<string, Set<string>>()
-  for (const { n, t } of INDEX) for (const w of t) seen.set(w, (seen.get(w) ?? new Set()).add(n.id))
-  return new Map([...seen].map(([w, ids]) => [w, Math.log(1 + NOTES.length / ids.size)]))
-})()
+  for (const { n, t } of index) for (const w of t) seen.set(w, (seen.get(w) ?? new Set()).add(n.id))
+  return ready = { index, weights: new Map([...seen].map(([w, ids]) => [w, Math.log(1 + NOTES.length / ids.size)])) }
+}
 const UNKNOWN = 3.4
-const weight = (w: string) => WEIGHT.get(w) ?? UNKNOWN
+const weight = (w: string) => lookup().weights.get(w) ?? UNKNOWN
 const sum = (ws: readonly string[]) => ws.reduce((a, w) => a + weight(w), 0)
 
 export interface Hit { note: Note; score: number }
@@ -68,7 +71,7 @@ export function findNotes(text: string, about: Note | null = null, max = 3): Hit
   if (said.length === 0) return []
   const total = sum(said)
   const best = new Map<Note, number>()
-  for (const { n, t } of INDEX) {
+  for (const { n, t } of lookup().index) {
     const both = t.filter((w) => said.includes(w))
     if (both.length === 0) continue
     const hit = sum(both)
