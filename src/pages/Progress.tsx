@@ -3,12 +3,12 @@ import { Suspense } from 'react'
 import { lazyPage } from '../lazyPage'
 import { MuscleMap } from './Muscles'
 import { getActiveProfile } from '../db/profile'
-import { exerciseSessions, loggedExercises } from '../db/queries'
+import { liftsSince, loggedExercises } from '../db/queries'
 import { ActionLink, Eyebrow, Hero } from '../components/kit'
 import { Empty, Page } from '../components/Page'
 import { fmtDate, fmtWeight, plural } from '../format'
 import { sessionPoints, type SessionPoint } from '../logic/progress'
-import { spotlight } from '../logic/spotlight'
+import { SPOTLIGHT_WINDOW, spotlight } from '../logic/spotlight'
 import { History } from './History'
 
 // The weight chart needs the chart library, which is most of the size of this tab.
@@ -38,9 +38,10 @@ function LiftCard() {
   const data = useLiveQuery(async () => {
     const p = await getActiveProfile()
     if (!p) return null
-    const logged = (await loggedExercises(p.id)).filter((l) => l.count >= 3 && !l.exercise.is_assisted && !l.exercise.cardio)
-    const lifts = await Promise.all(logged.map(async ({ exercise }) => ({ id: exercise.id, name: exercise.name, points: sessionPoints(await exerciseSessions(exercise.id, p.id), p.unit) })))
-    return { lift: spotlight(lifts, Date.now(), p.unit), unit: p.unit }
+    const now = Date.now()
+    const lifts = (await liftsSince(p.id, now - SPOTLIGHT_WINDOW)).filter(({ exercise: e }) => !e.is_assisted && !e.cardio)
+      .map(({ exercise, sessions }) => ({ id: exercise.id, name: exercise.name, points: sessionPoints(sessions, p.unit) }))
+    return { lift: spotlight(lifts, now, p.unit), unit: p.unit }
   }, [])
   if (!data?.lift) return null
   const { lift, unit } = data
@@ -72,7 +73,7 @@ function Trend({ points, unit }: { points: readonly SessionPoint[]; unit: string
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Heaviest set, ${shortDay(first.date)} to ${shortDay(last.date)}: from ${fmtWeight(first.topWeight)} to ${fmtWeight(last.topWeight)} ${unit}`}>
         {[8, H / 2, H - 8].map((v) => <path key={v} d={`M0 ${v}H${W}`} className="stroke-line" strokeWidth={1} />)}
         <path d={`M${points.map((p) => `${x(p)} ${y(p)}`).join('L')}`} fill="none" className="stroke-soft" strokeWidth={2} strokeLinejoin="round" />
-        {points.map((p) => <circle key={p.workoutId} cx={x(p)} cy={y(p)} r={4} className={`stroke-raised ${p === last ? 'fill-mark' : 'fill-soft'}`} strokeWidth={1.5} />)}
+        {points.map((p, i) => <circle key={i} cx={x(p)} cy={y(p)} r={4} className={`stroke-raised ${p === last ? 'fill-mark' : 'fill-soft'}`} strokeWidth={1.5} />)}
       </svg>
       <figcaption className="mt-1 flex justify-between text-sm text-dim tabular-nums">
         {[first, last].map((p, i) => <span key={i}>{shortDay(p.date)} · {fmtWeight(p.topWeight)} {unit}</span>)}

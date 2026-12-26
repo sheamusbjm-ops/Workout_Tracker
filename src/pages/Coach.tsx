@@ -178,6 +178,8 @@ function WeekCard({ now, opened, planned, children }: { now: number; opened: boo
     const loaded = await loadSnapshot(now)
     return loaded && { week: weekSummary(loaded.snapshot, lastFullWeek(now)), logged: loaded.snapshot.workouts.length > 0 }
   }, [now])
+  // Holds the card's place, so nothing below moves under a thumb when it arrives.
+  if (data === undefined) return <div className="h-80" aria-hidden />
   if (!data) return null
   const { week, logged } = data
   // Nothing to review before the first workout, so the card points at what comes first.
@@ -244,11 +246,11 @@ function AgeFirst({ profileId }: { profileId: number }) {
     <section aria-label="AI chat" className="mt-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-semibold">Want AI chat?</h2>
       <p className="mt-1 text-sm text-soft">AI chat is for ages 18 and up, so I need your age first. It stays on this phone. You can keep using me without it.</p>
-      <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
+      <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
         <input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" aria-label="Your age" placeholder="Your age"
-          className="min-h-12 w-28 rounded-xl bg-control px-4 text-soft placeholder:text-dim" />
+          className="min-h-12 w-24 min-w-0 flex-1 rounded-xl bg-control px-3 text-soft placeholder:text-dim" />
         <Button type="submit" variant="primary" className="flex-1" disabled={age === null}>Continue</Button>
-        <Button type="button" onClick={() => setSetting('aiChat', false)}>Not now</Button>
+        <Button type="button" className="flex-1 whitespace-nowrap" onClick={() => setSetting('aiChat', false)}>Not now</Button>
       </form>
     </section>
   )

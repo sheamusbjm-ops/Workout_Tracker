@@ -14,7 +14,7 @@ describe('spotlight', () => {
   })
   it('picks the lift that grew most', () => {
     const s = spotlight([lift(1, [p(20, 100), p(10, 100), p(1, 105)]), lift(2, [p(20, 50), p(10, 55), p(1, 60)])], NOW, 'lb')
-    expect(s).toMatchObject({ exerciseId: 2, note: 'Up 10 lb in six weeks' })
+    expect(s).toMatchObject({ exerciseId: 2, note: 'Up 10 lb in 3 weeks' })
   })
   it('picks the lift done most often when none grew', () => {
     const s = spotlight([lift(1, [p(20, 100), p(10, 100), p(1, 90)]), lift(2, [p(30, 50), p(20, 50), p(10, 50), p(1, 50)])], NOW, 'lb')
@@ -22,6 +22,11 @@ describe('spotlight', () => {
   })
   it('compares one machine only', () => {
     expect(spotlight([lift(1, [p(20, 100, 8, 'A'), p(10, 40, 8, 'B'), p(1, 45, 8, 'B')])], NOW, 'lb')).toBeNull()
+  })
+  it('counts the weeks that passed, not the whole window', () => {
+    const over = (days: number) => spotlight([lift(1, [p(days, 100), p(2, 100), p(1, 105)])], NOW, 'lb')!.note
+    expect(over(41)).toBe('Up 5 lb in 6 weeks')
+    expect(over(4)).toBe('Up 5 lb in 1 week')
   })
   it('says plainly what changed', () => {
     const note = (a: SessionPoint, b: SessionPoint) => spotlight([lift(1, [a, p(10, 100), b])], NOW, 'kg')!.note
