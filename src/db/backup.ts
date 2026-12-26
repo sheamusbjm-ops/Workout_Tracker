@@ -4,6 +4,7 @@ import { getActiveProfile } from './profile'
 import { withProfileDefaults } from './profileDefaults'
 import type { Profile } from './types'
 import { toCsv } from '../logic/csv'
+import { groupBy } from '../logic/groupBy'
 
 export const BACKUP_FORMAT = 'workout-tracker-backup'
 const TABLES = [
@@ -60,12 +61,6 @@ export const CSV_HEADER = [
   'workout_title', 'start_time', 'end_time', 'workout_notes', 'split_day', 'exercise', 'variant', 'exercise_notes',
   'set_index', 'set_type', 'weight', 'unit', 'reps', 'rpe', 'completed',
 ] as const
-
-function groupBy<T, K>(items: readonly T[], key: (t: T) => K): Map<K, T[]> {
-  const m = new Map<K, T[]>()
-  for (const it of items) { const k = key(it); const list = m.get(k); if (list) list.push(it); else m.set(k, [it]) }
-  return m
-}
 
 /** One row per set of your finished workouts, oldest first. Times are ISO 8601 (UTC). */
 export async function exportCsv(db: WorkoutDB = defaultDb): Promise<string> {

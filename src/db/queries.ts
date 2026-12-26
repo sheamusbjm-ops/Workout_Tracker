@@ -1,6 +1,8 @@
 // Read-side queries that feed the pure stats functions.
 import { db as defaultDb, type WorkoutDB } from './db'
 import { readMany } from './readMany'
+import type { Exercise } from './types'
+import { groupBy } from '../logic/groupBy'
 import type { ProgressSession } from '../logic/progress'
 import type { VolumeSet } from '../logic/volume'
 import type { MuscleSet } from '../logic/muscleStats'
@@ -37,6 +39,22 @@ export async function loggedExercises(profileId: number, db: WorkoutDB = default
     .filter((e) => e !== undefined)
     .map((e) => ({ exercise: e!, ...last.get(e!.id)! }))
     .sort((a, b) => b.date - a.date)
+}
+
+/** Every lift done since `since`, with its sessions oldest first. Reads that stretch only, not the whole log. */
+export async function liftsSince(profileId: number, since: number, db: WorkoutDB = defaultDb): Promise<{ exercise: Exercise; sessions: ProgressSession[] }[]> {
+  const workouts = await finishedWorkouts(profileId, db, since)
+  const wes = await readMany(db.workout_exercises, 'workout_id', [...workouts.keys()])
+  const sets = groupBy(await readMany(db.sets, 'workout_exercise_id', wes.map((w) => w.id)), (s) => s.workout_exercise_id)
+  const byExercise = groupBy(wes, (w) => w.exercise_id)
+  const exercises = await db.exercises.bulkGet([...byExercise.keys()])
+  return exercises.filter((e) => e !== undefined).map((exercise) => ({
+    exercise,
+    sessions: byExercise.get(exercise.id)!.map((we) => ({
+      workoutId: we.workout_id, date: workouts.get(we.workout_id)!.started_at, variant: we.variant,
+      sets: (sets.get(we.id) ?? []).sort((a, b) => a.set_index - b.set_index),
+    })).sort((a, b) => a.date - b.date),
+  }))
 }
 
 /** All sets since `since`, tagged with their exercise's muscles, for weekly volume. */

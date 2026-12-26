@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChangeCard } from '../components/ChangeCard'
 import { HealthNote } from '../components/HealthNote'
 import { CoachAvatar } from '../components/CoachAvatar'
+import { ActionLink, Eyebrow, Hero } from '../components/kit'
 import { useRestTimer } from '../components/RestTimer'
 import { Button } from '../components/ui'
 import { addMessage, clearMessages, getChanges, getMessages, latestPlan, saveProposal, weekOpened } from '../db/coach'
@@ -15,6 +16,7 @@ import { aiEngine } from '../logic/coachAi'
 import { aiChatState, chatSnapshot, lastFullWeek } from '../logic/coachData'
 import { answer, shareableTurns, type EngineFailure } from '../logic/coachEngine'
 import { planWeek } from '../logic/coachPlan'
+import { weekSummary } from '../logic/coachWeek'
 import { NEVER_SENT, SENT_WITH_CHAT } from '../logic/coachFacts'
 import { currentAge, parseAge } from '../logic/profile'
 import { builtInEngine } from '../logic/coachRules'
@@ -113,22 +115,15 @@ export function Coach() {
         </section>
       )}
 
-      <a href="#/coach/plan" className="mb-2 flex min-h-16 items-center gap-3 rounded-2xl bg-raised px-4 py-3 active:bg-control">
-        <span className="flex-1">
-          <span className="block font-semibold">{running ? `Your plan: week ${planWeek(plan, now)} of ${plan.weeks}` : 'Your plan'}</span>
-          <span className="block text-sm text-dim">{running ? 'This week, your next weights and why' : 'Get a plan for the next few weeks'}</span>
-        </span>
-        <span className="text-dim" aria-hidden>›</span>
-      </a>
-      <a href="#/coach/week" className="flex min-h-16 items-center gap-3 rounded-2xl bg-raised px-4 py-3 active:bg-control">
-        <span className="flex-1">
-          <span className="block font-semibold">Weekly summary</span>
-          <span className="block text-sm text-dim">{opened ? 'How last week went and what to change' : 'Last week is ready to read'}</span>
-        </span>
-        {!opened && <span className="h-2.5 w-2.5 rounded-full bg-mark" aria-hidden />}
-        <span className="text-dim" aria-hidden>›</span>
-      </a>
-
+      <WeekCard now={now} opened={opened} planned={running}>
+        <a href="#/coach/plan" className="mt-3 mb-2 flex min-h-16 items-center gap-3 rounded-2xl bg-raised px-4 py-3 active:bg-control">
+          <span className="flex-1">
+            <span className="block font-semibold">{running ? `Your plan: week ${planWeek(plan, now)} of ${plan.weeks}` : 'Your plan'}</span>
+            <span className="block text-sm text-dim">{running ? 'This week, your next weights and why' : 'Get a plan for the next few weeks'}</span>
+          </span>
+          <span className="text-dim" aria-hidden>›</span>
+        </a>
+      </WeekCard>
       {ai === 'ask_age' && <AgeFirst profileId={profile.id} />}
       {ai === 'ask_consent' && <Consent />}
 
@@ -177,6 +172,46 @@ export function Coach() {
   )
 }
 
+/** Last week, with the plan row under it. A new user without a plan gets one card about making it, not two. */
+function WeekCard({ now, opened, planned, children }: { now: number; opened: boolean; planned: boolean; children: ReactNode }) {
+  const data = useLiveQuery(async () => {
+    const loaded = await loadSnapshot(now)
+    return loaded && { week: weekSummary(loaded.snapshot, lastFullWeek(now)), logged: loaded.snapshot.workouts.length > 0 }
+  }, [now])
+  // Holds the card's place, so nothing below moves under a thumb when it arrives.
+  if (data === undefined) return <div className="h-80" aria-hidden />
+  if (!data) return null
+  const { week, logged } = data
+  // Nothing to review before the first workout, so the card points at what comes first.
+  if (!logged) {
+    return (
+      <>
+        <Hero>
+          <Eyebrow>{planned ? 'First workout' : 'Start here'}</Eyebrow>
+          <h2 className="mt-1.5 text-3xl font-bold leading-tight tracking-tight">{planned ? 'Your plan is ready.' : "Let's build your plan."}</h2>
+          <p className="mt-2 text-dim">{planned ? 'Log your first workout and I can review your week.' : 'Pick a goal and your days. I handle the rest.'}</p>
+          <ActionLink href={planned ? '#/' : '#/coach/plan'} className="mt-4">{planned ? 'Go to Train' : 'Make a plan'}</ActionLink>
+        </Hero>
+        {planned && children}
+      </>
+    )
+  }
+  const point = week.sections.filter((s) => s.id === 'strength' || s.id === 'training').flatMap((s) => s.points)[0]
+  return (
+    <>
+      <Hero>
+        <Eyebrow>Last week</Eyebrow>
+        <h2 className="mt-1.5 text-3xl font-bold leading-tight tracking-tight">{week.headline}</h2>
+        <p className="mt-2 text-dim">{point?.text ?? 'Weeks off happen. Your next workout is ready when you are.'}</p>
+        {opened || week.stats.workouts === 0
+          ? <a href="#/coach/week" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-control font-semibold active:bg-line">{opened ? 'Read it again' : 'Read the review'}</a>
+          : <ActionLink href="#/coach/week" className="mt-4">Read the review</ActionLink>}
+      </Hero>
+      {children}
+    </>
+  )
+}
+
 function Message({ m, change, now, showEngine }: { m: CoachMessage; change: CoachChange | undefined; now: number; showEngine: boolean }) {
   if (m.role === 'user') {
     return <li className="flex justify-end"><p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-soft px-4 py-2.5 text-ink">{m.text}</p></li>
@@ -211,11 +246,11 @@ function AgeFirst({ profileId }: { profileId: number }) {
     <section aria-label="AI chat" className="mt-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-semibold">Want AI chat?</h2>
       <p className="mt-1 text-sm text-soft">AI chat is for ages 18 and up, so I need your age first. It stays on this phone. You can keep using me without it.</p>
-      <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
+      <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
         <input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" aria-label="Your age" placeholder="Your age"
-          className="min-h-12 w-28 rounded-xl bg-control px-4 text-soft placeholder:text-dim" />
+          className="min-h-12 w-24 min-w-24 flex-1 rounded-xl bg-control px-3 text-soft placeholder:text-dim" />
         <Button type="submit" variant="primary" className="flex-1" disabled={age === null}>Continue</Button>
-        <Button type="button" onClick={() => setSetting('aiChat', false)}>Not now</Button>
+        <Button type="button" className="flex-1 whitespace-nowrap" onClick={() => setSetting('aiChat', false)}>Not now</Button>
       </form>
     </section>
   )
