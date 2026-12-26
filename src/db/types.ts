@@ -343,6 +343,8 @@ export interface CoachMessage {
   topic: string | null
   /** id of the engine that wrote it */
   engine: string | null
+  /** what SHEA started remembering from the message this answers */
+  noted?: string[]
 }
 
 /** Remembers which weekly summaries have been opened. */

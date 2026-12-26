@@ -19,8 +19,8 @@ describe('gym words', () => {
   ])('%s', (t, id) => { expect(ask(t).topic).toBe(`term:${id}`) })
   it.each([
     ['should I bulk or cut?', 'bulk_or_cut'], ['I want to get jacked', 'plan'], ['gonna get swole', 'plan'], ['am I making gains?', 'progress'], ['I just hit 225 on bench', 'brag'], ['just benched 155', 'brag'], ['roast me', 'roast'], ['tell me a joke', 'joke'],
-    ['hype me up', 'motivation'], ["I'm cooked", 'light_week'], ['what is my bench max', 'my_max'], ['should I deload?', 'light_week'], ['bench is busy', 'swap'], ['how is my bench', 'progress'], ['is creatine worth it', 'supplements'], ['bench hurts', 'pain'],
-    ['how do I warm up', 'warmup'], ['I only have 20 minutes', 'short_time'], ['how much protein for gains', 'protein'],
+    ['hype me up', 'motivation'], ["I'm cooked", 'light_week'], ['what is my bench max', 'my_max'], ['should I deload?', 'light_week'], ['bench is busy', 'swap'], ['how is my bench', 'progress'], ['is creatine worth it', 'note'], ['bench hurts', 'pain'],
+    ['how do I warm up', 'note'], ['I only have 20 minutes', 'short_time'], ['how much protein for gains', 'protein'],
   ])('%s is not a glossary question', (t, topic) => { expect(ask(t).topic?.split(':')[0]).toBe(topic) })
   it('has a different answer under 18 where it matters', () => {
     for (const t of ['should I take pre', 'should I bulk or cut?', 'what is a deficit', 'lose belly fat', 'is dry scooping ok', 'what is cutting']) expect(ask(t, aged(15)).text, t).not.toBe(ask(t, aged(30)).text)

@@ -68,8 +68,8 @@ describe('built-in coach', () => {
   })
   it.each([
     ['what should I do today?', 'today'], ['How was my week?', 'week'], ['What am I ready to go up on?', 'ready_up'], ['Do I train back enough?', 'volume'],
-    ['should I deload?', 'light_week'], ['how much protein do I need', 'protein'], ['how long should I rest between sets', 'rest'], ['am I recovered?', 'recovered'],
-    ['What if I only have 30 minutes?', 'short_time'], ['What can you do?', 'help'], ['hey', 'hello'], ['What should I change?', 'change'], ['is creatine worth it', 'supplements'],
+    ['should I deload?', 'light_week'], ['how much protein do I need', 'protein'], ['how long should I rest between sets', 'note'], ['am I recovered?', 'recovered'],
+    ['What if I only have 30 minutes?', 'short_time'], ['What can you do?', 'help'], ['hey', 'hello'], ['What should I change?', 'change'], ['is creatine worth it', 'note'],
   ])('%s', (text, intent) => { expect(ask(text).topic?.split(':')[0]).toBe(intent) })
   it('answers every starter with an empty log', () => {
     for (const t of ['What should I do today?', 'How was my week?', 'What am I ready to go up on?', 'Do I train back enough?', 'how is my bench', 'am I consistent', 'my weight?']) {

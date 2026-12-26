@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db as defaultDb, type WorkoutDB } from './db'
+import type { Memory } from '../logic/coachMemory'
 import type { ThemeId, TrainLayout } from '../logic/theme'
 
 export interface AppSettings {
@@ -33,6 +34,10 @@ export interface AppSettings {
   healthSyncAt: number | null
   /** synced weights the user deleted (start of day), so syncing doesn't bring them back */
   healthDeletedWeights: number[]
+  /** what SHEA remembers from chat; the person can see and delete each one */
+  coachMemory: Memory[]
+  /** may AI chat see that list? null = not asked. Separate from aiChat because people agreed to AI chat before it existed. */
+  aiMemory: boolean | null
   theme: ThemeId
   trainLayout: TrainLayout
   /** false = "Strictly business": no My Gym anywhere. Nothing is deleted, and workouts still earn. */
@@ -59,6 +64,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   aiChat: null,
   healthSyncAt: null,
   healthDeletedWeights: [],
+  coachMemory: [],
+  aiMemory: null,
   theme: 'iron',
   trainLayout: 'overview',
   showGym: true,

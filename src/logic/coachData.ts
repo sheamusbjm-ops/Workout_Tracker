@@ -105,6 +105,10 @@ export interface CoachSnapshot {
   lightWeeks: readonly { from: number; to: number }[]
   /** the plan that is running, or the last one that ran to its end */
   plan?: CoachPlan | null
+  /** things they told SHEA about their training life, oldest first */
+  memory?: readonly string[]
+  /** true = they agreed to send those with AI chat */
+  shareMemory?: boolean
 }
 
 /** An accepted plan: its dates are always set. */
