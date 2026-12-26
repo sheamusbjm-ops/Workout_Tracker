@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISE_LIBRARY } from '../db/exerciseLibrary'
-import { balanceOf, checkUpgrade, countsToward, gymItem, GYM_ITEMS, levelOf, nextUp, roomOf, stageFor, workoutCounts, type GymLine, type GymSet, type GymWorkout } from './gym'
+import { balanceOf, checkUpgrade, countsToward, gymItem, GYM_ITEMS, levelOf, nextUp, stageFor, workoutCounts, type GymLine, type GymSet, type GymWorkout } from './gym'
 
 const rack = gymItem('dumbbell-rack')!
 const set = (more: Partial<GymSet> = {}): GymSet => ({ weight: 50, reps: 10, type: 'normal', completed: true, ...more })
@@ -16,12 +16,14 @@ describe('what counts', () => {
     expect(workoutCounts([])).toBe(false)
     expect(workoutCounts([{ exercise: { name: 'Run', equipment: 'other', cardio: 'distance' }, sets: [set({ weight: null, reps: null, duration_seconds: 600 })] }])).toBe(true)
   })
-  it('recognizes pressing and squats in the exercise list by name', () => {
+  it('recognizes pressing, squats and pulling in the exercise list by name', () => {
     const names = (id: string) => EXERCISE_LIBRARY.filter((e) => gymItem(id)!.matches(e)).map((e) => e.name)
     expect(names('bench')).toEqual(expect.arrayContaining(['Bench Press (Barbell)', 'Chest Press (Machine)', 'Push Up', 'Diamond Push Up']))
     expect(names('bench').filter((n) => /pushdown|push down|overhead|shoulder|leg|calf|fly/i.test(n))).toEqual([])
     expect(names('power-rack')).toEqual(expect.arrayContaining(['Squat (Barbell)', 'Goblet Squat', 'Sissy Squat']))
     expect(names('power-rack')).not.toContain('Leg Press (Machine)')
+    expect(names('pull-up-bar')).toEqual(expect.arrayContaining(['Pull Up', 'Lat Pulldown (Cable)', 'Seated Cable Row']))
+    expect(names('pull-up-bar').filter((n) => /upright|press|curl|raise|push/i.test(n))).toEqual([])
   })
   it('moves the room on at 10, 30 and 50 workouts', () => {
     expect([0, 9, 10, 29, 30, 50, 400].map(stageFor)).toEqual([0, 0, 1, 1, 2, 3, 3])
@@ -41,32 +43,17 @@ describe('checkUpgrade', () => {
   })
 })
 
-describe('roomOf', () => {
-  const all = GYM_ITEMS.map((i) => i.id)
-  it('shows what is unlocked until someone chooses', () => {
-    expect(roomOf(null, [])).toEqual({ front: null, back: null })
-    expect(roomOf(null, all)).toEqual({ front: 'dumbbell-rack', back: 'power-rack' })
-    expect(roomOf(undefined, ['bench'])).toEqual({ front: 'bench', back: null })
-  })
-  it('keeps a choice, an empty spot included, and never shows what is locked or does not fit', () => {
-    expect(roomOf({ front: 'bench' }, all)).toEqual({ front: 'bench', back: 'power-rack' })
-    expect(roomOf({ front: null, back: null }, all)).toEqual({ front: null, back: null })
-    expect(roomOf({ front: 'bench', back: 'dumbbell-rack' }, ['dumbbell-rack'])).toEqual({ front: 'dumbbell-rack', back: null })
-    expect(roomOf({ front: 'gone' }, all).front).toBe('dumbbell-rack')
-  })
-})
-
 describe('nextUp', () => {
   const gym = (coins: number, workouts: number, ...items: [string, number, number][]) => ({ coins, workouts, items: items.map(([id, level, count]) => ({ id, level, count })) })
   it('puts the nearest first', () => {
     const list = nextUp(gym(100, 4, ['dumbbell-rack', 0, 2], ['bench', 0, 1], ['power-rack', 0, 0]))
-    expect(list.map((n) => [n.id, n.note])).toEqual([['dumbbell-rack', '1 more dumbbell workout'], ['bench', '4 more pressing workouts'], ['power-rack', '5 more squat workouts']])
+    expect(list.map((n) => [n.id, n.note])).toEqual([['dumbbell-rack', '1 more dumbbell workout to open its upgrades'], ['bench', '4 more pressing workouts to open its upgrades'], ['power-rack', '5 more squat workouts to open its upgrades']])
   })
   it('counts coins for the cheapest upgrade and says when there are enough', () => {
     expect(nextUp(gym(25, 9, ['dumbbell-rack', 2, 9], ['bench', 1, 5])).map((n) => [n.id, n.title, n.note, n.have, n.need])).toEqual([
-      ['room', 'Regular room', 'Tally marks on the wall · 1 more workout', 9, 10], ['upgrade', 'Steel bench', '35 more coins', 25, 60],
+      ['room', 'Regular room', 'Tally marks on the wall · 1 more workout', 9, 10], ['upgrade', 'Steel bench press', '35 more coins', 25, 60],
     ])
-    expect(nextUp(gym(500, 60, ['bench', 1, 5]))[0]).toMatchObject({ note: 'You have enough coins', have: 60, need: 60, href: '#/gym/bench' })
+    expect(nextUp(gym(500, 60, ['bench', 1, 5]))[0]).toMatchObject({ note: 'You have enough coins', have: 60, need: 60, href: '#/gym/station/bench-press' })
   })
   it('is empty when everything is earned', () => {
     expect(nextUp(gym(0, 50, ...GYM_ITEMS.map((i): [string, number, number] => [i.id, 3, 9])))).toEqual([])

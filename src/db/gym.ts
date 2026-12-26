@@ -1,15 +1,20 @@
-// My Gym storage. Coins and equipment are lines in one list that is only ever added to: the balance is their sum.
+// My Gym storage. Coins, equipment, badges and medals are lines in one list that is only ever added to: the balance is
+// their sum. The one thing that can be taken back is a rest day, on the day itself.
 // Training data is read here and never written.
 import { db as defaultDb, type WorkoutDB } from './db'
 import { readMany } from './readMany'
-import { BADGES, earnedBadges, type BadgeId, type HistoryWorkout } from '../logic/badges'
+import { BADGES, earnedBadges, type BadgeId } from '../logic/badges'
+import { dayKey } from '../logic/day'
 import type { Act } from '../logic/playerSheet'
 import { kitEarned, KITS, wear } from '../logic/kits'
 import { readLook } from '../logic/look'
 import type { GymEntry } from './types'
 import {
-  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, roomOf, stageFor, workoutCounts, type Spot, type UpgradeAnswer,
+  balanceOf, checkUpgrade, COINS_PER_WORKOUT, countsToward, GYM_ITEMS, gymItem, levelOf, stageFor, workoutCounts, type UpgradeAnswer,
 } from '../logic/gym'
+import {
+  dayStatuses, medalsDue, progressAt, settle, stationOf, STATIONS, type Award, type StationId, type StationLift, type StationProgress, type StationRecord, type TierId,
+} from '../logic/stations'
 
 const mine = (profileId: number, db: WorkoutDB) => db.gym_entries.where('profile_id').equals(profileId)
 
@@ -17,15 +22,15 @@ const mine = (profileId: number, db: WorkoutDB) => db.gym_entries.where('profile
  * Finished workouts, oldest first. Imported ones carry a source key: they are history to compare with, but never earn
  * anything. Leave them out where they don't matter, because an imported history can be long.
  */
-async function finishedWorkouts(profileId: number, db: WorkoutDB, imported: boolean) {
-  const workouts = await db.workouts.where('profile_id').equals(profileId)
+async function finishedWorkouts(profileId: number, db: WorkoutDB, imported: boolean, since = -Infinity) {
+  const workouts = await db.workouts.where('[profile_id+started_at]').between([profileId, since], [profileId, Infinity], true, true)
     .filter((w) => w.ended_at !== null && (imported || w.source_key == null)).sortBy('started_at')
   const wes = await readMany(db.workout_exercises, 'workout_id', workouts.map((w) => w.id))
   const sets = await readMany(db.sets, 'workout_exercise_id', wes.map((we) => we.id))
   const exercises = new Map((await db.exercises.bulkGet([...new Set(wes.map((we) => we.exercise_id))])).flatMap((e) => (e ? [[e.id, e]] : [])))
   const setsOf = new Map<number, typeof sets>()
   for (const s of sets) setsOf.set(s.workout_exercise_id, [...(setsOf.get(s.workout_exercise_id) ?? []), s])
-  const byWorkout = new Map<number, HistoryWorkout['lifts'][number][]>()
+  const byWorkout = new Map<number, StationLift[]>()
   for (const we of wes) {
     const exercise = exercises.get(we.exercise_id)
     if (!exercise) continue
@@ -33,15 +38,27 @@ async function finishedWorkouts(profileId: number, db: WorkoutDB, imported: bool
     list.push({ exerciseId: we.exercise_id, variant: we.variant, exercise, sets: setsOf.get(we.id) ?? [] })
     byWorkout.set(we.workout_id, list)
   }
-  return workouts.map((w) => ({ id: w.id, started_at: w.started_at, shea: w.source_key == null, content: byWorkout.get(w.id) ?? [] }))
+  return workouts.map((w) => ({ id: w.id, started_at: w.started_at, ended_at: w.ended_at, shea: w.source_key == null, content: byWorkout.get(w.id) ?? [] }))
     .filter((w) => workoutCounts(w.content))
 }
+
+/** The same history, the way the stations read it. */
+const recordOf = (lines: readonly GymEntry[], workouts: Awaited<ReturnType<typeof finishedWorkouts>>): StationRecord => ({
+  enrolled_at: 0,
+  sessions: workouts.map((w) => ({ id: String(w.id), started_at: w.started_at, ended_at: w.ended_at, day: dayKey(w.started_at), source: w.shea ? 'shea' : 'import', lifts: w.content })),
+  rest: lines.flatMap((l) => (l.kind === 'rest' && l.day ? [l.day] : [])),
+  awards: lines.flatMap((l) => {
+    if (l.kind !== 'medal' || !l.item || !l.day) return []
+    const [station, tier] = l.item.split(':') as [StationId, TierId]
+    return [{ key: l.key, station, kind: 'medal' as const, tier, exercise: null, day: l.day }]
+  }),
+})
 
 /**
  * Pay for workouts that haven't been paid yet and hand out unlocks. Safe to run any time, any number of times.
  * What was earned stays, even if a workout is deleted later.
  */
-export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<{ coins: number; workouts: number; unlocked: string[]; badges: BadgeId[] }> {
+export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<{ coins: number; workouts: number; unlocked: string[]; badges: BadgeId[]; medals: Award[] }> {
   // One read-write transaction: a second tab waits for this one, then sees what it added.
   return db.transaction('rw', [db.gym_entries, db.workouts, db.workout_exercises, db.sets, db.exercises, db.profiles], async () => {
     const lines = await mine(profileId, db).toArray()
@@ -66,9 +83,12 @@ export async function syncGym(profileId: number, now = Date.now(), db: WorkoutDB
     const badges = earnedBadges(all.map((w) => ({ at: w.started_at, shea: w.shea, lifts: w.content })), goal)
       .filter((id) => !lines.some((l) => l.kind === 'badge' && l.item === id))
     for (const id of badges) add.push({ profile_id: profileId, key: `badge:${id}`, kind: 'badge', amount: 0, item: id, level: null, workout_id: null, created_at: now })
+    const record = recordOf(lines, workouts)
+    const medals = medalsDue(record, dayKey(now)).filter((m) => !record.awards.some((a) => a.key === m.key))
+    for (const m of medals) add.push({ profile_id: profileId, key: m.key, kind: 'medal', amount: 0, item: `${m.station}:${m.tier}`, level: null, workout_id: null, created_at: now, day: m.day })
     if (add.length > 0) await db.gym_entries.bulkAdd(add)
     const paid = add.filter((a) => a.kind === 'workout')
-    return { coins: paid.reduce((n, a) => n + a.amount, 0), workouts: paid.length, unlocked, badges }
+    return { coins: paid.reduce((n, a) => n + a.amount, 0), workouts: paid.length, unlocked, badges, medals }
   })
 }
 
@@ -78,8 +98,12 @@ export interface Gym {
   stage: number
   /** level 0 = locked */
   items: { id: string; level: number; count: number }[]
-  /** what stands where; the rest is in storage */
-  room: Record<Spot, string | null>
+  /** medals and progress, in the order of STATIONS */
+  stations: StationProgress[]
+  /** every day with training or a logged rest day */
+  days: ReadonlyMap<string, 'trained' | 'rest'>
+  /** where most of today's last workout was done */
+  trainedAt: StationId | null
   badges: BadgeId[]
   /** training days a week from the profile, which the streak badge needs */
   goal: number | null
@@ -87,7 +111,6 @@ export interface Gym {
   today: Act[]
 }
 
-const ownedIn = (lines: readonly GymEntry[]) => GYM_ITEMS.map((i) => i.id).filter((id) => levelOf(lines, id) > 0)
 const badgesIn = (lines: readonly GymEntry[]) => BADGES.map((b) => b.id).filter((id) => lines.some((l) => l.kind === 'badge' && l.item === id))
 
 /** What the player acts out: only things logged in SHEA today. Imports and health data are never looked at. */
@@ -110,8 +133,13 @@ export async function loadGym(profileId: number, db: WorkoutDB = defaultDb, now 
   // Paid workouts, not current ones: a room never goes back a stage.
   const workouts = lines.filter((l) => l.kind === 'workout').length
   const profile = await db.profiles.get(profileId)
+  const record = recordOf(lines, done), today = dayKey(now)
+  const latest = record.sessions.findLast((x) => x.day === today)?.lifts.map((l) => stationOf(l.exercise.primary_muscle)) ?? []
+  const times = (id: StationId) => latest.filter((x) => x === id).length
   return {
-    room: roomOf(profile?.gym_room, ownedIn(lines)),
+    stations: STATIONS.map((at) => progressAt(record, at, today)),
+    days: dayStatuses(record),
+    trainedAt: STATIONS.map((x) => x.id).filter((id) => times(id) > 0).sort((a, b) => times(b) - times(a))[0] ?? null,
     coins: balanceOf(lines), workouts, stage: stageFor(workouts),
     items: GYM_ITEMS.map((i) => ({ id: i.id, level: levelOf(lines, i.id), count: done.filter((w) => countsToward(i, w.content)).length })),
     badges: badgesIn(lines),
@@ -136,18 +164,26 @@ export async function buyUpgrade(profileId: number, itemId: string, level: numbe
   })
 }
 
-/** Stand an unlocked item in its spot, or put it in storage. Whatever stood there goes to storage; nothing is ever lost. */
-export async function placeItem(profileId: number, itemId: string, inRoom: boolean, db: WorkoutDB = defaultDb): Promise<boolean> {
-  return db.transaction('rw', [db.profiles, db.gym_entries], async () => {
-    const item = gymItem(itemId), owned = ownedIn(await mine(profileId, db).toArray())
-    const profile = await db.profiles.get(profileId)
-    if (!item || !profile || !owned.includes(itemId)) return false
-    // Storing something that isn't out must not clear away what is.
-    if (!inRoom && roomOf(profile.gym_room, owned)[item.spot] !== itemId) return true
-    await db.profiles.update(profileId, { gym_room: { ...profile.gym_room, [item.spot]: inRoom ? itemId : null } })
+/** PRs and first tries at one station, latest first. They need the imported past to compare with, so only its own page asks. */
+export async function loadMilestones(profileId: number, station: StationId, db: WorkoutDB = defaultDb, now = Date.now()): Promise<{ prs: Award[]; tries: Award[] }> {
+  const found = settle({ ...recordOf([], await finishedWorkouts(profileId, db, true)), awards: [] }, now).awards.filter((a) => a.station === station)
+    .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
+  return { prs: found.filter((a) => a.kind === 'pr'), tries: found.filter((a) => a.kind === 'new') }
+}
+
+/** Log today as a rest day. Only when nothing was trained yet; a workout later today takes its place. */
+export async function logRestDay(profileId: number, now = Date.now(), db: WorkoutDB = defaultDb): Promise<boolean> {
+  const day = dayKey(now), midnight = new Date(now); midnight.setHours(0, 0, 0, 0)
+  return db.transaction('rw', [db.gym_entries, db.workouts, db.workout_exercises, db.sets, db.exercises], async () => {
+    if (await db.gym_entries.where({ profile_id: profileId, key: `rest:${day}` }).count()) return true
+    if ((await finishedWorkouts(profileId, db, false, midnight.getTime())).some((w) => dayKey(w.started_at) === day)) return false
+    await db.gym_entries.add({ profile_id: profileId, key: `rest:${day}`, kind: 'rest', amount: 0, item: null, level: null, workout_id: null, created_at: now, day })
     return true
   })
 }
+/** Take today's rest day back. Earlier days stay as they were. */
+export const undoRestDay = (profileId: number, now = Date.now(), db: WorkoutDB = defaultDb) =>
+  db.gym_entries.where({ profile_id: profileId, key: `rest:${dayKey(now)}` }).delete()
 
 /** Put on an earned outfit. Only the shirt, headband and shoes change. */
 export async function wearKit(profileId: number, kitId: string, db: WorkoutDB = defaultDb): Promise<boolean> {

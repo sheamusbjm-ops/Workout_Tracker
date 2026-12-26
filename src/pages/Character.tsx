@@ -1,6 +1,6 @@
 import { CharacterEditor } from '../components/CharacterEditor'
 import { CharacterPreview } from '../components/CharacterPreview'
-import { GymHeader } from '../components/GymRoom'
+import { GymHeader } from '../components/GymHeader'
 import { Screen, Title } from '../components/kit'
 import { useActiveProfile } from '../db/profile'
 
@@ -13,7 +13,7 @@ export function Character() {
       {profile && <>
         <Title note="This is you in My Gym. Changes save as you go.">{profile.player_look ? 'Edit character' : 'Create your character'}</Title>
         <CharacterPreview className="mb-3" />
-        <p className="mb-5 text-sm text-dim">Hairstyle, build, facial hair and glasses show in your portrait. Your moving player will get them when their art is ready.</p>
+        <p className="mb-5 text-sm text-dim">Build, facial hair and glasses show in your portrait for now. In the gym your player has loose waves or a headband, whichever is closer to your hairstyle.</p>
         <CharacterEditor profile={profile} wardrobe />
       </>}
     </Screen>

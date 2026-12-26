@@ -10,7 +10,7 @@ export function CharacterPreview({ trying, className = '' }: { trying?: Look; cl
   return (
     <div className={`mx-auto grid max-w-sm grid-cols-2 gap-3 ${className}`}>
       <PlayerAvatar size={180} view="full" look={trying} className="aspect-square !h-auto w-full" />
-      <div className="aspect-square overflow-hidden rounded-3xl bg-[#fef0e0]">{look && <PlayerFigure look={look} act="idle" close className="h-full w-full" />}</div>
+      <div className="aspect-square overflow-hidden rounded-3xl bg-[#fef0e0]">{look && <PlayerFigure look={look} className="h-full w-full" />}</div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CharacterPreview } from '../components/CharacterPreview'
-import { GymHeader } from '../components/GymRoom'
+import { GymHeader } from '../components/GymHeader'
 import { ActionButton, Check, QuietButton, Screen, Title } from '../components/kit'
 import { PlayerAvatar } from '../components/PlayerAvatar'
 import { usePlayerLook } from '../components/playerLookContext'

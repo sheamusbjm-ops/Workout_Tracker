@@ -13,9 +13,7 @@ import { Interview } from './pages/Interview'
 import { Merge } from './pages/Merge'
 import { Unmapped } from './pages/Unmapped'
 import { More } from './pages/More'
-import { MyGym } from './pages/MyGym'
 import { Wardrobe } from './pages/Wardrobe'
-import { GymItemPage } from './pages/GymItemPage'
 import { Coach } from './pages/Coach'
 import { CoachPlan } from './pages/CoachPlan'
 import { CoachWeek } from './pages/CoachWeek'
@@ -27,6 +25,9 @@ import { lazyPage } from './lazyPage'
 import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
+// My Gym loads on demand too: its pictures would slow every start down.
+const MyGym = lazyPage(() => import('./pages/MyGym').then((m) => m.MyGym))
+const GymStation = lazyPage(() => import('./pages/GymStation').then((m) => m.GymStation))
 const LiftProgress = lazyPage(() => import('./pages/LiftProgress').then((m) => m.LiftProgress))
 import { ExerciseEdit } from './pages/ExerciseEdit'
 import { Exercises } from './pages/Exercises'
@@ -44,6 +45,7 @@ import { showTheme } from './showTheme'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getActiveProfile, useActiveProfile } from './db/profile'
 import { PlayerLookContext } from './components/playerLookContext'
+import { gymItem } from './logic/gym'
 import { readLook } from './logic/look'
 import { activeWorkout } from './db/session'
 import { useHashRoute } from './useHashRoute'
@@ -87,7 +89,9 @@ function Screen({ route }: { route: string }) {
       if (!showGym) return <TurnedOff what="My Gym" />
       if (param === 'character') return <Character />
       if (param === 'wardrobe') return <Wardrobe />
-      return param ? <GymItemPage id={param} /> : <MyGym />
+      if (param === 'station') return <GymStation key={extra} id={extra} />
+      // Equipment had pages of its own before.
+      return param ? <GymStation key={param} id={gymItem(param)?.station} /> : <MyGym />
     case 'coach':
       if (!showCoach) return <TurnedOff what="Coach SHEA" />
       if (param === 'plan') return <CoachPlan />
