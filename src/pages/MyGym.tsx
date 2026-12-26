@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { BadgeArt } from '../components/BadgeArt'
 import { BadgeReveal } from '../components/BadgeReveal'
 import { CoachAvatar } from '../components/CoachAvatar'
@@ -12,6 +13,7 @@ import { BADGES } from '../logic/badges'
 import { COINS_PER_WORKOUT, gymItem, nextUp, STAGES } from '../logic/gym'
 import { kitEarned, KITS, newKits } from '../logic/kits'
 import { SAID } from '../logic/playerSheet'
+import { StationsPanel } from '../preview/stations'
 
 /** The one place with game elements: a room that grows with training. Nothing here changes or limits training. */
 export function MyGym() {
@@ -35,6 +37,8 @@ export function MyGym() {
             kits.length > 0 && `New in your wardrobe: ${kits.map((k) => k.name).join(', ')}.`].filter(Boolean).join(' ')}
         </p>
       )}
+
+      {StationsPanel && <Suspense fallback={null}><StationsPanel /></Suspense>}
 
       {closest.length > 0 && (
         <Section title="Next up">

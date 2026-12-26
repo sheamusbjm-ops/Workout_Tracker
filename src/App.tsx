@@ -28,6 +28,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react'
 
 // Charts (Recharts) load on demand so the logging screens start fast.
 const LiftProgress = lazyPage(() => import('./pages/LiftProgress').then((m) => m.LiftProgress))
+import { StationPage } from './preview/stations'
 import { ExerciseEdit } from './pages/ExerciseEdit'
 import { Exercises } from './pages/Exercises'
 import { Settings } from './pages/Settings'
@@ -87,6 +88,7 @@ function Screen({ route }: { route: string }) {
       if (!showGym) return <TurnedOff what="My Gym" />
       if (param === 'character') return <Character />
       if (param === 'wardrobe') return <Wardrobe />
+      if (StationPage && param === 'station') return <StationPage id={extra} />
       return param ? <GymItemPage id={param} /> : <MyGym />
     case 'coach':
       if (!showCoach) return <TurnedOff what="Coach SHEA" />

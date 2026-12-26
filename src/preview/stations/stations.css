@@ -1,0 +1,8 @@
+/* A new medal pops in with a small burst. Only for people who like motion. */
+.medal-burst i { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes medal-pop { from { transform: scale(0.6); } }
+  @keyframes medal-spark { from { transform: rotate(var(--turn)) translateY(-10px); } to { transform: rotate(var(--turn)) translateY(-104px); opacity: 0; } }
+  .medal-burst img { animation: medal-pop 0.45s cubic-bezier(0.1, 0.75, 0.5, 1.5); }
+  .medal-burst i { display: block; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; background: var(--color-mark); animation: medal-spark 0.85s ease-out both; }
+}
