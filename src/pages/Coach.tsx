@@ -248,7 +248,7 @@ function AgeFirst({ profileId }: { profileId: number }) {
       <p className="mt-1 text-sm text-soft">AI chat is for ages 18 and up, so I need your age first. It stays on this phone. You can keep using me without it.</p>
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (age !== null) await updateProfile(profileId, { age, age_at: Date.now() }) }}>
         <input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" aria-label="Your age" placeholder="Your age"
-          className="min-h-12 w-24 min-w-0 flex-1 rounded-xl bg-control px-3 text-soft placeholder:text-dim" />
+          className="min-h-12 w-24 min-w-24 flex-1 rounded-xl bg-control px-3 text-soft placeholder:text-dim" />
         <Button type="submit" variant="primary" className="flex-1" disabled={age === null}>Continue</Button>
         <Button type="button" className="flex-1 whitespace-nowrap" onClick={() => setSetting('aiChat', false)}>Not now</Button>
       </form>
