@@ -13,7 +13,7 @@ import { BADGES } from '../logic/badges'
 import { COINS_PER_WORKOUT, gymItem, nextUp, STAGES } from '../logic/gym'
 import { kitEarned, KITS, newKits } from '../logic/kits'
 import { SAID } from '../logic/playerSheet'
-import { StationsPanel } from '../preview/stations'
+import { GymWorld, StationsPanel } from '../preview/stations'
 
 /** The one place with game elements: a room that grows with training. Nothing here changes or limits training. */
 export function MyGym() {
@@ -27,7 +27,8 @@ export function MyGym() {
   return (
     <Screen>
       <GymHeader back="#/" backLabel="Back to Train" coins={gym.coins} />
-      <GymRoom stage={gym.stage} items={standing(gym)} acts={gym.today} />
+      {GymWorld ? <Suspense fallback={<div className="h-156" />}><GymWorld /></Suspense>
+        : <GymRoom stage={gym.stage} items={standing(gym)} acts={gym.today} />}
       {gym.today.length > 0 && <p className="pt-3 text-sm text-dim">{gym.today.map((a) => SAID[a]).join(' ')}</p>}
       {news && <BadgeReveal ids={news.badges} />}
       {news && (news.coins > 0 || news.unlocked.length > 0 || kits.length > 0) && (

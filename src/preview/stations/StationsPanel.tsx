@@ -1,6 +1,6 @@
 import { Section } from '../../components/kit'
 import { progressAt, STATION_RULES, STATIONS } from '../../logic/stations'
-import { DayStrip, Medal, MusicSwitch, News, PreviewControls, StationArt } from './parts'
+import { DayStrip, Medal, News, PreviewControls, StationArt } from './parts'
 import { useStations } from './store'
 
 /** Everything the stations preview adds to the My Gym page. */
@@ -29,7 +29,6 @@ export function StationsPanel() {
         ))}
       </ul>
     </Section>
-    <MusicSwitch />
     <PreviewControls />
   </>
 }

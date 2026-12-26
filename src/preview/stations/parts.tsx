@@ -1,4 +1,4 @@
-import { Fragment, useSyncExternalStore } from 'react'
+import { Fragment } from 'react'
 import { QuietButton, Section } from '../../components/kit'
 import { plural } from '../../format'
 import { dayLabel, dayToDate } from '../../logic/day'
@@ -13,12 +13,11 @@ import pullUpBar from './art/pull-up-bar.png'
 import silver from './art/silver.png'
 import squatRack from './art/squat-rack.png'
 import { SCENARIOS, WORKOUTS, type WorkoutKind } from './fixtures'
-import { gymMusic } from './gymMusic'
 import { MedalReveal } from './MedalReveal'
 import { awardText, lastDays, preview, useStations } from './store'
 
 // ChatGPT's Station art 01. The names beside the pictures say what they are, so the pictures stay silent.
-const ART: Record<StationId, string> = { 'squat-rack': squatRack, 'bench-press': benchPress, 'pull-up-bar': pullUpBar, dumbbells: dumbbellRack }
+export const ART: Record<StationId, string> = { 'squat-rack': squatRack, 'bench-press': benchPress, 'pull-up-bar': pullUpBar, dumbbells: dumbbellRack }
 const MEDALS: Record<TierId, string> = { bronze, silver, gold, diamond, emerald }
 /** 144 x 104 pixels at scale 1. */
 export function StationArt({ id, scale }: { id: StationId; scale: number }) {
@@ -103,21 +102,6 @@ export function News() {
     <p role="status" className={rest.length ? 'border-b border-line py-3' : ''}>{rest.map(awardText).join('. ')}</p>
     {medals[0] && <MedalReveal medal={medals[0]} more={medals.length > 1} onNext={preview.seen} />}
   </>
-}
-
-export function MusicSwitch() {
-  const state = useSyncExternalStore(gymMusic.subscribe, gymMusic.get)
-  const on = state === 'on'
-  return (
-    <div className="mt-9 flex min-h-13 items-center justify-between gap-4 border-y border-line py-2">
-      <span id="gym-music"><span className="block">Gym music</span>
-        <span className="block text-sm text-dim">{state === 'empty' ? 'No track yet' : on ? 'Plays only in My Gym' : 'Off until you turn it on'}</span></span>
-      <button type="button" role="switch" aria-checked={on} aria-labelledby="gym-music" disabled={state === 'empty'} onClick={() => (on ? gymMusic.stop() : void gymMusic.start())}
-        className="flex min-h-11 min-w-14 items-center justify-end disabled:opacity-40">
-        <span aria-hidden className={`flex h-7 w-12 items-center rounded-full p-1 ${on ? 'justify-end bg-accent' : 'bg-control'}`}><span className={`h-5 w-5 rounded-full ${on ? 'bg-on-accent' : 'bg-dim'}`} /></span>
-      </button>
-    </div>
-  )
 }
 
 /** Only for trying the preview out. None of this would be in the app. */
