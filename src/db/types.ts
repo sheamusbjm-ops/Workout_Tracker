@@ -1,8 +1,6 @@
 // Data model. Weights are stored exactly as entered, together with their unit,
 // so plate and cable values like 22.5 or 42.5 lb never pick up conversion noise.
 
-import type { RoomPlan } from '../logic/gym'
-
 export type Unit = 'lb' | 'kg'
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
 export type Equipment =
@@ -47,8 +45,8 @@ export interface ProfileDetails {
   player_look: Look | null
   /** Older versions let people design the coach. Never changed or drawn as SHEA now: kept as a starting point for the player. */
   coach_look: Look | null
-  /** what stands in each spot of My Gym; null = never changed. Read it through roomOf(). */
-  gym_room: RoomPlan | null
+  /** Older versions let people put equipment in storage. Not used now that every machine has its own place; kept as it is. */
+  gym_room: Partial<Record<'front' | 'back', string | null>> | null
   /** epoch ms; null = the coach interview hasn't been finished */
   interview_done_at: number | null
   /** id of the interview question to resume at */
@@ -376,11 +374,13 @@ export interface GymEntry {
   profile_id: number
   /** what the line is for; storage allows each one once per person */
   key: string
-  kind: 'workout' | 'unlock' | 'upgrade' | 'badge'
+  kind: 'workout' | 'unlock' | 'upgrade' | 'badge' | 'medal' | 'rest'
   /** coins: above zero earned, below zero spent */
   amount: number
   item: string | null
   level: number | null
   workout_id: number | null
   created_at: number
+  /** the local day a medal was reached, or a rest day */
+  day?: string
 }

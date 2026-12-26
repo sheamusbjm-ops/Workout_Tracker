@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { finishNow, lift, SCENARIOS, session } from '../preview/stations/fixtures'
+import { finishNow, lift, SCENARIOS, session } from '../gymWorld/fixtures'
 import { EXERCISE_LIBRARY } from '../db/exerciseLibrary'
 import { addDays, dayKey } from './day'
 import {
@@ -77,6 +77,9 @@ describe('medals', () => {
   })
 })
 
+/** The stricter choice, kept possible: only live workouts from the first visit on. */
+const STRICT = { ...STATION_RULES, beforeEnrolling: false, backfills: false }
+
 describe('what counts', () => {
   it('counts one mixed workout at every station it trains', () => {
     const r = finishNow(enroll(t(START)), 'push', t(START), 'a')
@@ -95,7 +98,7 @@ describe('what counts', () => {
     expect(addSession(once, chest(START), t(START, '20:01'))).toBe(once)
     expect(settle(once, t(START, '20:02'))).toBe(once)
   })
-  it('leaves out imports, backfills, unfinished workouts, warm-ups and anything before enrolling', () => {
+  it('leaves out imports, unfinished workouts and warm-ups, and with strict rules backfills and anything before enrolling', () => {
     const base = chest(addDays(START, 1)), before = chest(addDays(START, -1))
     const warm = lift('Bench Press (Barbell)')
     const none: Session[] = [
@@ -104,14 +107,13 @@ describe('what counts', () => {
       { ...base, lifts: [{ ...warm, sets: warm.sets.map((s) => ({ ...s, completed: false })) }] },
     ]
     for (const s of none) {
-      const r = addSession(enroll(t(START)), s, t(addDays(START, 2)))
+      const r = addSession(enroll(t(START)), s, t(addDays(START, 2)), STRICT)
       expect(r.awards).toEqual([])
-      expect(streak(r, addDays(START, 1))).toBe(0)
+      expect(dailyStreak(dayStatuses(r, STRICT), addDays(START, 1))).toBe(0)
     }
   })
-  it('can count earlier and backfilled workouts when the rules say so', () => {
-    const rules = { ...STATION_RULES, beforeEnrolling: true, backfills: true }
-    const r = addSession(enroll(t(START)), { ...chest(addDays(START, -3)), source: 'backfill' }, t(START), rules)
+  it('counts earlier and backfilled workouts, as coins do', () => {
+    const r = addSession(enroll(t(START)), { ...chest(addDays(START, -3)), source: 'backfill' }, t(START))
     expect(medals(r, 'bench-press')).toEqual(['bronze'])
   })
   it('keeps a medal when the workout is deleted, or takes it back if the rules say recheck', () => {

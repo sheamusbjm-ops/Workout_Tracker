@@ -1,7 +1,7 @@
 // Made-up training for the stations preview and its tests. Nothing here comes from a real person.
-import { EXERCISE_LIBRARY } from '../../db/exerciseLibrary'
-import { addDays, dayKey, dayToDate } from '../../logic/day'
-import { addSession, enroll, settle, type Session, type StationLift, type StationRecord } from '../../logic/stations'
+import { EXERCISE_LIBRARY } from '../db/exerciseLibrary'
+import { addDays, dayKey, dayToDate } from '../logic/day'
+import { addSession, enroll, settle, type Session, type StationLift, type StationRecord } from '../logic/stations'
 
 /** One exercise with three working sets. A name that isn't in the library becomes an exercise without a muscle. */
 export function lift(name: string, weight: number | null = 100, reps = 8): StationLift {

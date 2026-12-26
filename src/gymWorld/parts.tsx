@@ -1,8 +1,8 @@
 import { Fragment } from 'react'
-import { QuietButton, Section } from '../../components/kit'
-import { plural } from '../../format'
-import { dayLabel, dayToDate } from '../../logic/day'
-import { dailyStreak, dayStatuses, type Rung, type Station, type StationId, type TierId } from '../../logic/stations'
+import { QuietButton, Section } from '../components/kit'
+import { plural } from '../format'
+import { addDays, dayLabel, dayToDate } from '../logic/day'
+import { dailyStreak, type Rung, type Station, type StationId, type TierId } from '../logic/stations'
 import benchPress from './art/bench-press.png'
 import bronze from './art/bronze.png'
 import diamond from './art/diamond.png'
@@ -12,16 +12,14 @@ import gold from './art/gold.png'
 import pullUpBar from './art/pull-up-bar.png'
 import silver from './art/silver.png'
 import squatRack from './art/squat-rack.png'
-import { SCENARIOS, WORKOUTS, type WorkoutKind } from './fixtures'
-import { MedalReveal } from './MedalReveal'
-import { awardText, lastDays, preview, useStations } from './store'
+import { SharpArt } from './SharpArt'
 
 // ChatGPT's Gym world 01 and 02. The names beside the pictures say what they are, so the pictures stay silent.
 export const ART: Record<StationId, string> = { 'squat-rack': squatRack, 'bench-press': benchPress, 'pull-up-bar': pullUpBar, dumbbells: dumbbellRack }
 const MEDALS: Record<TierId, string> = { bronze, silver, gold, diamond, emerald }
-/** 144 x 104 points at scale 1, drawn at 288 x 208. */
-export function StationArt({ id, scale }: { id: StationId; scale: number }) {
-  return <img src={ART[id]} alt="" width={144 * scale} height={104 * scale} className="shrink-0 select-none" />
+/** 144 x 104 points at scale 1. Level 1 is bare steel, 2 red, 3 gold. */
+export function StationArt({ id, level, scale }: { id: StationId; level: number; scale: number }) {
+  return <SharpArt src={ART[id]} level={level} scale={scale} w={144 * scale} h={104 * scale} />
 }
 /** Always next to the tier's name. */
 export function Medal({ tier, earned, scale = 1 }: { tier: TierId; earned: boolean; scale?: number }) {
@@ -61,13 +59,12 @@ export function Conditions({ rung, at }: { rung: Rung; at: Station }) {
 
 const SAY = { trained: 'trained', rest: 'rest day' }
 /** The last seven days, and the one-tap rest day. */
-export function DayStrip() {
-  const { record, today } = useStations()
-  const days = dayStatuses(record), streak = dailyStreak(days, today), now = days.get(today)
+export function DayStrip({ days, today, onRest, onUndo }: { days: ReadonlyMap<string, 'trained' | 'rest'>; today: string; onRest: () => void; onUndo: () => void }) {
+  const streak = dailyStreak(days, today), now = days.get(today)
   return (
     <Section title="Daily logging streak" aside={plural(streak, 'day')}>
       <ol className="grid grid-cols-7 text-center text-xs text-dim">
-        {lastDays(today, 7).map((d) => {
+        {Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((d) => {
           const what = days.get(d), date = dayToDate(d), isToday = d === today
           return (
             <li key={d} aria-label={`${dayLabel(d, today)}: ${what ? SAY[what] : isToday ? 'nothing logged yet' : 'nothing logged'}`} className="flex flex-col items-center gap-1.5">
@@ -83,8 +80,8 @@ export function DayStrip() {
         <p role="status" className="text-sm text-dim">
           {now === 'trained' ? 'You trained today.' : now === 'rest' ? 'Rest day logged. Training later today replaces it.' : 'Train or log a rest day to keep it going.'}
         </p>
-        {now === 'rest' ? <QuietButton className="shrink-0" onClick={() => preview.undoRest(today)}>Undo</QuietButton>
-          : !now && <QuietButton className="shrink-0" onClick={preview.rest}>Log rest day</QuietButton>}
+        {now === 'rest' ? <QuietButton className="shrink-0" onClick={onUndo}>Undo</QuietButton>
+          : !now && <QuietButton className="shrink-0" onClick={onRest}>Log rest day</QuietButton>}
       </div>
     </Section>
   )
@@ -93,41 +90,3 @@ export function DayStrip() {
 const icon = { viewBox: '0 0 24 24', className: 'h-5 w-5', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 const Dumbbell = () => <svg {...icon}><path d="M9 12h6M6 7v10M9 7v10M15 7v10M18 7v10M3.5 10v4M20.5 10v4" /></svg>
 const Moon = () => <svg {...icon}><path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z" /></svg>
-
-/** What the last workout or day brought: medals one by one in a window, PRs and first tries as a line. */
-export function News() {
-  const { news } = useStations()
-  const medals = news.filter((a) => a.kind === 'medal'), rest = news.filter((a) => a.kind !== 'medal')
-  return <>
-    <p role="status" className={rest.length ? 'border-b border-line py-3' : ''}>{rest.map(awardText).join('. ')}</p>
-    {medals[0] && <MedalReveal medal={medals[0]} more={medals.length > 1} onNext={preview.seen} />}
-  </>
-}
-
-/** Only for trying the preview out. None of this would be in the app. */
-export function PreviewControls() {
-  const { scenario, today, record } = useStations()
-  const finish = (kind: WorkoutKind) => <QuietButton key={kind} onClick={() => preview.finish(kind)}>{WORKOUTS[kind].name}</QuietButton>
-  return (
-    <details className="mt-9 rounded-2xl border border-line p-4">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">Preview controls</summary>
-      <p className="text-sm text-dim">Made-up data. Every number is a sample until the boss picks the real ones. Reloading starts over.</p>
-      <p className="mt-3 text-sm">Preview date: {fullDate(today)}</p>
-      <h3 className="mt-4 mb-2 text-sm text-dim">Start from</h3>
-      <div className="flex flex-wrap gap-2">
-        {SCENARIOS.map((s) => <QuietButton key={s.id} aria-pressed={s.id === scenario} className={s.id === scenario ? 'outline-2 outline-soft' : ''} onClick={() => preview.scenario(s.id)}>{s.name}</QuietButton>)}
-      </div>
-      <h3 className="mt-4 mb-2 text-sm text-dim">Finish a workout today</h3>
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(WORKOUTS) as WorkoutKind[]).map(finish)}
-        <QuietButton onClick={() => preview.finish('push', true)}>Push with a PR</QuietButton>
-      </div>
-      <h3 className="mt-4 mb-2 text-sm text-dim">Move the clock or undo</h3>
-      <div className="flex flex-wrap gap-2">
-        <QuietButton onClick={() => preview.skip(1)}>Next day</QuietButton>
-        <QuietButton onClick={() => preview.skip(30)}>30 days later</QuietButton>
-        <QuietButton disabled={record.sessions.length === 0} onClick={preview.deleteLast}>Delete last workout</QuietButton>
-      </div>
-    </details>
-  )
-}

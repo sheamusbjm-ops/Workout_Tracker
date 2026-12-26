@@ -1,6 +1,6 @@
 // ChatGPT's Gym world 02: the player using a machine. Each lift is one sheet of eight frames, machine included.
-import type { Look } from '../../db/types'
-import type { StationId } from '../../logic/stations'
+import type { Look } from '../db/types'
+import type { StationId } from '../logic/stations'
 import benchBase from './art/bench-base.png'
 import rackMinusPair from './art/dumbbell-rack-minus-pair.png'
 import benchBand from './art/lift/bench-band.png'
@@ -27,7 +27,7 @@ import squatWaves from './art/lift/squat-messy-hair.png'
 import squatShort from './art/lift/squat-short-hair.png'
 import pullUpBar from './art/pull-up-bar.png'
 import squatBase from './art/squat-base.png'
-import { inColors, picture, sharp, canvasOf } from './sharp'
+import { canvasOf, inColors, inMetal, picture, sharp } from './sharp'
 import type { Style } from './walker'
 
 /** One cell in points. Its bottom middle is the machine's place on the floor. */
@@ -42,9 +42,14 @@ const LIFTS: Record<StationId, { machine: string; behind: readonly string[]; hai
   dumbbells: { machine: rackMinusPair, behind: [curlBody], hair: { waves: [curlWaves], headband: [curlShort, curlBand] }, before: [curlFront] },
 }
 
-export async function liftSheet(id: StationId, look: Look, style: Style, dense: number): Promise<HTMLCanvasElement> {
+const BARS: readonly string[] = [benchBar, squatBar]
+
+export async function liftSheet(id: StationId, look: Look, style: Style, dense: number, level: number): Promise<HTMLCanvasElement> {
   const lift = LIFTS[id]
-  const [machine, ...layers] = await Promise.all([lift.machine, ...lift.behind, ...lift.hair[style], ...lift.before].map(picture))
+  const drawn = [...lift.behind, ...lift.hair[style], ...lift.before]
+  const [base, ...pictures] = await Promise.all([lift.machine, ...drawn].map(picture))
+  // The bar belongs to the machine, so it changes with it.
+  const machine = inMetal(base, level), layers = pictures.map((p, i) => (BARS.includes(drawn[i]) ? inMetal(p, level) : p))
   const { canvas, pen } = canvasOf(layers[0].width, layers[0].height), w = LIFT.w * 2, h = LIFT.h * 2
   for (let f = 0; f < LIFT.frames; f++) pen.drawImage(machine, (f % LIFT.columns) * w, Math.floor(f / LIFT.columns) * h + h - machine.height)
   for (const layer of layers) pen.drawImage(layer, 0, 0)

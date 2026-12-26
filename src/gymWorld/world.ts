@@ -1,5 +1,5 @@
 // The floor plan of the walkable gym and how to get around in it. No drawing here.
-import type { StationId } from '../../logic/stations'
+import type { StationId } from '../logic/stations'
 
 export interface Point { x: number; y: number }
 export type Facing = 'down' | 'up' | 'left' | 'right'

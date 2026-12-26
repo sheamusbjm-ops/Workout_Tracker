@@ -40,8 +40,8 @@ export const STATION_RULES: StationRules = {
     { id: 'diamond', name: 'Diamond', days: 120, elapsed: 365 },
     { id: 'emerald', name: 'Emerald', days: 240, elapsed: 1095 },
   ],
-  beforeEnrolling: false,
-  backfills: false,
+  beforeEnrolling: true,
+  backfills: true,
   afterEdit: 'keep',
 }
 
@@ -139,10 +139,9 @@ function milestones(record: StationRecord, today: string, rules: StationRules): 
   return found
 }
 
-/** Hand out everything earned by `now`. Safe to run any time, any number of times. */
-export function settle(record: StationRecord, now: number, rules = STATION_RULES): StationRecord {
-  const today = dayKey(now)
-  const due = milestones(record, today, rules)
+/** Every medal the training up to today is worth, earned already or not. */
+export function medalsDue(record: StationRecord, today: string, rules = STATION_RULES): Award[] {
+  const due: Award[] = []
   for (const { id } of STATIONS) {
     const days = stationDays(record, id, today, rules)
     for (const tier of rules.tiers) {
@@ -150,6 +149,13 @@ export function settle(record: StationRecord, now: number, rules = STATION_RULES
       if (day) due.push({ key: `medal:${id}:${tier.id}`, station: id, kind: 'medal', tier: tier.id, exercise: null, day })
     }
   }
+  return due
+}
+
+/** Hand out everything earned by `now`. Safe to run any time, any number of times. */
+export function settle(record: StationRecord, now: number, rules = STATION_RULES): StationRecord {
+  const today = dayKey(now)
+  const due = [...milestones(record, today, rules), ...medalsDue(record, today, rules)]
   const still = new Set(due.map((a) => a.key))
   const kept = rules.afterEdit === 'keep' ? record.awards : record.awards.filter((a) => still.has(a.key))
   const have = new Set(kept.map((a) => a.key))

@@ -1,19 +1,14 @@
 // Loads the player's sheets and gives them a person's colors.
-import checkIn from '../assets/player/check-in.png'
-import eat from '../assets/player/eat.png'
 import idle from '../assets/player/idle.png'
-import train from '../assets/player/train.png'
 import type { Look } from '../db/types'
-import { CELL, paintFor, paintKey, refine, rolePixels, sameAsBefore, wholePixels, type Act } from '../logic/playerSheet'
-
-const FILES: Record<Act, string> = { train, eat, 'check-in': checkIn, idle }
+import { CELL, paintFor, paintKey, refine, rolePixels, sameAsBefore, wholePixels } from '../logic/playerSheet'
 
 interface Sheet { canvas: HTMLCanvasElement; pen: CanvasRenderingContext2D; data: ImageData; at: Uint32Array; role: Uint8Array; painted: string; still: readonly boolean[] }
-const loaded = new Map<Act, Promise<Sheet>>()
+let loaded: Promise<Sheet> | null = null
 
-async function load(act: Act): Promise<Sheet> {
+async function load(): Promise<Sheet> {
   const img = new Image()
-  img.src = FILES[act]
+  img.src = idle
   await img.decode()
   const canvas = document.createElement('canvas')
   canvas.width = img.width; canvas.height = img.height
@@ -26,14 +21,13 @@ async function load(act: Act): Promise<Sheet> {
   return { canvas, pen, data, at: Uint32Array.from(at), role: Uint8Array.from(role), painted: '', still }
 }
 
-export function sheetFor(act: Act): Promise<Sheet> {
-  let sheet = loaded.get(act)
-  if (!sheet) {
-    sheet = load(act)
-    loaded.set(act, sheet)
-    sheet.catch(() => loaded.delete(act)) // try again next time
+/** The player glancing at their watch. */
+export function idleSheet(): Promise<Sheet> {
+  if (!loaded) {
+    loaded = load()
+    loaded.catch(() => { loaded = null }) // try again next time
   }
-  return sheet
+  return loaded
 }
 
 const fine = document.createElement('canvas')

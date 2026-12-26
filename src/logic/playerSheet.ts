@@ -1,14 +1,14 @@
 // The animated player: which sheet shows what, and which colors to swap for a person's choices. No drawing here.
 import type { Look } from '../db/types'
 
-/** Only things SHEA really knows happened. `idle` is a glance at the watch, between and after them. */
-export type Act = 'train' | 'eat' | 'check-in' | 'idle'
+/** Only things SHEA really knows happened today. */
+export type Act = 'train' | 'eat' | 'check-in'
 /** Sheets are 8 by 6 cells of 160 by 80 pixels, 48 frames. */
 export const CELL = { w: 160, h: 80, columns: 8, frames: 48, ms: 80 } as const
-/** One clear frame each, for people who prefer no motion. */
-export const STILL: Record<Act, number> = { train: 10, eat: 20, 'check-in': 24, idle: 20 }
+/** One clear frame, for people who prefer no motion. */
+export const STILL = 20
 export const SAID: Record<Act, string> = {
-  train: 'You finished a workout today.', eat: 'You logged food today.', 'check-in': 'You checked in after training today.', idle: '',
+  train: 'You finished a workout today.', eat: 'You logged food today.', 'check-in': 'You checked in after training today.',
 }
 
 type Four = readonly [string, string, string, string]
@@ -50,7 +50,7 @@ const ROLES: readonly (readonly [string, (l: Look) => string])[] = [
 ]
 
 /** A color as one little-endian pixel of canvas data, fully opaque. */
-const pixel = (hex: string) => {
+export const pixel = (hex: string) => {
   const n = parseInt(hex, 16)
   return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0
 }

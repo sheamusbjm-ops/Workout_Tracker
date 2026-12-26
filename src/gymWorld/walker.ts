@@ -1,6 +1,6 @@
 // Draws and moves the walking player. React only hears about arrivals.
-import type { Look } from '../../db/types'
-import type { StationId } from '../../logic/stations'
+import type { Look } from '../db/types'
+import type { StationId } from '../logic/stations'
 import band from './art/walk-band.png'
 import front from './art/walk-front.png'
 import body from './art/walk-jacked-body.png'
@@ -10,8 +10,9 @@ import { LIFT, liftSheet } from './lifts'
 import { canvasOf, density, inColors, picture, sharp } from './sharp'
 import { facingTo, findPath, spot, stepFrom, type Facing, type Point } from './world'
 
-/** ChatGPT's Gym world 01, the approved Player 03 in the room. Only these two are drawn so far. */
+/** ChatGPT's Gym world 01, the approved Player 03. Only these two are drawn so far, so every hairstyle gets the closer one. */
 export type Style = 'waves' | 'headband'
+export const styleOf = (look: Look): Style => (['messy', 'curly', 'afro', 'long'].includes(look.hair) ? 'waves' : 'headband')
 const LAYERS: Record<Style, readonly string[]> = { waves: [body, waves, front], headband: [body, short, band, front] }
 
 /** One cell in points, with a little floor below for the shadow. The soles are at SOLES. */
@@ -34,23 +35,30 @@ export interface Place { at: Point; facing: Facing }
 interface Walker {
   /** The walking player, and the one using a machine. Only one of the two shows. */
   canvas: HTMLCanvasElement; stage: HTMLCanvasElement
-  look: Look; style: Style; start: Place; calm: () => boolean
+  look: Look; levelOf: (id: StationId) => number; start: Place; calm: () => boolean
   moved: (place: Place) => void
   /** Which machine is part of the lifting picture right now, so its own picture has to hide. */
   lifting: (id: StationId | null) => void
 }
 
-export function createWalker({ canvas, stage, look, style, start, calm, moved, lifting }: Walker) {
+export function createWalker({ canvas, stage, look, levelOf, start, calm, moved, lifting }: Walker) {
   const pen = canvas.getContext('2d')!, dense = density()
   canvas.width = Math.round(FRAME.w * dense); canvas.height = Math.round(FRAME.h * dense)
+  const style = styleOf(look)
   let { at, facing } = start
   let path: Point[] = [], held: Facing | null = null, arrive: (() => void) | null = null
   let sheet: HTMLCanvasElement | null = null, tick = 0, last = 0, walked = 0, shown = '', gone = false
-  const lifts = new Map<StationId, Promise<HTMLCanvasElement>>()
+  const lifts = new Map<string, Promise<HTMLCanvasElement>>()
   let set = 0, reps = 0
   const sheetFor = (id: StationId) => {
-    if (!lifts.has(id)) lifts.set(id, liftSheet(id, look, style, dense))
-    return lifts.get(id)!
+    const level = levelOf(id), key = `${id} ${level}`
+    let sheet = lifts.get(key)
+    if (!sheet) {
+      sheet = liftSheet(id, look, style, dense, level)
+      lifts.set(key, sheet)
+      sheet.catch(() => lifts.delete(key)) // try again next time
+    }
+    return sheet
   }
 
   function putDown() {
@@ -156,7 +164,7 @@ export function createWalker({ canvas, stage, look, style, start, calm, moved, l
       if (calm()) { facing = way; at = stepFrom(at, way) ?? at; held = null; path = []; rest() } else go()
     },
     /** Get the lift's pictures ready while walking there. */
-    prepare(id: StationId) { sheetFor(id).catch(() => lifts.delete(id)) },
+    prepare(id: StationId) { void sheetFor(id).catch(() => {}) },
     /** One short set, then stand again. */
     lift(id: StationId) {
       const mine = ++set

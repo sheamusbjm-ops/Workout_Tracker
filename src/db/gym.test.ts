@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { exportBackup, restoreBackup } from './backup'
 import { WorkoutDB } from './db'
-import { buyUpgrade, loadGym, placeItem, syncGym, wearKit } from './gym'
+import { buyUpgrade, loadGym, loadMilestones, logRestDay, syncGym, undoRestDay, wearKit } from './gym'
 import { ensureSeeded } from './seed'
 import * as s from './session'
 
@@ -31,15 +31,16 @@ async function log(daysAgo: number, exercise = dumbbell, change: Parameters<type
   await db.workouts.update(id, { ended_at: at + 3600_000, source_key: sourceKey })
   return id
 }
+const medal = (tier: string, day: string, station = 'bench-press') => expect.objectContaining({ key: `medal:${station}:${tier}`, day })
 const rack = async () => (await loadGym(me, db)).items.find((i) => i.id === 'dumbbell-rack')!
 
 it('unlocks the rack on the third dumbbell workout and pays each workout once', async () => {
   await log(9); await log(7); await log(6, barbell)
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 75, workouts: 3, unlocked: [], badges: ['first'] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 75, workouts: 3, unlocked: [], badges: ['first'], medals: [medal('bronze', '2026-12-17', 'squat-rack'), medal('bronze', '2026-12-14')] })
   expect(await rack()).toMatchObject({ level: 0, count: 2 })
   await log(5)
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 25, workouts: 1, unlocked: ['dumbbell-rack'], badges: [] })
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 25, workouts: 1, unlocked: ['dumbbell-rack'], badges: [], medals: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [], medals: [] })
   expect(await loadGym(me, db)).toMatchObject({ coins: 100, workouts: 4, stage: 0 })
 })
 
@@ -47,7 +48,7 @@ it('gives nothing for imports, warm-ups, unsaved sets or a workout still going',
   for (let i = 1; i < 6; i++) await log(i, dumbbell, {}, `hevy-${i}`)
   await log(10, dumbbell, { type: 'warmup' }); await log(11, dumbbell, { completed: false })
   await db.workouts.update(await log(0), { ended_at: null })
-  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [] })
+  expect(await syncGym(me, NOW, db)).toEqual({ coins: 0, workouts: 0, unlocked: [], badges: [], medals: [] })
   expect(await rack()).toMatchObject({ level: 0, count: 0 })
 })
 
@@ -97,7 +98,7 @@ it('comes back from a backup with the same coins, equipment and no second charge
   expect(await buyUpgrade(me, 'dumbbell-rack', 2, NOW, phone)).toEqual({ ok: false, why: 'owned' })
   // a backup from before the upgrade: the coins are back and so is the old rack
   await restoreBackup(JSON.parse(JSON.stringify(early)), phone)
-  expect(await loadGym(me, phone)).toMatchObject({ coins: 75, items: [{ level: 1 }, {}, {}] })
+  expect(await loadGym(me, phone)).toMatchObject({ coins: 75, items: [{ level: 1 }, {}, {}, {}] })
   // a backup from before My Gym existed
   const { gym_entries: _, ...old } = JSON.parse(JSON.stringify(late.tables))
   await restoreBackup({ ...late, tables: old }, phone)
@@ -167,28 +168,63 @@ it('compares with imported workouts for badges, and still pays only for the ones
   expect(await loadGym(me, db, NOW)).toMatchObject({ workouts: 2, coins: 50 })
 })
 
-const press = async (from: number, n = 5) => { const bench = (await db.exercises.where('name_key').equals('bench press (barbell)').first())!.id; for (let i = 0; i < n; i++) await log(from + i, bench) }
 
-it('swaps equipment in and out of storage without losing any of it, and a backup keeps the room', async () => {
-  for (const d of [9, 7, 5]) await log(d)
-  await press(10)
-  await syncGym(me, NOW, db)
-  expect((await loadGym(me, db)).room).toEqual({ front: 'dumbbell-rack', back: null })
-  expect(await placeItem(me, 'power-rack', true, db)).toBe(false) // still locked
-  expect(await placeItem(me, 'bench', false, db)).toBe(true) // already stored: the rack stays
-  expect((await loadGym(me, db)).room.front).toBe('dumbbell-rack')
-  await buyUpgrade(me, 'dumbbell-rack', 2, NOW, db)
-  await placeItem(me, 'bench', true, db)
-  const gym = await loadGym(me, db)
-  expect(gym.room.front).toBe('bench')
-  expect(gym.items.find((i) => i.id === 'dumbbell-rack')!.level).toBe(2)
-  await placeItem(me, 'bench', false, db)
-  expect((await loadGym(me, db)).room.front).toBeNull()
-  await placeItem(me, 'dumbbell-rack', true, db)
 
-  const file = JSON.parse(JSON.stringify(await exportBackup(db)))
-  await restoreBackup(file, db)
-  expect((await loadGym(me, db)).room).toEqual({ front: 'dumbbell-rack', back: null })
+it('gives medals for workouts done here, once, and keeps them after a delete and in a backup', async () => {
+  // Twelve chest days, the first of them 33 days ago: Bronze that day, Silver when the 30 days were over.
+  const ids: number[] = []
+  for (let i = 0; i < 12; i++) ids.push(await log(33 - i * 2))
+  await log(400, dumbbell, {}, 'hevy-1') // imported: never counts
+  const first = await syncGym(me, NOW, db)
+  expect(first.medals).toEqual([medal('bronze', '2026-11-20'), medal('silver', '2026-12-20')])
+  expect((await syncGym(me, NOW, db)).medals).toEqual([])
+  let gym = await loadGym(me, db, NOW)
+  expect(gym.stations.find((p) => p.station.id === 'bench-press')).toMatchObject({ days: 12, firstDay: '2026-11-20', top: { id: 'silver' }, next: { id: 'gold' } })
+  expect(gym.stations.find((p) => p.station.id === 'squat-rack')).toMatchObject({ days: 0, top: null })
+  expect(gym.coins).toBe(300) // medals pay nothing
+  await s.deleteWorkout(ids[0], db); await s.deleteWorkout(ids[1], db)
+  await restoreBackup(JSON.parse(JSON.stringify(await exportBackup(db))), db)
+  expect((await syncGym(me, NOW, db)).medals).toEqual([])
+  gym = await loadGym(me, db, NOW)
+  expect(gym.stations.find((p) => p.station.id === 'bench-press')).toMatchObject({ days: 10, top: { id: 'silver', earnedOn: '2026-12-20' } })
+})
+
+it('gives each medal once when two tabs open together, and a time medal without training', async () => {
+  for (let i = 0; i < 12; i++) await log(20 - i)
+  const tab2 = new WorkoutDB(db.name); open.push(tab2)
+  const got = await Promise.all([syncGym(me, NOW, db), syncGym(me, NOW, tab2)])
+  expect(got.flatMap((g) => g.medals.map((m) => m.tier))).toEqual(['bronze'])
+  expect((await syncGym(me, NOW + 9 * DAY, db)).medals).toEqual([])
+  expect((await syncGym(me, NOW + 10 * DAY, db)).medals).toEqual([medal('silver', '2027-01-02')])
+})
+
+it('logs a rest day once, takes it back, and lets training win', async () => {
+  await log(1); await log(2)
+  expect(await logRestDay(me, NOW, db)).toBe(true)
+  expect(await logRestDay(me, NOW, db)).toBe(true)
+  expect(await db.gym_entries.filter((l) => l.kind === 'rest').count()).toBe(1)
+  expect([...(await loadGym(me, db, NOW)).days].sort()).toEqual([['2026-12-21', 'trained'], ['2026-12-22', 'trained'], ['2026-12-23', 'rest']])
+  await undoRestDay(me, NOW + DAY, db) // yesterday's stays
+  expect((await loadGym(me, db, NOW)).days.get('2026-12-23')).toBe('rest')
+  await undoRestDay(me, NOW, db)
+  expect((await loadGym(me, db, NOW)).days.has('2026-12-23')).toBe(false)
+  await logRestDay(me, NOW, db)
+  await log(0.1)
+  const gym = await loadGym(me, db, NOW)
+  expect(gym.days.get('2026-12-23')).toBe('trained')
+  expect(gym.trainedAt).toBe('bench-press')
+  await undoRestDay(me, NOW, db)
+  expect(await logRestDay(me, NOW, db)).toBe(false)
+  expect((await loadGym(me, db, NOW)).coins).toBe(0) // rest pays nothing, and nothing was collected yet
+})
+
+it('finds PRs and first tries at their own station, with imports only as the past to beat', async () => {
+  await log(300, barbell, { weight: 80 }, 'hevy-1')
+  await log(5); await log(4, barbell, { weight: 70 }); await log(3, barbell, { weight: 90 })
+  const squat = await loadMilestones(me, 'squat-rack', db, NOW)
+  expect(squat.prs.map((a) => a.day)).toEqual(['2026-12-20'])
+  expect(squat.tries).toEqual([])
+  expect((await loadMilestones(me, 'bench-press', db, NOW)).tries).toHaveLength(1)
 })
 
 it('lets the player wear only outfits that are earned', async () => {

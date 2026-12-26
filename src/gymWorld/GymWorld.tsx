@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { QuietButton } from '../../components/kit'
-import { usePlayerLook } from '../../components/playerLookContext'
-import { dayStatuses, progressAt, station, STATIONS, type StationId } from '../../logic/stations'
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { QuietButton } from '../components/kit'
+import { usePlayerLook } from '../components/playerLookContext'
+import type { Gym } from '../db/gym'
+import { itemAt } from '../logic/gym'
+import { station, STATIONS, type StationId } from '../logic/stations'
+import neon from './art/decor-neon.png'
+import tally from './art/decor-tally.png'
+import tallyFull from './art/decor-tally-full.png'
+import trophies from './art/decor-trophies.png'
 import lockerClosed from './art/locker-closed.png'
 import lockerOpen from './art/locker-open.png'
 import radioOff from './art/radio-off.png'
@@ -12,9 +18,8 @@ import room from './art/room.png'
 import { gymMusic } from './gymMusic'
 import { LIFT } from './lifts'
 import { ART, Medal, stillNeeds } from './parts'
-import { preview, useStations } from './store'
-import { picture, sharp } from './sharp'
-import { createWalker, FRAME, type Place, type Style } from './walker'
+import { SharpArt } from './SharpArt'
+import { createWalker, FRAME, type Place } from './walker'
 import { ROOM, spot, spotAt, SPOTS, START, type Facing, type SpotId } from './world'
 import './stations.css'
 
@@ -22,27 +27,41 @@ const KEYS: Record<string, Facing> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLe
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Where the player was, so coming back from a station doesn't start at the door. */
-let left: { place: Place; using: SpotId | null; style: Style } = { style: 'waves', place: { at: START, facing: 'down' }, using: null }
+let left: { place: Place; using: SpotId | null } = { place: { at: START, facing: 'down' }, using: null }
+/** The day the player last acted out today's workout by themselves. Once a day is enough. */
+let actedOut = ''
+
+/** What the room gets with every stage, by the wall or the locker. The pictures come from the earlier room. */
+const DECOR: readonly { src: string; from: number; until?: number; x: number; y: number; w: number; h: number }[] = [
+  { src: tally, from: 1, until: 1, x: 431, y: 82, w: 28, h: 38 },
+  { src: tallyFull, from: 2, x: 429, y: 80, w: 20, h: 40 },
+  { src: trophies, from: 2, x: 268, y: 12, w: 40, h: 34 },
+  { src: neon, from: 3, x: 318, y: 26, w: 100, h: 32 },
+]
+
+export const levelAt = (gym: Gym, id: StationId) => Math.max(1, gym.items.find((i) => i.id === itemAt(id).id)!.level)
+
+interface Props { gym: Gym; today: string; onRest: () => void; onUndo: () => void }
 
 /** My Gym as a room to walk around in. Every machine is a button: the player walks over, then the box below speaks. */
-export function GymWorld() {
+export function GymWorld({ gym, today, onRest, onUndo }: Props) {
   const look = usePlayerLook()
-  const { record, today } = useStations()
   const [using, setUsing] = useState(left.using)
-  const [style, setStyle] = useState(left.style)
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLCanvasElement>(null), floor = useRef<HTMLDivElement>(null)
   const [lifting, setLifting] = useState<StationId | null>(null)
   const walker = useRef<ReturnType<typeof createWalker>>(null)
-  useEffect(() => { left = { ...left, using, style } }, [using, style])
+  const latest = useRef(gym)
+  useEffect(() => { latest.current = gym })
+  useEffect(() => { left = { ...left, using } }, [using])
   useEffect(() => {
     if (!look) return
     const w = createWalker({
-      canvas: canvas.current!, stage: stage.current!, look, style, start: left.place, calm, lifting: setLifting,
+      canvas: canvas.current!, stage: stage.current!, look, levelOf: (id) => levelAt(latest.current, id), start: left.place, calm, lifting: setLifting,
       moved: (place) => { left = { ...left, place } },
     })
     walker.current = w
     return () => w.stop()
-  }, [look, style])
+  }, [look])
 
   function visit(id: SpotId) {
     const s = spot(id)
@@ -52,11 +71,13 @@ export function GymWorld() {
     if (machine) walker.current.prepare(machine)
     walker.current.walkTo(s.stand, s.facing, () => { setUsing(id); if (machine) walker.current?.lift(machine) })
   }
-  function wear(next: Style) {
-    // Turn around to show it.
-    left = { ...left, place: { ...left.place, facing: 'down' } }
-    setStyle(next)
-  }
+  const act = useEffectEvent(() => {
+    if (!gym.trainedAt || actedOut === today || calm() || left.using) return
+    actedOut = today
+    visit(gym.trainedAt)
+  })
+  // Trained today? Then that's what the player does first.
+  useEffect(() => { if (look) act() }, [look])
   function walkHere(e: React.MouseEvent) {
     const box = floor.current!.getBoundingClientRect()
     setUsing(null)
@@ -79,50 +100,33 @@ export function GymWorld() {
         {/* Whole pixels from the left, so the art stays sharp at every width. */}
         <div ref={floor} onClick={walkHere} className="gym-floor absolute top-0" style={{ width: ROOM.w, height: ROOM.h }}>
           <SharpArt src={room} w={ROOM.w} h={ROOM.h} />
+          {DECOR.filter((d) => gym.stage >= d.from && gym.stage <= (d.until ?? gym.stage)).map((d) => (
+            <img key={d.src} src={d.src} alt="" draggable={false} className="pointer-events-none absolute" style={{ left: d.x, top: d.y, width: d.w, height: d.h, zIndex: d.src === trophies ? spot('locker').y + 1 : 0 }} />
+          ))}
           {SPOTS.map((s) => {
-            const at = station(s.id), top = at && progressAt(record, at, today).top
+            const at = station(s.id), top = at && gym.stations.find((p) => p.station.id === at.id)!.top
             return (
               <button key={s.id} type="button" onClick={(e) => { e.stopPropagation(); visit(s.id) }}
                 aria-label={at ? `${at.name}, ${at.trains}. ${top ? `${top.name} medal` : 'No medal yet'}` : NAMES[s.id as keyof typeof NAMES]}
                 className="absolute rounded-lg outline-offset-2 active:brightness-125" style={{ left: s.x - s.w / 2, top: s.y - s.h, width: s.w, height: s.h, zIndex: s.y }}>
                 {s.id === 'radio' ? <Radio w={s.w} h={s.h} /> : (
-                  <span className={lifting === s.id ? 'invisible' : ''}><SharpArt src={at ? ART[at.id] : s.id === 'rest' ? restBench : using === 'locker' ? lockerOpen : lockerClosed} w={s.w} h={s.h} /></span>
+                  <span className={lifting === s.id ? 'invisible' : ''}><SharpArt level={at ? levelAt(gym, at.id) : undefined} src={at ? ART[at.id] : s.id === 'rest' ? restBench : using === 'locker' ? lockerOpen : lockerClosed} w={s.w} h={s.h} /></span>
                 )}
               </button>
             )
           })}
           {/* Above the weights, so a medal is never covered by a set. */}
-          {STATIONS.map((at) => {
-            const { top } = progressAt(record, at, today), s = spot(at.id)
+          {gym.stations.map(({ station: at, top }) => {
+            const s = spot(at.id)
             return top && <span key={at.id} className="pointer-events-none absolute" style={{ left: s.x - s.w / 2, top: s.y - 16, zIndex: s.y + 2 }}><Medal tier={top.id} earned /></span>
           })}
           <canvas ref={stage} aria-hidden hidden style={{ width: LIFT.w, height: LIFT.h }} className="pointer-events-none absolute left-0 top-0" />
           <canvas ref={canvas} aria-hidden style={{ width: FRAME.w, height: FRAME.h }} className="pointer-events-none absolute left-0 top-0" />
         </div>
       </div>
-      <TalkBox using={using} onUse={visit} style={style} onStyle={wear} />
+      <TalkBox using={using} onUse={visit} gym={gym} today={today} onRest={onRest} onUndo={onUndo} />
     </div>
   )
-}
-
-/** Art drawn at double size, kept ready so nothing blinks when it changes. */
-const ready = new Map<string, HTMLCanvasElement>()
-function SharpArt({ src, w, h }: { src: string; w: number; h: number }) {
-  const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    let gone = false
-    const put = (art: HTMLCanvasElement) => box.current!.replaceChildren(art)
-    const kept = ready.get(src)
-    if (kept) { put(kept); return }
-    void picture(src).then((image) => {
-      const art = sharp(image)
-      art.style.cssText = 'display:block;width:100%;height:100%'
-      ready.set(src, art)
-      if (!gone) put(art)
-    }, () => { /* the button still has its name */ })
-    return () => { gone = true }
-  }, [src])
-  return <span ref={box} aria-hidden className="block" style={{ width: w, height: h }} />
 }
 
 /** Its bars jump while music plays. */
@@ -140,20 +144,19 @@ function Radio({ w, h }: { w: number; h: number }) {
 const NAMES = { locker: 'Locker: your outfits', radio: 'Gym radio', rest: 'Rest bench: log a rest day' }
 
 /** The box under the room, as in old handheld games. Always there, so nothing jumps. */
-function TalkBox({ using, onUse, style, onStyle }: { using: SpotId | null; onUse: (id: SpotId) => void; style: Style; onStyle: (style: Style) => void }) {
-  const { record, today } = useStations()
+function TalkBox({ using, onUse, gym, today, onRest, onUndo }: Props & { using: SpotId | null; onUse: (id: SpotId) => void }) {
   const music = useSyncExternalStore(gymMusic.subscribe, gymMusic.get)
   const at = station(using ?? undefined)
   let title = 'My Gym', words = 'Tap a machine to walk over and do a set.', action: ReactNode = null
   if (at) {
-    const { top, next } = progressAt(record, at, today)
+    const { top, next } = gym.stations.find((p) => p.station.id === at.id)!
     title = at.name
     words = next ? `${top ? `You have ${top.name}. ` : ''}${next.name}: ${stillNeeds(next, at)}.` : 'Every medal earned. This one is all yours.'
     action = <a href={`#/gym/station/${at.id}`} className={LINK}>See medals</a>
   } else if (using === 'locker') {
-    title = 'Locker'; words = `You’re wearing ${style === 'waves' ? 'Waves' : 'Headband'}. Your outfits hang in here too.`
+    title = 'Locker'; words = 'Your outfits hang in here. Your character’s look is yours to change too.'
     action = <>
-      <QuietButton className="bg-control" onClick={() => onStyle(style === 'waves' ? 'headband' : 'waves')}>Try {style === 'waves' ? 'Headband' : 'Waves'}</QuietButton>
+      <a href="#/gym/character" className="flex min-h-11 items-center rounded-lg bg-control px-4">Edit character</a>
       <a href="#/gym/wardrobe" className={LINK}>Wardrobe</a>
     </>
   } else if (using === 'radio') {
@@ -161,10 +164,10 @@ function TalkBox({ using, onUse, style, onStyle }: { using: SpotId | null; onUse
     words = music === 'empty' ? 'Nothing but static. There’s no track yet.' : music === 'on' ? 'Turned up.' : 'Want some music? It only plays in My Gym.'
     if (music !== 'empty') action = <QuietButton onClick={() => (music === 'on' ? gymMusic.stop() : void gymMusic.start())}>{music === 'on' ? 'Turn off' : 'Turn on'}</QuietButton>
   } else if (using === 'rest') {
-    const now = dayStatuses(record).get(today)
+    const now = gym.days.get(today)
     title = 'Rest bench'
     words = now === 'trained' ? 'You trained today. Sit down, you earned it.' : now === 'rest' ? 'Rest day logged. Your streak goes on.' : 'Taking today off? A rest day keeps your streak going.'
-    action = now === 'rest' ? <QuietButton onClick={() => preview.undoRest(today)}>Undo</QuietButton> : now ? null : <QuietButton onClick={preview.rest}>Log rest day</QuietButton>
+    action = now === 'rest' ? <QuietButton onClick={onUndo}>Undo</QuietButton> : now ? null : <QuietButton onClick={onRest}>Log rest day</QuietButton>
   }
   return (
     <div className="talk-box flex min-h-42 flex-col gap-3 bg-raised p-4 min-[390px]:px-5">
