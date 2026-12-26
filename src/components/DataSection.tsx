@@ -14,7 +14,8 @@ export async function backupNow(): Promise<boolean> {
   return r !== 'cancelled'
 }
 
-export function DataSection() {
+/** The safety copy: make one, or put one back. */
+export function BackupPanel() {
   const settings = useSettings()
   const since = useLiveQuery(() => workoutsSinceBackup(settings.lastBackupAt), [settings.lastBackupAt])
   const [msg, setMsg] = useState('')
@@ -30,8 +31,8 @@ export function DataSection() {
   }
 
   return (
-    <section className="mb-4 space-y-3 rounded-xl bg-raised p-4">
-      <h2 className="text-lg font-semibold">Backup and export</h2>
+    <div className="mt-1 space-y-3">
+      <p className="text-soft">Everything is saved on this device. It does not sync between phones, so export a backup regularly.</p>
       <p className="text-sm text-soft">
         {settings.lastBackupAt ? `Last backup ${fmtDate(settings.lastBackupAt)}` : 'Never backed up'}
         {since !== undefined && since > 0 && ` · ${plural(since, 'workout')} since`}
@@ -39,14 +40,21 @@ export function DataSection() {
       <Button variant="primary" className="w-full" onClick={async () => { if (await backupNow()) setMsg('Backup saved.') }}>
         Back up now (JSON)
       </Button>
-      <div className="grid grid-cols-2 gap-2">
-        <Button onClick={async () => { await saveFile(backupFileName('csv'), 'text/csv', await exportCsv()) }}>Export CSV</Button>
-        <Button onClick={() => fileRef.current?.click()}>Restore backup</Button>
-      </div>
+      <Button className="w-full" onClick={() => fileRef.current?.click()}>Restore backup</Button>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }} />
       {msg && <p role="status" className="text-sm text-soft">{msg}</p>}
-    </section>
+    </div>
+  )
+}
+
+export function TransferPanel() {
+  return (
+    <div className="mt-1 space-y-3">
+      <p className="text-dim">Bring in workouts and measurements from Hevy, or save your sets as a spreadsheet file.</p>
+      <a href="#/import" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-control px-4 active:bg-line">Import from Hevy</a>
+      <Button className="w-full" onClick={async () => { await saveFile(backupFileName('csv'), 'text/csv', await exportCsv()) }}>Export CSV</Button>
+    </div>
   )
 }
 
