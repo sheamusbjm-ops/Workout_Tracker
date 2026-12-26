@@ -6,7 +6,7 @@ import { Button, TextInput } from './ui'
 
 const LABELS: Record<Weekday, string> = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' }
 
-export function ReminderSection() {
+export function ReminderPanel() {
   const [days, setDays] = useState<Weekday[]>(['MO', 'TU', 'TH', 'FR', 'SA'])
   const [time, setTime] = useState('17:30')
   const [msg, setMsg] = useState('')
@@ -25,8 +25,7 @@ export function ReminderSection() {
   }
 
   return (
-    <section className="mb-4 space-y-3 rounded-xl bg-raised p-4">
-      <h2 className="text-lg font-semibold">Gym reminder</h2>
+    <div className="mt-1 space-y-3">
       <p className="text-sm text-dim">Adds a repeating event to your phone’s calendar. (Web push isn’t reliable on iPhone.)</p>
       <div className="grid grid-cols-7 gap-1">
         {WEEKDAYS.map((d) => (
@@ -39,6 +38,6 @@ export function ReminderSection() {
       </label>
       <Button className="w-full" disabled={days.length === 0} onClick={create}>Add to calendar (.ics)</Button>
       {msg && <p role="status" className="text-sm text-soft">{msg}</p>}
-    </section>
+    </div>
   )
 }

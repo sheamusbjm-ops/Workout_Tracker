@@ -2,27 +2,29 @@ import type { ReactNode } from 'react'
 import { setSetting, useSettings } from '../db/settings'
 import { layoutOf, themeOf, THEMES, TRAIN_LAYOUTS, type ThemeId, type TrainLayout } from '../logic/theme'
 
-/** Color theme and Train layout. A tap changes the app right away. */
-export function LookSection() {
+/** Color theme. A tap changes the app right away. */
+export function ColorPanel() {
+  const settings = useSettings()
+  return <>
+    <Choices label="Colors" name="theme" options={THEMES} value={themeOf(settings.theme).id}
+      onPick={(id) => setSetting('theme', id)} picture={(id) => <Swatch id={id} />} />
+    {settings.showGym && <p className="mt-3 text-sm text-dim">My Gym always keeps its own look.</p>}
+  </>
+}
+
+export function LayoutPanel() {
   const settings = useSettings()
   return (
-    <section className="mb-4 rounded-xl bg-raised p-4">
-      <h2 className="text-lg font-semibold">Look</h2>
-      <Choices label="Colors" name="theme" options={THEMES} value={themeOf(settings.theme).id}
-        onPick={(id) => setSetting('theme', id)} picture={(id) => <Swatch id={id} />} />
-      <Choices label="Train screen" name="train-layout" options={TRAIN_LAYOUTS} value={layoutOf(settings.trainLayout).id}
-        onPick={(id) => setSetting('trainLayout', id)} picture={(id) => <Sketch id={id} />} />
-      {settings.showGym && <p className="mt-3 text-sm text-dim">My Gym always keeps its own look.</p>}
-    </section>
+    <Choices label="Train screen" name="train-layout" options={TRAIN_LAYOUTS} value={layoutOf(settings.trainLayout).id}
+      onPick={(id) => setSetting('trainLayout', id)} picture={(id) => <Sketch id={id} />} />
   )
 }
 
 /** Turn whole parts of SHEA off. This hides them; it never deletes anything. */
-export function FeatureSection() {
+export function FeaturePanel() {
   const { showGym, showCoach } = useSettings()
   return (
-    <section className="mb-4 rounded-xl bg-raised p-4">
-      <h2 className="text-lg font-semibold">Keep it simple</h2>
+    <div>
       <Switch label="Strictly business" note="Turns off My Gym: no player, coins or badges. Just workouts and tracking."
         on={!showGym} onChange={(on) => setSetting('showGym', !on)} />
       <Switch label="Turn off Coach SHEA" note="No chat, tips, check-in questions or weekly review, and nothing is sent to AI. A training plan stops setting your weights."
@@ -31,7 +33,7 @@ export function FeatureSection() {
         Nothing is deleted. Turn either one back on and it’s how you left it
         {!showGym && ', and workouts you finish meanwhile still earn their coins'}.
       </p>
-    </section>
+    </div>
   )
 }
 
@@ -40,9 +42,9 @@ function Choices<T extends string>({ label, name, options, value, onPick, pictur
   onPick: (id: T) => void; picture: (id: T) => ReactNode
 }) {
   return (
-    <fieldset className="mt-3">
-      <legend className="text-sm text-dim">{label}</legend>
-      <div className="mt-1 divide-y divide-line">
+    <fieldset className="mt-1">
+      <legend className="sr-only">{label}</legend>
+      <div className="divide-y divide-line">
         {options.map((o) => (
           <label key={o.id} className="flex min-h-16 cursor-pointer items-center gap-4 py-2">
             {picture(o.id)}
@@ -55,10 +57,10 @@ function Choices<T extends string>({ label, name, options, value, onPick, pictur
   )
 }
 
-function Switch({ label, note, on, onChange }: { label: string; note: string; on: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ label, note, on, onChange }: { label: string; note?: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="mt-2 flex min-h-16 cursor-pointer items-center gap-4 py-1">
-      <span className="flex-1"><span className="block font-medium">{label}</span><span className="block text-sm text-dim">{note}</span></span>
+      <span className="flex-1"><span className="block font-medium">{label}</span>{note && <span className="block text-sm text-dim">{note}</span>}</span>
       <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden className="flex h-8 w-13 shrink-0 items-center rounded-full border border-dim bg-control p-1 transition-colors peer-checked:border-soft peer-checked:bg-soft peer-focus-visible:ring-2 peer-focus-visible:ring-soft peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-raised peer-checked:[&>span]:translate-x-5 peer-checked:[&>span]:bg-ink">
         <span className="h-5.5 w-5.5 rounded-full bg-dim transition-transform" />

@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { cameFrom } from '../useHashRoute'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 const variants: Record<Variant, string> = {
@@ -50,6 +51,11 @@ export function MiniStepper({
   )
 }
 
+const backClass = 'inline-flex min-h-11 items-center text-dim'
+const SETTINGS_OPENS = ['#/more', '#/food']
+
+/** Back to the page above this one, or to Settings when it was opened from there. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} className="inline-flex min-h-11 items-center text-dim">‹ {children}</a>
+  const [fromSettings] = useState(() => SETTINGS_OPENS.includes(href) && cameFrom()?.split('/')[1] === 'settings')
+  return fromSettings ? <a href="#/settings" className={backClass}>‹ Settings</a> : <a href={href} className={backClass}>‹ {children}</a>
 }

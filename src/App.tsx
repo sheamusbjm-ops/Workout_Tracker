@@ -82,7 +82,7 @@ function Screen({ route }: { route: string }) {
       if (param === 'new') return <EditFood id={null} />
       if (param === 'edit' && extra && /^\d+$/.test(extra)) return <EditFood id={Number(extra)} />
       return <Food />
-    case 'settings': return <Settings />
+    case 'settings': return <Settings open={param} />
     case 'more': return <More />
     case 'privacy': return <Privacy />
     case 'gym':
@@ -95,7 +95,7 @@ function Screen({ route }: { route: string }) {
     case 'coach':
       if (!showCoach) return <TurnedOff what="Coach SHEA" />
       if (param === 'plan') return <CoachPlan />
-      return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach />
+      return param === 'week' ? <CoachWeek week={extra && /^\d+$/.test(extra) ? Number(extra) : null} /> : <Coach startInOptions={param === 'options'} />
     case 'done': return num ? <WorkoutDone id={num} fresh={extra === 'new'} /> : <Home />
     default: return <Home />
   }

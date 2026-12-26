@@ -5,7 +5,7 @@ import { HealthNote } from '../components/HealthNote'
 import { CoachAvatar } from '../components/CoachAvatar'
 import { ActionLink, Eyebrow, Hero } from '../components/kit'
 import { useRestTimer } from '../components/RestTimer'
-import { Button } from '../components/ui'
+import { BackLink, Button } from '../components/ui'
 import { addMessage, clearMessages, getChanges, getMessages, latestPlan, saveProposal, weekOpened } from '../db/coach'
 import { loadSnapshot } from '../db/coachData'
 import { getActiveProfile } from '../db/profile'
@@ -31,13 +31,15 @@ const FAILED: Record<EngineFailure, string> = {
   error: "AI chat didn't answer, so this is the built-in coach.",
 }
 
-export function Coach() {
+/** `startInOptions`: opened from Settings, which links straight to them. */
+export function Coach({ startInOptions = false }: { startInOptions?: boolean }) {
   const resting = useRestTimer().state !== null
   const [now] = useState(() => Date.now())
   const [text, setText] = useState('')
   const [thinking, setThinking] = useState(false)
   const [notice, setNotice] = useState('')
-  const [options, setOptions] = useState(false)
+  const [options, setOptions] = useState(startInOptions)
+  const stayUp = useRef(startInOptions)
   const end = useRef<HTMLDivElement>(null)
 
   const data = useLiveQuery(async () => {
@@ -50,7 +52,12 @@ export function Coach() {
     return { profile, messages, changes: new Map(changes.map((c) => [c.id, c])), plan: latestPlan(changes), opened, aiChat, coachMemory, aiMemory }
   }, [now])
   const count = data?.messages.length ?? 0
-  useEffect(() => { if (count > 0) end.current?.scrollIntoView({ block: 'end' }) }, [count, thinking, notice])
+  useEffect(() => {
+    if (count === 0) return
+    // The options are above the chat, so don't open on its last message.
+    if (stayUp.current) { stayUp.current = false; window.scrollTo(0, 0); return }
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [count, thinking, notice])
 
   if (!data) return null
   const { profile, messages, changes, plan, opened, aiChat, coachMemory, aiMemory } = data
@@ -100,6 +107,7 @@ export function Coach() {
         </button>
       </header>
 
+      {options && startInOptions && <BackLink href="#/settings">Settings</BackLink>}
       {options && (
         <section className="mb-4 space-y-3 rounded-2xl bg-raised p-4 text-sm">
           {aiOffered && (
