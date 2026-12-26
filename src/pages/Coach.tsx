@@ -95,7 +95,7 @@ export function Coach() {
           <h1 className="font-title text-2xl font-bold leading-tight tracking-tight">SHEA</h1>
           <p className="text-sm text-dim">{aiOn ? 'AI chat is on' : 'Answers from your log'}</p>
         </div>
-        <button type="button" aria-expanded={options} onClick={() => setOptions(!options)} className="min-h-11 px-2 text-sm text-soft">
+        <button type="button" aria-expanded={options} onClick={() => { setOptions(!options); if (!options) window.scrollTo({ top: 0 }) }} className="min-h-11 px-2 text-sm text-soft">
           {options ? 'Close' : 'Options'}
         </button>
       </header>
