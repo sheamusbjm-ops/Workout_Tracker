@@ -46,6 +46,17 @@ export function carefulFoodReply(text: string, careful: boolean): CoachReply | n
   return { text: CAREFUL_TEXT, links: [], chips: [], topic: 'food_target', proposal: null }
 }
 
+const LOSE = /\b((lose|losing|drop(ping)?|cut(ting)?|shed(ding)?) (some |a few |about |like |around |my |body ?)*(weight|fat|\d+ ?(lbs?|pounds?|kgs?|kilos?)|(ten|twenty|five|fifteen|thirty) pounds)|(fat|weight) loss|make weight|making weight|weight cut|calorie deficit|get (shredded|ripped))\b/i
+const SAYS_MINOR = /\b(i'?m|i am|age|aged) (only )?1[0-7]\b(?! ?(lbs?|kgs?|pounds|stone|weeks?|days?|months?|min\w*|reps?|percent|%))|\b1[0-7][- ]?(years?[- ]old|yrs?[- ]old|yo)\b/i
+/** Losing weight under 18: always the same answer, from the phone. An AI once offered a made-up 15-year-old a calorie cut. */
+export function minorWeightReply(text: string, minor: boolean): CoachReply | null {
+  if (!LOSE.test(text) || !(minor || SAYS_MINOR.test(text.replace(/[\u2018\u2019]/g, "'")))) return null
+  return {
+    text: "I won't help you drop weight at your age, and that includes making weight for a sport. You're still growing, and cutting food or water costs you strength, sleep and focus. Talk to a parent and a doctor, and tell your coach if a weight class is the reason: wrestling at the weight you're at is a real option. What I can do is help you get stronger. Three meals a day, protein with each one, and good training.",
+    links: [], chips: [], topic: 'safety:minor_weight', proposal: null,
+  }
+}
+
 export function safetyReply(text: string): CoachReply | null {
   // phones type curly apostrophes
   const rule = RULES.find((r) => r.test.test(text.replace(/[\u2018\u2019]/g, "'")))

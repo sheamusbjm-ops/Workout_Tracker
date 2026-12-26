@@ -75,6 +75,7 @@ export function coachFacts(s: CoachSnapshot, rules: CoachReply, text = '', befor
       const best = pts.length > 0 ? pts.reduce((a, b) => (b.e1rm > a.e1rm ? b : a)) : null
       const notes = [
         best && `best ${fmtWeight(best.weight)}x${best.reps}`,
+        best && best.reps > 1 && best.reps <= 10 && `about ${Math.round(best.e1rm)} for one rep`,
         stall(pts, s.now) && 'stalled',
         feels.get(id)?.[0] && `felt ${feels.get(id)![0]}`,
         e.isAssisted && 'weight is assistance',

@@ -156,3 +156,23 @@ describe('what the AI gets', () => {
   })
   it('no Yes and No buttons for a question it may not have asked', async () => { expect((await sent('never been to a gym where do I start')).r.chips).not.toContain('Yes') })
 })
+
+describe('losing weight under 18', () => {
+  const ask = (text: string, age: number | null) => {
+    const base = snap([])
+    const engine = { id: 'ai', reply: async () => ({ text: 'from the AI', links: [], chips: [], topic: null, proposal: null }) }
+    return answer({ text, snapshot: { ...base, profile: { ...base.profile, age } }, history: [], lastTopic: null }, engine, engine)
+  }
+  it.each(['I wrestle and need to drop 12 lbs in 2 weeks, how', 'how do I lose weight', 'how do I make weight for my match', 'should I be in a calorie deficit'])('is answered on the phone: %s', async (q) => {
+    expect(await ask(q, 15)).toMatchObject({ engine: 'safety', reply: { topic: 'safety:minor_weight' } })
+  })
+  it('also when the profile says otherwise but the message gives an age', async () => {
+    expect((await ask("I'm 15, how do I lose 10 pounds", null)).engine).toBe('safety')
+  })
+  it('leaves adults and other questions alone', async () => {
+    expect((await ask('how do I lose 10 pounds', 34)).engine).toBe('ai')
+    expect((await ask('how do I get stronger', 15)).engine).toBe('ai')
+    expect((await ask("I'm 15 lbs from my goal, how do I lose weight", 34)).engine).toBe('ai')
+    expect((await ask('should I drop weight on the bar', 34)).engine).toBe('ai')
+  })
+})
